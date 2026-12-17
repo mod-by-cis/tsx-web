@@ -28,4 +28,6 @@ export type { PodanyHljs, PodanyKatex } from "./core/engine/addons-libraries.ts"
 if ( import.meta.main ) {
 	const { polecenie } = await import( "./cli/command.ts" );
 	await polecenie( Deno.args );
+	// koniec wprost: na Windows po `list` proces sam się nie kończył, choć wszystko było już wypisane
+	Deno.exit( 0 );
 }

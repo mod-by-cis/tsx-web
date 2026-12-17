@@ -76,8 +76,9 @@ przegladarka = [ "preact", "preact/" ]
 
 # zamiana TS/TSX na JS dla przeglądarki:
 #   "@deno/loader with node:fs"  bez dodatkowych programów, ale używa modułów node: wbudowanych w Deno
-#   "loader without node"        całkowicie bez Node, działa w Deno i w Ende; wymaga programu tsgo
-#                                (w PATH albo pełna ścieżka w zmiennej TSGO)
+#   "loader without node"        całkowicie bez Node, działa w Deno i w Ende; wymaga TypeScriptu 7:
+#                                z rozszerzenia VS Code TypeScriptTeam.native-preview, z PATH (tsgo)
+#                                albo z pełnej ścieżki w zmiennej TSGO
 loader = ${JSON.stringify( loader )}
 `;
 }

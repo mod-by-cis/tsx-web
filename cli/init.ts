@@ -7,11 +7,12 @@
 import type { DenoJson } from "./project-files.ts";
 import { denoJson, konfiguracjaToml, startTs } from "./project-files.ts";
 import { lokalnaPaczka } from "./local-package.ts";
-import { wDwochJezykach } from "./messages.ts";
+import { wDwochJezykach } from "../core/common/messages.ts";
 import { zapytaj } from "./questions.ts";
 import { parse } from "@std/jsonc";
 import index from "../templates/index.tsx" with { type: "text" };
 import style from "../templates/styles.css" with { type: "text" };
+import rozszerzenia from "../templates/vscode-extensions.jsonc" with { type: "text" };
 import tsconfig from "../templates/tsconfig.json" with { type: "text" };
 
 /** Deklaracje dla edytora. Deno i Ende deklarują to samo, więc projekt dostaje tylko plik programu, w którym działa `init`. */
@@ -40,6 +41,7 @@ export async function init( nazwa?: string ): Promise<void> {
 		[ "site/assets/styles.css", style ],
 	];
 	if ( istniejacy === null ) pliki.unshift( [ "deno.json", JSON.stringify( wpisy, null, "\t" ) + "\n" ] );
+	if ( ustawienia.rozszerzenia ) pliki.push( [ ".vscode/extensions.json", rozszerzenia ] );
 	if ( ustawienia.typy ) {
 		pliki.push( [ "tsconfig.json", tsconfig ] );
 		for ( const plik of TYPY ) pliki.push( [ `types/${plik}`, await zTypes( plik ) ] );

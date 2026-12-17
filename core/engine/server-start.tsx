@@ -18,6 +18,8 @@ import { podajHljs, podajKatex, type PodanyHljs, type PodanyKatex } from "./addo
 import { PageShell } from "./page-shell.tsx";
 import { h, podajPreact, type PodanyPreact } from "./preact-bridge.ts";
 import { ustawProjekt, wProjekcie } from "./paths-project.ts";
+import { wybierzWolnyPort } from "./server-port.ts";
+import { poOtwarciu } from "./server-process.ts";
 import { PRZELADUJ, strumien } from "./server-reload.ts";
 import { serveAssets } from "./server-assets.ts";
 import { cssPowloki, cssStrony, osieroconeCss } from "./page-styles.ts";
@@ -40,6 +42,8 @@ export interface Podane {
 /** Serwer strony: domyślny eksport pliku startowego, dla `deno serve`. */
 export interface Serwer {
 	readonly fetch: ( zadanie: Request ) => Response | Promise<Response>;
+	/** wywoływane przez `deno serve` po otwarciu portu */
+	readonly onListen: ( adres: Deno.Addr ) => void;
 }
 
 /**
@@ -145,5 +149,6 @@ export async function start( plikStartowy: string, { preact, renderToString, hlj
 		await eksportujStrony( ( sciezka ) => app.request( sciezka ), adresyStron );
 		Deno.exit( 0 );
 	}
-	return { fetch: ( zadanie ) => app.fetch( zadanie ) };
+	if ( PRZELADUJ ) wybierzWolnyPort();
+	return { fetch: ( zadanie ) => app.fetch( zadanie ), onListen: poOtwarciu };
 }

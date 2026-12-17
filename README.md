@@ -28,9 +28,19 @@ publikacji w JSR.
 
 ## Polecenia w projekcie
 
-- `deno task czytaj-pisz` — serwer, który przeładowuje stronę po zmianie pliku
-- `deno task czytaj` — sam serwer
+- `deno task czytaj-pisz` — serwer do testów: przeładowuje stronę po zmianie pliku, a gdy port 8000 jest zajęty, bierze następny wolny
+- `deno task czytaj` — serwer pod stałym adresem: port 8000 albo inny, podany w `deno.json`, np. `deno serve -A --port=80 start.ts`. Zajęty port to błąd
 - `deno task ghpages` — eksport statyczny do `dist/`; dla strony pod podadresem ustaw `BAZA=/nazwa-repozytorium/`
+
+## Działające serwery
+
+```sh
+deno run -A jsr:@cis/tsx-web list
+deno run -A jsr:@cis/tsx-web stop 8001
+deno run -A jsr:@cis/tsx-web stop all
+```
+
+`list` wypisuje działające serwery tsx-web, `stop` zatrzymuje jeden (według portu) albo wszystkie. Innych programów `stop` nie rusza, nawet gdy zajmują podany port.
 
 ## Plik startowy
 
@@ -51,7 +61,11 @@ Biblioteki z `esm.sh` pobiera projekt i podaje je silnikowi, bo JSR nie pozwala 
 - `przegladarka` — biblioteki z `deno.json` dostępne w wyspach
 - `loader` — czym zamieniać TS/TSX na JS dla przeglądarki:
   - `"@deno/loader with node:fs"` — bez dodatkowych programów, ale używa modułów `node:` wbudowanych w Deno
-  - `"loader without node"` — całkowicie bez Node, dla Deno i Ende; wymaga programu `tsgo` (w `PATH` albo pełna ścieżka w zmiennej `TSGO`)
+  - `"loader without node"` — całkowicie bez Node, dla Deno i Ende; wymaga natywnego TypeScriptu 7, szukanego kolejno:
+    1. w zmiennej `TSGO` (pełna ścieżka do `tsc` albo `tsgo`)
+    2. w rozszerzeniu VS Code [TypeScript (Native Preview)](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview); `init` może je polecić w
+       `.vscode/extensions.json`
+    3. jako `tsgo` w `PATH`
 
 ## Co można importować
 

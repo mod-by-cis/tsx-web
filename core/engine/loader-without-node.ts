@@ -10,21 +10,24 @@
  * TS/TSX → JS robi natywny TypeScript (tsgo) jako osobny proces: tylko usuwa typy i JSX
  * (--noCheck --noResolve), importy zostawia bez zmian, a mapę źródeł z treścią oryginału
  * wkleja do pliku (sourceRoot "/" → przeglądarka widzi /site/…, /@tsx-web/…).
- * Program: zmienna środowiskowa TSGO (pełna ścieżka do tsgo / tsgo.exe) albo "tsgo" z PATH.
+ * Skąd bierze się program: core/engine/loader-typescript.ts.
  *
  * Źródła leżą w dwóch miejscach: w projekcie i w paczce (po publikacji pod https://jsr.io/…). Dlatego każde
  * wywołanie układa je w katalogu tymczasowym tak, jak widzi je przeglądarka, i tam uruchamia tsgo.
  * DO ROZWAŻENIA W PRZYSZŁOŚCI: transpilator jako wasm (np. deno_ast z Rust), bez osobnego programu.
  */
 import type { Przygotuj } from "./loader-select.ts";
+import { wDwochJezykach } from "../common/messages.ts";
+import { programTypeScript, ROZSZERZENIE } from "./loader-typescript.ts";
 import { adresNaStronie } from "./paths-package.ts";
 
-const TSGO = Deno.env.get( "TSGO" ) ?? "tsgo";
-
-export const przygotuj: Przygotuj = () => Promise.resolve( transpiluj );
+export const przygotuj: Przygotuj = async () => {
+	const program = await programTypeScript();
+	return ( moduly ) => transpiluj( program, moduly );
+};
 
 /** Jedno wywołanie tsgo dla listy modułów (URL) → URL → JS z wklejoną mapą źródeł. */
-async function transpiluj( moduly: readonly string[] ): Promise<ReadonlyMap<string, string>> {
+async function transpiluj( program: string, moduly: readonly string[] ): Promise<ReadonlyMap<string, string>> {
 	const katalog = await Deno.makeTempDir( { prefix: "tsx-web-tsgo-" } );
 	try {
 		const pliki: (readonly [ url: string, plik: string ])[] = [];
@@ -40,7 +43,7 @@ async function transpiluj( moduly: readonly string[] ): Promise<ReadonlyMap<stri
 			await Deno.writeTextFile( `${katalog}/zrodla/${plik}`, zrodlo );
 			pliki.push( [ url, plik ] );
 		}
-		if ( pliki.length > 0 ) await uruchomTsgo( `${katalog}/zrodla`, pliki.map( ( [ , plik ] ) => plik ) );
+		if ( pliki.length > 0 ) await uruchomTsgo( program, `${katalog}/zrodla`, pliki.map( ( [ , plik ] ) => plik ) );
 
 		const wynik = new Map<string, string>();
 		for ( const [ url, plik ] of pliki ) {
@@ -57,7 +60,7 @@ async function transpiluj( moduly: readonly string[] ): Promise<ReadonlyMap<stri
 	}
 }
 
-async function uruchomTsgo( zrodla: string, pliki: readonly string[] ): Promise<void> {
+async function uruchomTsgo( program: string, zrodla: string, pliki: readonly string[] ): Promise<void> {
 	const args = [
 		...[ "--noCheck", "--noResolve", "--skipLibCheck" ],
 		...[ "--jsx", "react-jsx", "--jsxImportSource", "preact" ],
@@ -68,10 +71,15 @@ async function uruchomTsgo( zrodla: string, pliki: readonly string[] ): Promise<
 	];
 	let wynik: Deno.CommandOutput;
 	try {
-		wynik = await new Deno.Command( TSGO, { args, cwd: zrodla, stdout: "piped", stderr: "piped" } ).output();
+		wynik = await new Deno.Command( program, { args, cwd: zrodla, stdout: "piped", stderr: "piped" } ).output();
 	} catch ( blad ) {
 		if ( blad instanceof Deno.errors.NotFound ) {
-			throw new Error( `nie znaleziono „${TSGO}” — ustaw zmienną TSGO na pełną ścieżkę do tsgo (np. …\\tsgo.exe)` );
+			throw new Error( `TypeScript 7\n${
+				wDwochJezykach( [
+					`Not found: ${program}. Install the VS Code extension ${ROZSZERZENIE}, or set TSGO to the full path of tsc or tsgo.`,
+					`Nie znaleziono: ${program}. Zainstaluj rozszerzenie VS Code ${ROZSZERZENIE} albo ustaw w TSGO pełną ścieżkę do tsc lub tsgo.`,
+				] )
+			}\n    https://marketplace.visualstudio.com/items?itemName=${ROZSZERZENIE}` );
 		}
 		throw blad;
 	}

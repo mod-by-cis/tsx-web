@@ -23,7 +23,7 @@ Silnik ma sam ładować pliki z projektu klienckiego i w locie przetwarzać je n
 Loader wybiera klucz `loader` w `ConfigTSXWEB.toml`.
 
 1. **Teraz, dla uproszczenia:** `"@deno/loader with node:fs"`. Korzysta z modułów `node:` wbudowanych w Deno.
-2. **Teraz, jako plomba:** `"loader without node"`. Już bez Node, ale wymaga zainstalowanego programu `tsgo`.
+2. **Teraz, jako plomba:** `"loader without node"`. Już bez Node, ale wymaga TypeScriptu 7, np. z rozszerzenia VS Code.
 3. **Docelowo:** tsx-web loader w miejsce `tsgo`. Nazwa `"loader without node"` i projekty, które jej używają, zostają bez zmian.
 
 ## Cel 2 — niezależność od środowiska
