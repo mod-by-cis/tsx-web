@@ -6,13 +6,27 @@
   Repository: https://github.com/mod-by-cis/tsx-web
 -->
 
-# tsx-web
+# TSX-WEB
 
-Nazwa: piszesz w plikach **TSX**, a **web** to zarazem **Web**Assembly i strona internetowa.
+**TSX-WEB to framework do tworzenia stron internetowych w HTML, CSS, TypeScript i Preact, bez etapu budowania.**
 
-Silnik stron w TSX (Preact, Hono) dla Deno. Silnik jest w paczce. W projekcie są tylko Twoja strona, ustawienia i krótki plik startowy.
+Piszesz, zapisujesz plik i od razu widzisz stronę w przeglądarce.
 
-Dokąd zmierza projekt: [CELE.md](./CELE.md).
+Dokumentacja: [po polsku](https://github.com/mod-by-cis/tsx-web/wiki/Czym-jest-TSX-WEB) · [in English](https://github.com/mod-by-cis/tsx-web/wiki/What-is-TSX-WEB)
+
+## Dla kogo
+
+1. Chcesz coś przedstawić: projekt, dokumentację, pomysł, narzędzie.
+2. Wybierasz do tego HTML, CSS, TypeScript i Preact.
+3. Nie chcesz ustawiać programów budujących. Strona ma działać od razu po wyjęciu z pudełka, więc wybierasz TSX-WEB.
+4. Na końcu wybierasz, w czym go uruchomisz:
+   - **Deno** — działa już teraz
+   - **Ende** — w przygotowaniu
+   - **własne środowisko TSX-WEB (WebAssembly)** — cel projektu, docelowo domyślne
+
+Framework jest w paczce. W projekcie masz tylko swoją stronę, ustawienia i krótki plik startowy.
+
+Dokąd zmierza projekt: [Cele](https://github.com/mod-by-cis/tsx-web/wiki/Cele).
 
 ## Nowy projekt
 
@@ -32,6 +46,14 @@ publikacji w JSR.
 - `deno task czytaj` — serwer pod stałym adresem: port 8000 albo inny, podany w `deno.json`, np. `deno serve -A --port=80 start.ts`. Zajęty port to błąd
 - `deno task ghpages` — eksport statyczny do `dist/`; dla strony pod podadresem ustaw `BAZA=/nazwa-repozytorium/`
 
+## Nowsze wersje bibliotek
+
+```sh
+deno run -A jsr:@cis/tsx-web outdated
+```
+
+Pokazuje, które biblioteki z `deno.json` mają nowszą wersję, także te z `esm.sh`. Niczego nie zmienia. Inny folder podajesz na końcu: `outdated nazwa-projektu`.
+
 ## Działające serwery
 
 ```sh
@@ -46,19 +68,21 @@ deno run -A jsr:@cis/tsx-web stop all
 
 ```ts
 import { start } from "@cis/tsx-web";
+import hljs from "highlight.js/lib/common";
+import katex from "katex";
 import * as preact from "preact";
 import { renderToString } from "preact-render-to-string";
 
-export default await start( import.meta.url, { preact, renderToString } );
+export default await start( import.meta.url, { preact, renderToString, hljs, katex } );
 ```
 
 Biblioteki z `esm.sh` pobiera projekt i podaje je silnikowi, bo JSR nie pozwala paczkom importować z `https://`.
 
 ## ConfigTSXWEB.toml
 
-- `jezyk` — język strony
-- `tytul` — tytuł strony, która nie eksportuje własnego `tytul`
-- `przegladarka` — biblioteki z `deno.json` dostępne w wyspach
+- `lang` — język strony
+- `title` — tytuł strony, która nie eksportuje własnego `tytul`
+- `browser-imports` — biblioteki z `deno.json` dostępne w wyspach
 - `loader` — czym zamieniać TS/TSX na JS dla przeglądarki:
   - `"@deno/loader with node:fs"` — bez dodatkowych programów, ale używa modułów `node:` wbudowanych w Deno
   - `"loader without node"` — całkowicie bez Node, dla Deno i Ende; wymaga natywnego TypeScriptu 7, szukanego kolejno:
@@ -69,14 +93,18 @@ Biblioteki z `esm.sh` pobiera projekt i podaje je silnikowi, bo JSR nie pozwala 
 
 ## Co można importować
 
-- `@cis/tsx-web/guidebar` — `RoutesGuide`: miejsce strony w nawigacji (guidebar)
+- `@cis/tsx-web/routes/guidebar` — `RoutesGuide`: miejsce strony w nawigacji (guidebar)
+- `@cis/tsx-web/routes/bindtitle` — `Title`: nagłówek z kotwicą
 - `@cis/tsx-web/island` — `island`: wyspa, czyli komponent działający w przeglądarce
-- `@cis/tsx-web/table` — `Table`, `Box`, `Row`, `Col`, `powtorz`
-- `@cis/tsx-web/title` — `Title`, `TitleSection`, `TitleArticle`
-- `@cis/tsx-web/tec` — `tec`, `tecs`: kod z kolorami. Plik startowy musi podać `hljs` z `highlight.js/lib/common`
-- `@cis/tsx-web/tex` — `tex`, `texBlok`: wzory. Plik startowy musi podać `katex`
+- `@cis/tsx-web/pipes/tec` — `tec`, `tecs`: kod z kolorami
+- `@cis/tsx-web/pipes/tex` — `tex`, `texBlok`: wzory
 
-CSS dodatku trafia tylko na strony, które go używają.
+Opcjonalne widgety:
+
+- `@cis/tsx-web/widget/table` — `Table`, `Box`, `Row`, `Col`, `powtorz`
+- `@cis/tsx-web/widget/title` — `TitleSection`, `TitleArticle`
+
+CSS tych części trafia tylko na strony, które ich używają.
 
 ## Praca nad paczką
 
@@ -86,9 +114,14 @@ Raz po sklonowaniu repozytorium włącz strażnika, który przed każdym commite
 git config core.hooksPath .githooks
 ```
 
-## Pochodzenie
+## Skąd nazwa
 
-Pliki w `types/` zawierają cudze deklaracje typów z opisami po polsku. Wszystkie na licencji MIT: [types/LICENSE-MIT.txt](./types/LICENSE-MIT.txt).
+Piszesz w plikach **TSX**, a **web** to zarazem strona internetowa i **Web**Assembly.
+
+## Definicje typów
+
+Dzięki plikom z `types/` edytor podpowiada, jakie funkcje istnieją i co przyjmują, z opisami po polsku. Więcej:
+[Definicje typów](https://github.com/mod-by-cis/tsx-web/wiki/Definicje-typów).
 
 - `deno.d.ts` — Deno
 - `ende.d.ts` — Ende
@@ -96,3 +129,5 @@ Pliki w `types/` zawierają cudze deklaracje typów z opisami po polsku. Wszystk
 - `preact-signals.d.ts` — `@preact/signals-core`, `@preact/signals` i `@preact/signals/utils`
 
 `deno.d.ts` i `ende.d.ts` deklarują to samo, więc w projekcie może być tylko jeden z nich. `init` wybiera go według programu, w którym działa.
+
+Autorami tych definicji są twórcy Deno, Ende i Preacta. Licencja: [MIT](./types/LICENSE-MIT.txt).

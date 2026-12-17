@@ -4,12 +4,13 @@
 	"license": "MPL-2.0",
 	"exports": {
 		".": "./mod.ts",
-		"./island": "./core/engine/client-island.ts",
-		"./guidebar": "./core/engine/page-guidebar.tsx",
-		"./tec": "./core/addons/Tec.render.tsx",
-		"./tex": "./core/addons/Tex.render.tsx",
-		"./table": "./widget/Table.widget.tsx",
-		"./title": "./widget/Title.widgets.tsx"
+		"./island": "./core/page/client-island.ts",
+		"./routes/guidebar": "./core/routes/guidebar.tsx",
+		"./routes/bindtitle": "./core/routes/bindtitle.tsx",
+		"./pipes/tec": "./core/pipes/Tec.render.tsx",
+		"./pipes/tex": "./core/pipes/Tex.render.tsx",
+		"./widget/table": "./widget/Table.widget.tsx",
+		"./widget/title": "./widget/Title.widgets.tsx"
 	},
 	"publish": {
 		"exclude": [

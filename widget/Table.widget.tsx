@@ -8,9 +8,9 @@
 /** @jsx h */
 /** @jsxFrag Fragment */
 
-import { cx } from "../core/common/css/cx.ts";
-import { h } from "../core/engine/preact-bridge.ts";
-import type { ComponentChildren, VNode } from "../core/engine/preact-types.ts";
+import { cx } from "../core/page/class-names.ts";
+import { h } from "../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../core/preact/types.ts";
 
 /**
  * Siatka (CSS grid) z oknem przewijania. Najpierw deklarujesz kolumny i wiersze (ich liczbę i rozmiary),
@@ -111,7 +111,7 @@ export function Table( { cols, rows, width = "100%", height, gapX, gapY, class: 
 }
 
 /**
- * Wysokość ekranu między listwami: --listwa-gora i --listwa-dol ustawia core/engine/page-sticky-bars.ts
+ * Wysokość ekranu między listwami: --listwa-gora i --listwa-dol ustawia core/page/sticky-bars.ts
  * (wysokości elementów [data-listwa]); bez listew (albo bez JS) to cała wysokość okna.
  */
 const EKRAN = "(100dvh - var(--listwa-gora, 0px) - var(--listwa-dol, 0px))";
