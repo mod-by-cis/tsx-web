@@ -10,7 +10,7 @@
  *   "@deno/loader with node:fs"  — web/loader-with-node.ts: bez dodatkowych programów, ale sięga do modułów node: wbudowanych w Deno
  *   "loader without node"        — web/loader-without-node.ts: ani jednego modułu node:, działa w Deno i w Ende; wymaga programu tsgo
  *
- * Plik wybranego loadera jest wczytywany dopiero przy starcie, spod adresu policzonego w kodzie. Dzięki temu
+ * Plik wybranego loadera jest wczytywany dopiero przy starcie, spod adresu składanego w kodzie. Dzięki temu
  * drugi loader (i jego moduły node:) nie trafia nawet do grafu importów projektu.
  */
 
@@ -21,8 +21,8 @@ export type Transpiluj = ( moduly: readonly string[] ) => Promise<ReadonlyMap<st
 export type Przygotuj = ( konfiguracja: URL, wyspy: readonly string[] ) => Promise<Transpiluj>;
 
 const PLIKI = {
-	"@deno/loader with node:fs": "./loader-with-node.ts",
-	"loader without node": "./loader-without-node.ts",
+	"@deno/loader with node:fs": "with-node",
+	"loader without node": "without-node",
 } as const;
 
 /** Nazwa loadera w ConfigTSXWEB.toml. */
@@ -34,6 +34,6 @@ export const jestLoaderem = ( nazwa: unknown ): nazwa is NazwaLoadera => typeof 
 
 /** Wczytuje wybrany loader. */
 export async function wczytajLoader( nazwa: NazwaLoadera ): Promise<Przygotuj> {
-	const { przygotuj }: { przygotuj: Przygotuj } = await import( new URL( PLIKI[nazwa], import.meta.url ).href );
+	const { przygotuj }: { przygotuj: Przygotuj } = await import( `./loader-${PLIKI[nazwa]}.ts` );
 	return przygotuj;
 }

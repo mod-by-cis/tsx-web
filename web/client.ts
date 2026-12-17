@@ -19,7 +19,7 @@ export async function ozyw( preact: PodanyPreact, hljs?: PodanyHljs ): Promise<v
 	const islands = document.querySelectorAll<HTMLElement>( "[data-island]" );
 
 	await Promise.all( [ ...islands ].map( async ( el ) => {
-		const mod: { default: FunctionComponent } = await import( `${el.dataset.island}` );
+		const mod: { default: FunctionComponent } = await import( `/${el.dataset.island?.slice( 1 )}` );
 		const props = JSON.parse( el.dataset.props ?? "{}" );
 		const slot = ownSlot( el );
 		if ( slot ) {

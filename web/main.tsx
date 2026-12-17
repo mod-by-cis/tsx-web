@@ -94,7 +94,7 @@ export async function start( plikStartowy: string, { preact, renderToString, hlj
 	// najpierw wszystkie moduły: menu potrzebuje wpisów wszystkich stron, zanim przyjdzie pierwsze żądanie
 	const moduly: (readonly [ adres: string, plik: URL, modul: ModulStrony ])[] = [];
 	for ( const [ adres, plik ] of strony ) {
-		const modul: ModulStrony = await import( plik.href );
+		const modul: ModulStrony = await import( `file://${plik.host}${plik.pathname}` );
 		if ( typeof modul.default !== "function" ) throw new Error( `${plik.pathname}: brak domyślnego eksportu komponentu strony` );
 		moduly.push( [ adres, plik, modul ] );
 	}
