@@ -8,9 +8,9 @@
 /** @jsx h */
 /** @jsxFrag Fragment */
 
-import { cx } from "../common/css/cx.ts";
-import { h } from "../web/preact.ts";
-import type { ComponentChildren, VNode } from "../web/types.ts";
+import { cx } from "../core/common/css/cx.ts";
+import { h } from "../core/engine/preact-bridge.ts";
+import type { ComponentChildren, VNode } from "../core/engine/preact-types.ts";
 
 /**
  * Siatka (CSS grid) z oknem przewijania. Najpierw deklarujesz kolumny i wiersze (ich liczbę i rozmiary),
@@ -42,7 +42,7 @@ export type Granice = { readonly min: Dlugosc; readonly max?: Dlugosc } | { read
  *   "20px", "30%" …   — stały (% liczy się od height tabeli; bez height działa jak "auto")
  *   { min, max }      — auto w granicach
  *   "min"             — minimalny wymagany (min-content)
- *   "fill1"           — wysokość ekranu między listwami (menu u góry, FootBar u dołu);
+ *   "fill1"           — wysokość ekranu między listwami (nawigacja u góry, FootBar u dołu);
  *                       "fill2" — dwa takie ekrany, "fill0.5" — pół
  */
 export type RozmiarWiersza = "auto" | "min" | Dlugosc | Granice | Wypelnienie;
@@ -111,7 +111,7 @@ export function Table( { cols, rows, width = "100%", height, gapX, gapY, class: 
 }
 
 /**
- * Wysokość ekranu między listwami: --listwa-gora i --listwa-dol ustawia web/listwy.ts
+ * Wysokość ekranu między listwami: --listwa-gora i --listwa-dol ustawia core/engine/page-sticky-bars.ts
  * (wysokości elementów [data-listwa]); bez listew (albo bez JS) to cała wysokość okna.
  */
 const EKRAN = "(100dvh - var(--listwa-gora, 0px) - var(--listwa-dol, 0px))";

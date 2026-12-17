@@ -4,10 +4,10 @@
 	"license": "MPL-2.0",
 	"exports": {
 		".": "./mod.ts",
-		"./island": "./web/island.ts",
-		"./guidebar": "./web/guidebar-shell.tsx",
-		"./tec": "./screen/Tec.render.tsx",
-		"./tex": "./screen/Tex.render.tsx",
+		"./island": "./core/engine/client-island.ts",
+		"./guidebar": "./core/engine/page-guidebar.tsx",
+		"./tec": "./core/addons/Tec.render.tsx",
+		"./tex": "./core/addons/Tex.render.tsx",
 		"./table": "./widget/Table.widget.tsx",
 		"./title": "./widget/Title.widgets.tsx"
 	},

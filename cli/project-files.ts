@@ -6,18 +6,21 @@
 
 /** Pliki nowego projektu, których treść zależy od ustawień; stałe leżą w templates/. */
 import paczka from "../deno.json" with { type: "json" };
-import type { NazwaLoadera } from "../web/loader.ts";
+import type { NazwaLoadera } from "../core/engine/loader-select.ts";
 import type { Ustawienia } from "./questions.ts";
 
 /** To, co `init` wpisuje do deno.json projektu. */
 export interface DenoJson {
+	/** tylko przy `init` z dysku: ścieżka do lokalnej paczki zamiast wersji z JSR */
+	readonly links?: readonly string[];
 	readonly tasks: Readonly<Record<string, string>>;
 	readonly imports: Readonly<Record<string, string>>;
 	readonly compilerOptions: Readonly<Record<string, unknown>>;
 }
 
-export function denoJson( { tec, tex }: Ustawienia ): DenoJson {
+export function denoJson( { tec, tex }: Ustawienia, lokalna: string | null ): DenoJson {
 	return {
+		...( lokalna === null ? {} : { links: [ lokalna ] } ),
 		tasks: {
 			czytaj: "deno serve -A start.ts",
 			"czytaj-pisz": "PRZELADUJ=1 deno serve -A --watch=site/,ConfigTSXWEB.toml start.ts",

@@ -21,9 +21,9 @@
  *
  * @module
  */
-export { type Podane, type Serwer, start } from "./web/main.tsx";
-export type { PodanyPreact } from "./web/preact.ts";
-export type { PodanyHljs, PodanyKatex } from "./web/libraries.ts";
+export { type Podane, type Serwer, start } from "./core/engine/server-start.tsx";
+export type { PodanyPreact } from "./core/engine/preact-bridge.ts";
+export type { PodanyHljs, PodanyKatex } from "./core/engine/addons-libraries.ts";
 
 if ( import.meta.main ) {
 	const { polecenie } = await import( "./cli/command.ts" );

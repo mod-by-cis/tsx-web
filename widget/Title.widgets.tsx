@@ -8,10 +8,10 @@
 /** @jsx h */
 /** @jsxFrag Fragment */
 
-import { cx } from "../common/css/cx.ts";
-import { Kotwice, slug, tekstZ, unikalna } from "../web/heading-anchors.ts";
-import { Fragment, h } from "../web/preact.ts";
-import type { ComponentChildren, VNode } from "../web/types.ts";
+import { cx } from "../core/common/css/cx.ts";
+import { Kotwice, slug, tekstZ, unikalna } from "../core/engine/page-anchors.ts";
+import { Fragment, h } from "../core/engine/preact-bridge.ts";
+import type { ComponentChildren, VNode } from "../core/engine/preact-types.ts";
 
 /** CSS length in a supported unit, e.g. "1.5rem", "24px", "2em". */
 export type TitleSize = `${number}${"rem" | "em" | "px"}`;
@@ -167,7 +167,7 @@ export function TitleArticle(
 	{ children, prefix, title, titleSize, titleLevel: Tag = "h2", prefixClass, titleClass, articleClass, id }: TitleArticleProps,
 ): VNode {
 	const { Consumer } = Kotwice();
-	const tekst = tekstZ( children );
+	const tekst = tekstZ( title );
 	return (
 		<Consumer>
 			{( uzyte: Set<string> | null ) => {

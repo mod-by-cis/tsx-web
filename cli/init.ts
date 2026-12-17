@@ -6,17 +6,22 @@
 
 import type { DenoJson } from "./project-files.ts";
 import { denoJson, konfiguracjaToml, startTs } from "./project-files.ts";
+import { lokalnaPaczka } from "./local-package.ts";
+import { wDwochJezykach } from "./messages.ts";
 import { zapytaj } from "./questions.ts";
 import { parse } from "@std/jsonc";
 import index from "../templates/index.tsx" with { type: "text" };
 import style from "../templates/styles.css" with { type: "text" };
 import tsconfig from "../templates/tsconfig.json" with { type: "text" };
 
+/** Deklaracje dla edytora. Deno i Ende deklarują to samo, więc projekt dostaje tylko plik programu, w którym działa `init`. */
+const TYPY = [ "Ende" in globalThis ? "ende.d.ts" : "deno.d.ts", "preact.d.ts", "preact-signals.d.ts", "LICENSE-MIT.txt" ] as const;
+
 /**
- * types/deno.d.ts z paczki. Czytany dopiero, gdy jest potrzebny, a nie importem: import wciągnąłby te
+ * Plik z types/ w paczce. Czytany dopiero, gdy jest potrzebny, a nie importem: import wciągnąłby te
  * deklaracje do sprawdzania typów paczki, gdzie kłócą się z typami wbudowanymi w Deno.
  */
-const typyDeno = async (): Promise<string> => await ( await fetch( new URL( "../types/deno.d.ts", import.meta.url ) ) ).text();
+const zTypes = async ( plik: typeof TYPY[number] ): Promise<string> => await ( await fetch( new URL( `../types/${plik}`, import.meta.url ) ) ).text();
 
 /**
  * `init nazwa` — nowy projekt w nowym folderze; `init` — dodanie do projektu w bieżącym folderze.
@@ -25,21 +30,27 @@ const typyDeno = async (): Promise<string> => await ( await fetch( new URL( "../
 export async function init( nazwa?: string ): Promise<void> {
 	const katalog = nazwa === undefined ? Deno.cwd() : `${Deno.cwd()}/${nazwa}`;
 	const ustawienia = zapytaj( nazwa ?? katalog.split( /[\\/]/ ).at( -1 ) ?? "tsx-web" );
-	const wpisy = denoJson( ustawienia );
+	const wpisy = denoJson( ustawienia, lokalnaPaczka( katalog ) );
 	const istniejacy = await denoProjektu( katalog );
 
 	const pliki: (readonly [ sciezka: string, tresc: string ])[] = [
 		[ "ConfigTSXWEB.toml", konfiguracjaToml( ustawienia ) ],
 		[ "start.ts", startTs( ustawienia ) ],
 		[ "site/routes/index.tsx", index ],
-		[ "site/static/styles.css", style ],
+		[ "site/assets/styles.css", style ],
 	];
 	if ( istniejacy === null ) pliki.unshift( [ "deno.json", JSON.stringify( wpisy, null, "\t" ) + "\n" ] );
-	if ( ustawienia.typy ) pliki.push( [ "tsconfig.json", tsconfig ], [ "types/deno.d.ts", await typyDeno() ] );
+	if ( ustawienia.typy ) {
+		pliki.push( [ "tsconfig.json", tsconfig ] );
+		for ( const plik of TYPY ) pliki.push( [ `types/${plik}`, await zTypes( plik ) ] );
+	}
 
-	for ( const [ sciezka, tresc ] of pliki ) console.log( `${await zapiszNowy( katalog, sciezka, tresc ) ? "+ utworzono" : "= już jest, bez zmian"}  ${sciezka}` );
+	console.log();
+	for ( const [ sciezka, tresc ] of pliki ) {
+		console.log( `${await zapiszNowy( katalog, sciezka, tresc ) ? "+ created / utworzono          " : "= unchanged / już jest, bez zmian"}  ${sciezka}` );
+	}
 	if ( istniejacy !== null ) wypiszBraki( istniejacy, wpisy );
-	console.log( `\nUruchomienie:${nazwa === undefined ? "" : `  cd ${nazwa}`}\n  deno task czytaj-pisz` );
+	console.log( `\n${wDwochJezykach( [ "To start:", "Uruchomienie:" ] )}\n${nazwa === undefined ? "" : `    cd ${nazwa}\n`}    deno task czytaj-pisz` );
 }
 
 /** Zapisuje plik tylko wtedy, gdy go jeszcze nie ma; false — już był. */
@@ -71,11 +82,17 @@ async function denoProjektu( katalog: string ): Promise<Istniejacy | null> {
 
 /** Wypisuje wpisy, których brakuje w istniejącym deno.json; dopisuje je użytkownik. */
 function wypiszBraki( [ plik, tresc ]: Istniejacy, wpisy: DenoJson ): void {
+	const links = ( wpisy.links ?? [] ).filter( ( sciezka ) => !tresc.links?.includes( sciezka ) );
+	if ( links.length > 0 ) dopisz( "links", links.map( ( sciezka ) => JSON.stringify( sciezka ) ) );
 	for ( const dzial of [ "tasks", "imports", "compilerOptions" ] as const ) {
 		const jest = tresc[dzial] ?? {};
 		const braki = Object.entries( wpisy[dzial] ).filter( ( [ klucz ] ) => !Object.hasOwn( jest, klucz ) );
 		if ( braki.length === 0 ) continue;
-		console.log( `\nDopisz w ${plik}, w „${dzial}”:` );
-		for ( const [ klucz, wartosc ] of braki ) console.log( `  ${JSON.stringify( klucz )}: ${JSON.stringify( wartosc )},` );
+		dopisz( dzial, braki.map( ( [ klucz, wartosc ] ) => `${JSON.stringify( klucz )}: ${JSON.stringify( wartosc )}` ) );
+	}
+
+	function dopisz( dzial: keyof DenoJson, linie: readonly string[] ): void {
+		console.log( `\n${wDwochJezykach( [ `Add to "${dzial}" in ${plik}:`, `Dopisz do „${dzial}” w ${plik}:` ] )}` );
+		for ( const linia of linie ) console.log( `    ${linia},` );
 	}
 }

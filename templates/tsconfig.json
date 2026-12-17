@@ -13,5 +13,5 @@
 		"noEmit": true,
 		"allowImportingTsExtensions": true
 	},
-	"include": ["**/*.ts", "**/*.tsx", "types/deno.d.ts"]
+	"include": ["**/*.ts", "**/*.tsx"]
 }
