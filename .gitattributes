@@ -1,0 +1,12 @@
+# @project-metadata
+# Path: .gitattributes
+# Author: Jan Roman Cisowski
+# ORCID: https://orcid.org/0009-0009-2907-3792
+# Repository: https://github.com/mod-by-cis/tsx-web
+
+# cudze deklaracje i plik tworzony przez Deno: GitHub zwija je w porównaniach i nie liczy do statystyk języków
+types/*.d.ts linguist-generated
+deno.lock linguist-generated
+
+# skrypt strażnika czyta powłoka sh, która nie przyjmuje końców wierszy z Windows
+.githooks/* text eol=lf

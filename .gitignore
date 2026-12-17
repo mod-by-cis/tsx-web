@@ -1,0 +1,28 @@
+# @project-metadata
+# Path: .gitignore
+# Author: Jan Roman Cisowski
+# ORCID: https://orcid.org/0009-0009-2907-3792
+# Repository: https://github.com/mod-by-cis/tsx-web
+
+# Ten plik czytają też deno fmt, deno lint i deno publish: co tu jest, tego nie ruszają i nie publikują.
+
+# rzeczy odłożone do usunięcia
+__to_delete/
+
+# dokumentacja: osobne repozytorium (wiki), z własną historią
+#   git clone https://github.com/mod-by-cis/tsx-web.wiki.git book
+book/
+
+# wyniki pracy programów
+dist/
+coverage/
+*.lcov
+.deno/
+
+# Node nie jest tu używany; gdyby jakiś program założył ten folder, nie trafi do repozytorium
+node_modules/
+
+# pliki systemów
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -78,6 +78,14 @@ Biblioteki z `esm.sh` pobiera projekt i podaje je silnikowi, bo JSR nie pozwala 
 
 CSS dodatku trafia tylko na strony, które go używają.
 
+## Praca nad paczką
+
+Raz po sklonowaniu repozytorium włącz strażnika, który przed każdym commitem sprawdza `deno fmt` i `deno lint`:
+
+```sh
+git config core.hooksPath .githooks
+```
+
 ## Pochodzenie
 
 Pliki w `types/` zawierają cudze deklaracje typów z opisami po polsku. Wszystkie na licencji MIT: [types/LICENSE-MIT.txt](./types/LICENSE-MIT.txt).

@@ -13,7 +13,9 @@
 	},
 	"publish": {
 		"exclude": [
-			"!types/"
+			"!types/",
+			".gitattributes",
+			".githooks/"
 		]
 	},
 	"exclude": [
