@@ -10,7 +10,7 @@
  * a wersje zmienia się w jednym miejscu.
  */
 import { parse } from "@std/jsonc";
-import { islandFiles } from "../page/parts.ts";
+import { browserFiles } from "../page/parts.ts";
 import { ADRES_PAKIETU } from "../paths/package.ts";
 import { wProjekcie } from "../paths/project.ts";
 
@@ -45,13 +45,13 @@ function adres( importy: KonfiguracjaDeno[1], spec: string ): string {
 	return url;
 }
 
-/** Import map strony: biblioteki z ConfigTSXWEB.toml („przegladarka”) i części paczki dozwolone w wyspach. */
+/** Import map strony: biblioteki z ConfigTSXWEB.toml („browser-imports”) i części paczki dozwolone w przeglądarce. */
 export function importMap( importy: KonfiguracjaDeno[1], biblioteki: readonly string[] ): ImportMap {
 	return {
 		imports: {
 			"@/": "/",
 			...Object.fromEntries( biblioteki.map( ( spec ) => [ spec, adres( importy, spec ) ] ) ),
-			...Object.fromEntries( islandFiles().map( ( [ spec, plik ] ) => [ spec, ADRES_PAKIETU + plik ] ) ),
+			...Object.fromEntries( browserFiles().map( ( [ spec, plik ] ) => [ spec, ADRES_PAKIETU + plik ] ) ),
 		},
 	};
 }

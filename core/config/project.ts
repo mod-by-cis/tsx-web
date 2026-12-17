@@ -9,7 +9,7 @@
  *
  *   lang = "pl"                               ← <html lang="…">
  *   title = "LEKTURA"                         ← <title> strony, która nie eksportuje własnego `tytul`
- *   browser-imports = [ "preact", "preact/" ] ← biblioteki z deno.json dostępne w wyspach
+ *   browser-imports = [ "preact", "preact/" ] ← biblioteki z deno.json dostępne w ożywianych komponentach
  *   loader = "@deno/loader with node:fs"      ← albo "loader without node": całkowicie bez Node (core/loader/select.ts)
  */
 import { parse } from "@std/toml";

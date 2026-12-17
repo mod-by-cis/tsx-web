@@ -7,7 +7,7 @@
 import type { MiddlewareHandler } from "@hono/hono";
 
 /**
- * Podaje pliki z podanego katalogu (np. site/assets/: obrazy, czcionki, style), wyłącznie na API Deno.
+ * Podaje pliki z podanego katalogu (np. web/assets/: obrazy, czcionki, style), wyłącznie na API Deno.
  * Ścieżka katalogu jest adresem URL (zwykle względem import.meta.url), więc nie zależy
  * od katalogu roboczego. Zapytanie spoza katalogu (np. /../deno.json) → dalej (404).
  * `cache-control: no-cache`: przeglądarka zawsze pyta o świeżą wersję — edycja na żywo.

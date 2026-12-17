@@ -7,18 +7,20 @@
 /**
  * CSS strony złożony z plików-rodzeństwa, w warstwach kaskady (od najsłabszej):
  *
- *   shell   core/page/shell.css (w paczce) — baza każdej strony
- *           core/routes/guidebar.css (w paczce) — nawigacja każdej strony
- *   widget  Tec, Tex, Title i widgety z paczki       — części, których strona używa (core/page/parts.ts)
- *           X.widget(s).css  w site/widget/**        — komponenty, których strona używa
- *           X.island(s).css  w site/client/**          (ich .tsx jest w grafie importów
- *           X.render(s).css  w site/screen/**           jej index.tsx); plik-rodzeństwo .tsx
- *   layout  X.section(s).css w site/layout/**        — sekcje, których strona używa (jak wyżej)
- *   route   site/routes/…/index.css                  — tylko ta jedna strona
- *   (bez warstwy) site/assets/styles.css            — zawsze wygrywa: ręczne poprawki użytkownika
+ *   shell     core/page/shell.css (w paczce) — baza każdej strony
+ *             core/routes/guidebar.css (w paczce) — nawigacja każdej strony
+ *   widget    Tec, Tex, Title i widgety z paczki — części, których strona używa (core/page/parts.ts)
+ *             X.widget(s).css, X.hydration.css, X.pipe(s).css — komponenty, których strona używa
+ *   fragment  X.fragment(s).css                  — fragmenty, których strona używa
+ *   layout    web/routes/…/_layout.css           — ramy gałęzi, od zewnętrznej do wewnętrznej
+ *   route     web/routes/…/index.css             — tylko ta jedna strona
+ *   (bez warstwy) web/assets/styles.css         — zawsze wygrywa: ręczne poprawki użytkownika
+ *
+ * Komponenty i fragmenty mogą leżeć gdziekolwiek w katalogu projektu, poza web/assets/.
+ * Silnik rozpoznaje je po końcówce nazwy; ich .tsx musi być w grafie importów strony albo jej ram.
  *
  * Warstwa późniejsza wygrywa z wcześniejszą niezależnie od siły selektorów, więc styl strony
- * zawsze nadpisze styl sekcji, sekcja — komponentu, a komponent — bazę.
+ * zawsze nadpisze styl ramy, rama — fragmentu, fragment — komponentu, a komponent — bazę.
  */
 
 import guidebarCss from "../routes/guidebar.css" with { type: "text" };
@@ -26,14 +28,22 @@ import pageCss from "./shell.css" with { type: "text" };
 import { getPart, isPart, type PartAddress } from "./parts.ts";
 import { projekt, wProjekcie } from "../paths/project.ts";
 
-/** [warstwa, folder, rodzaj pliku]: X.<rodzaj>(s).tsx w folderze → jego X.<rodzaj>(s).css w warstwie. */
+/** [warstwa, plik]: X.<końcówka>.tsx gdziekolwiek w projekcie → jego X.<końcówka>.css w warstwie. */
 const RODZAJE = [
-	[ "widget", "site/widget/", "widget" ],
-	[ "widget", "site/client/", "island" ],
-	[ "widget", "site/screen/", "render" ],
-	[ "layout", "site/layout/", "section" ],
-] as const satisfies readonly (readonly [ warstwa: "widget" | "layout", folder: string, rodzaj: string ])[];
-const foldery = () => RODZAJE.map( ( [ warstwa, folder, rodzaj ] ) => [ warstwa, wProjekcie( folder ).href, new RegExp( `\\.${rodzaj}s?\\.tsx$` ) ] as const );
+	[ "widget", /\.widgets?\.tsx$/ ],
+	[ "widget", /\.hydration\.tsx$/ ],
+	[ "widget", /\.pipes?\.tsx$/ ],
+	[ "fragment", /\.fragments?\.tsx$/ ],
+] as const satisfies readonly (readonly [ warstwa: "widget" | "fragment", plik: RegExp ])[];
+
+/** Ożywiany komponent: jego kod idzie do przeglądarki (core/loader/partial-hydration-modules.ts). */
+export const PLIK_OZYWIANY = /\.hydration\.tsx$/;
+
+/** Folder, którego serwer nie przetwarza, tylko podaje pliki takie, jakie są. */
+export const ASSETS = "web/assets/";
+
+/** Moduł projektu, który może być komponentem: w katalogu projektu, ale nie w web/assets/. */
+const wProjekcieBezAssets = ( url: string ) => url.startsWith( projekt() ) && !url.startsWith( wProjekcie( ASSETS ).href );
 
 /**
  * Beczka: plik `_ANY.ts` z samymi reeksportami (`export * from "./X.widget.tsx";`). Import z beczki
@@ -51,46 +61,61 @@ const EKSPORT_DEKLARACJA = /\bexport\s+(?:declare\s+)?(?:async\s+)?(?:function\*
 const EKSPORT_LISTA = /\bexport\s*\{([^}]*)\}\s*(?!\s*from)/g;
 
 /**
- * Zawartość <style> dla strony, której moduł to `wejscie` (index.tsx strony albo np. core/routes/not-found.tsx).
- * `cssTrasy`: plik index.css obok index.tsx (dla 404 — brak). Zwraca też części paczki, których strona używa.
+ * Wszystkie lokalne moduły (URL-e file:) i części paczki osiągalne importami z `wejscia`
+ * (index.tsx strony i jej ramy _layout.tsx), posortowane; beczki rozwiązane po nazwach.
  */
-export async function cssStrony( wejscie: URL, cssTrasy?: URL ): Promise<readonly [ css: string, dodatki: readonly PartAddress[] ]> {
-	const uzyte = [ ...( await graf( wejscie ) ) ].toSorted();
+export async function uzyteModuly( wejscia: readonly URL[] ): Promise<string[]> {
+	const wynik = new Set<string>();
+	for ( const wejscie of wejscia ) for ( const url of await graf( wejscie ) ) wynik.add( url );
+	return [ ...wynik ].toSorted();
+}
+
+/**
+ * Zawartość <style> dla strony. `uzyte`: wynik `uzyteModuly`; `cssRam`: pliki _layout.css jej ram,
+ * od zewnętrznej; `cssTrasy`: plik index.css obok index.tsx (dla 404 — brak). Zwraca też części paczki, których strona używa.
+ */
+export async function cssStrony( uzyte: readonly string[], cssRam: readonly URL[], cssTrasy?: URL ): Promise<readonly [ css: string, dodatki: readonly PartAddress[] ]> {
 	const dodatki = uzyte.filter( isPart );
-	const moduly = uzyte.filter( ( url ) => !isPart( url ) );
-	const FOLDERY = foldery();
+	const moduly = uzyte.filter( ( url ) => !isPart( url ) && wProjekcieBezAssets( url ) );
 	/** CSS-rodzeństwo modułów strony, które należą do warstwy `w`. */
-	const rodzenstwo = ( w: "widget" | "layout" ) =>
+	const rodzenstwo = ( w: "widget" | "fragment" ) =>
 		Promise.all(
 			moduly
-				.filter( ( url ) => FOLDERY.some( ( [ warstwa, folder, plik ] ) => warstwa === w && url.startsWith( folder ) && plik.test( url ) ) )
+				.filter( ( url ) => RODZAJE.some( ( [ warstwa, plik ] ) => warstwa === w && plik.test( url ) ) )
 				.map( ( url ) => czytaj( new URL( url.replace( /\.tsx$/, ".css" ) ) ) ),
 		);
 	const czesci = [
 		cssPowloki(),
 		warstwa( "widget", [ ...new Set( dodatki.flatMap( ( d ) => getPart( d )[0] ) ), ...await rodzenstwo( "widget" ) ] ),
-		warstwa( "layout", await rodzenstwo( "layout" ) ),
+		warstwa( "fragment", await rodzenstwo( "fragment" ) ),
+		warstwa( "layout", await Promise.all( cssRam.map( czytaj ) ) ),
 		warstwa( "route", [ cssTrasy ? await czytaj( cssTrasy ) : null ] ),
 	];
 	return [ czesci.filter( ( c ) => c !== "" ).join( "\n" ), dodatki ];
 }
 
 /** Kolejność warstw i baza każdej strony; cały CSS strony 404. */
-export const cssPowloki = (): string => `@layer shell, widget, layout, route;\n${warstwa( "shell", [ pageCss, guidebarCss ] )}`;
+export const cssPowloki = (): string => `@layer shell, widget, fragment, layout, route;\n${warstwa( "shell", [ pageCss, guidebarCss ] )}`;
 
-/** Pliki CSS komponentów bez rodzeństwa *.tsx — ostrzeżenie przy starcie serwera. */
+/** CSS komponentów, fragmentów i ram bez rodzeństwa .tsx — ostrzeżenie przy starcie serwera. */
 export async function osieroconeCss(): Promise<string[]> {
-	return ( await Promise.all( RODZAJE.map( ( [ , folder, rodzaj ] ) => osieroconeW( wProjekcie( folder ), new RegExp( `\\.${rodzaj}s?\\.css$` ) ) ) ) ).flat();
+	return await osieroconeW( new URL( projekt() ) );
 }
 
-async function osieroconeW( katalog: URL, css: RegExp ): Promise<string[]> {
+/** CSS, który ma sens tylko obok pliku .tsx o tej samej nazwie. */
+const CSS_KOMPONENTU = /(?:\.(?:widgets?|hydration|pipes?|fragments?)|^_layout)\.css$/;
+
+/** Pomijamy foldery ukryte i zaczynające się od „_” (np. __to_delete/), dist/ i web/assets/. */
+async function osieroconeW( katalog: URL ): Promise<string[]> {
 	const wynik: string[] = [];
-	if ( !( await Deno.stat( katalog ).catch( () => null ) )?.isDirectory ) return wynik; // folderu może nie być
 	for await ( const wpis of Deno.readDir( katalog ) ) {
-		const url = new URL( wpis.isDirectory ? `${encodeURIComponent( wpis.name )}/` : encodeURIComponent( wpis.name ), katalog );
-		if ( wpis.isDirectory ) wynik.push( ...await osieroconeW( url, css ) );
-		else if ( css.test( wpis.name ) && !( await istnieje( new URL( url.href.replace( /\.css$/, ".tsx" ) ) ) ) ) {
-			wynik.push( sciezka( url.href ) );
+		if ( wpis.isDirectory ) {
+			const url = new URL( `${encodeURIComponent( wpis.name )}/`, katalog );
+			if ( /^[._]/.test( wpis.name ) || url.href === wProjekcie( "dist/" ).href || url.href === wProjekcie( ASSETS ).href ) continue;
+			wynik.push( ...await osieroconeW( url ) );
+		} else if ( CSS_KOMPONENTU.test( wpis.name ) ) {
+			const url = new URL( encodeURIComponent( wpis.name ), katalog );
+			if ( !( await istnieje( new URL( url.href.replace( /\.css$/, ".tsx" ) ) ) ) ) wynik.push( sciezka( url.href ) );
 		}
 	}
 	return wynik;
@@ -98,7 +123,7 @@ async function osieroconeW( katalog: URL, css: RegExp ): Promise<string[]> {
 
 // ——— pomocnicze ———
 
-/** Wszystkie lokalne moduły (URL-e file:) i części paczki osiągalne importami z `wejscie`; beczki rozwiązane po nazwach. */
+/** Moduły osiągalne importami z jednego pliku. */
 async function graf( wejscie: URL ): Promise<Set<string>> {
 	const odwiedzone = new Set<string>();
 	const kolejka = [ wejscie.href ];

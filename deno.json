@@ -4,11 +4,12 @@
 	"license": "MPL-2.0",
 	"exports": {
 		".": "./mod.ts",
-		"./island": "./core/page/client-island.ts",
+		"./page/hydration": "./core/page/hydration.ts",
+		"./page/state": "./core/page/state.ts",
 		"./routes/guidebar": "./core/routes/guidebar.tsx",
 		"./routes/bindtitle": "./core/routes/bindtitle.tsx",
-		"./pipes/tec": "./core/pipes/Tec.render.tsx",
-		"./pipes/tex": "./core/pipes/Tex.render.tsx",
+		"./pipes/tec": "./core/pipes/Tec.pipe.tsx",
+		"./pipes/tex": "./core/pipes/Tex.pipe.tsx",
 		"./widget/table": "./widget/Table.widget.tsx",
 		"./widget/title": "./widget/Title.widgets.tsx"
 	},

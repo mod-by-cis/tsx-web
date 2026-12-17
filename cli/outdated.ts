@@ -48,7 +48,7 @@ const isNewer = ( latest: string, current: string ): boolean => latest.localeCom
 
 export async function printOutdated( folder: string = Deno.cwd() ): Promise<void> {
 	const project = await denoProjektu( folder );
-	const imports = project === null ? denoJson( null ).imports : project[1].imports ?? {};
+	const imports = project === null ? denoJson( null, { bezNode: true, vendor: false } ).imports : project[1].imports ?? {};
 	// ta sama paczka bywa wpisana kilka razy, np. "preact" i "preact/"
 	const packages = new Map(
 		Object.values( imports ).flatMap( ( address ) => {

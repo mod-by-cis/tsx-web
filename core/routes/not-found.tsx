@@ -13,7 +13,7 @@ import type { VNode } from "../preact/types.ts";
 
 /**
  * Strona 404 generowana automatycznie: adres, którego nie ma, i mapa wszystkich stron
- * (drzewo plików index.tsx z site/routes — ta sama lista, z której core/server/start.tsx buduje adresy).
+ * (drzewo plików index.tsx z web/routes — ta sama lista, z której core/server/start.tsx buduje adresy).
  */
 
 export interface Error404PageNotFoundProps {
@@ -62,7 +62,7 @@ function Galaz( { prefiks, strony, istnieje }: { prefiks: string; strony: readon
 
 /** Link do strony i jej plik; folder bez index.tsx (tylko pośredni człon adresu) — sam tekst. */
 function Adres( { adres, istnieje }: { adres: string; istnieje: ReadonlySet<string> } ) {
-	const plik = `site/routes${adres === "/" ? "" : adres}/index.tsx`;
+	const plik = `web/routes${adres === "/" ? "" : adres}/index.tsx`;
 	return istnieje.has( adres )
 		? (
 			<>

@@ -1,5 +1,5 @@
 // @project-metadata
-// Path: core/page/client-island.ts
+// Path: core/page/hydration.ts
 // Author: Jan Roman Cisowski
 // ORCID: https://orcid.org/0009-0009-2907-3792
 // Repository: https://github.com/mod-by-cis/tsx-web
@@ -10,34 +10,34 @@ import type { ComponentChildren, FunctionComponent } from "../preact/types.ts";
 
 const IS_BROWSER = typeof document !== "undefined";
 
-/** Oznacza dzieci wyspy narysowane na serwerze (core/page/client-hydrate.ts). */
-export const SLOT_ATTR = "data-island-slot";
+/** Oznacza dzieci komponentu narysowane na serwerze (core/page/partial-hydration-runtime.ts). */
+export const SLOT_ATTR = "data-hydration-slot";
 
 /**
- * Robi z komponentu wyspę. W pliku site/client/**\/*.island.tsx:
+ * Komponent, który ożywa w przeglądarce. W pliku dowolnym pliku *.hydration.tsx w katalogu projektu (poza web/assets/):
  *
- *   export default island( import.meta.url, function Licznik( props ) { … } );
+ *   export default hydrate( import.meta.url, function Licznik( props ) { … } );
  *
- * Serwer rysuje komponent w środku <div data-island="/site/client/…/X.island.tsx" data-props="{…}">.
- * Przeglądarka dostaje sam komponent; core/page/client-hydrate.ts importuje plik spod tego adresu i ożywia go.
+ * Serwer rysuje komponent w środku <div data-hydration="/web/…/X.hydration.tsx" data-props="{…}">.
+ * Przeglądarka dostaje sam komponent; core/page/partial-hydration-runtime.ts importuje plik spod tego adresu i ożywia go.
  *
  * Dane wejściowe muszą dać się zapisać jako JSON. Wyjątkiem są `children`: serwer zamienia je na HTML,
- * a wyspa ich nie rysuje od nowa, więc nie reagują na użytkownika (wyspy zagnieżdżone w nich ożywają osobno).
+ * a komponent ich nie rysuje od nowa, więc nie reagują na użytkownika (ożywiane komponenty w ich środku ożywają osobno).
  *
- * Trzeci argument, `prepare`, zamienia na serwerze dane wejściowe W na dane wyspy P, zanim powstanie JSON —
+ * Trzeci argument, `prepare`, zamienia na serwerze dane wejściowe W na dane komponentu P, zanim powstanie JSON —
  * dla tego, czego JSON nie uniesie (funkcje, JSX w atrybucie). Działa tylko na serwerze, ale jego moduł trafia
- * do przeglądarki razem z wyspą, więc może importować tylko to, co tam działa.
+ * do przeglądarki razem z komponentem, więc może importować tylko to, co tam działa.
  */
-export function island<P extends object>(
+export function hydrate<P extends object>(
 	moduleUrl: string,
 	Component: FunctionComponent<P>,
 ): FunctionComponent<P>;
-export function island<W extends object, P extends object>(
+export function hydrate<W extends object, P extends object>(
 	moduleUrl: string,
 	Component: FunctionComponent<P>,
 	prepare: ( input: W ) => P,
 ): FunctionComponent<W>;
-export function island<W extends object, P extends object>(
+export function hydrate<W extends object, P extends object>(
 	moduleUrl: string,
 	Component: FunctionComponent<P>,
 	prepare?: ( input: W ) => P,
@@ -45,7 +45,7 @@ export function island<W extends object, P extends object>(
 	if ( IS_BROWSER ) return Component;
 	const ROOT = projekt();
 	if ( !moduleUrl.startsWith( ROOT ) ) {
-		throw new Error( `island outside the project: ${moduleUrl}` );
+		throw new Error( `component outside the project: ${moduleUrl}` );
 	}
 	const src = "/" + moduleUrl.slice( ROOT.length );
 	const Wrapped: FunctionComponent<W> = ( input ) => {
@@ -53,7 +53,7 @@ export function island<W extends object, P extends object>(
 		return h(
 			"div",
 			{
-				"data-island": src,
+				"data-hydration": src,
 				"data-props": JSON.stringify( props ),
 				style: "display:contents",
 			},

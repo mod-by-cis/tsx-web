@@ -82,7 +82,7 @@ Biblioteki z `esm.sh` pobiera projekt i podaje je silnikowi, bo JSR nie pozwala 
 
 - `lang` — język strony
 - `title` — tytuł strony, która nie eksportuje własnego `tytul`
-- `browser-imports` — biblioteki z `deno.json` dostępne w wyspach
+- `browser-imports` — biblioteki z `deno.json` dostępne w ożywianych komponentach
 - `loader` — czym zamieniać TS/TSX na JS dla przeglądarki:
   - `"@deno/loader with node:fs"` — bez dodatkowych programów, ale używa modułów `node:` wbudowanych w Deno
   - `"loader without node"` — całkowicie bez Node, dla Deno i Ende; wymaga natywnego TypeScriptu 7, szukanego kolejno:
@@ -95,7 +95,8 @@ Biblioteki z `esm.sh` pobiera projekt i podaje je silnikowi, bo JSR nie pozwala 
 
 - `@cis/tsx-web/routes/guidebar` — `RoutesGuide`: miejsce strony w nawigacji (guidebar)
 - `@cis/tsx-web/routes/bindtitle` — `Title`: nagłówek z kotwicą
-- `@cis/tsx-web/island` — `island`: wyspa, czyli komponent działający w przeglądarce
+- `@cis/tsx-web/page/hydration` — `hydrate`: komponent, który ożywa w przeglądarce i reaguje na użytkownika
+- `@cis/tsx-web/page/state` — `sessionState`: sygnał zapisany w `sessionStorage`, do pliku `_state.ts`
 - `@cis/tsx-web/pipes/tec` — `tec`, `tecs`: kod z kolorami
 - `@cis/tsx-web/pipes/tex` — `tex`, `texBlok`: wzory
 

@@ -1,12 +1,12 @@
 /*
  * @project-metadata
- * Path: core/pipes/Tec.render.css
+ * Path: core/pipes/Tec.pipe.css
  * Author: Jan Roman Cisowski
  * ORCID: https://orcid.org/0009-0009-2907-3792
  * Repository: https://github.com/mod-by-cis/tsx-web
  */
 
-/* Tec.render.tsx — kod wyświetlany dosłownie */
+/* Tec.pipe.tsx — kod wyświetlany dosłownie */
 .tec {
 	/* tło kodu: odrobinę jaśniejsze od tła strony (#101116), żeby kod się wyróżniał */
 	--tec-tlo: #21232c;

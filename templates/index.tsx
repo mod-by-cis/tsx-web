@@ -9,7 +9,7 @@ export default function WebPage() {
 		<main class="page">
 			<Title level="h1">Strona działa</Title>
 			<p>
-				To jest plik <code>site/routes/index.tsx</code>. Nowy folder z plikiem <code>index.tsx</code> to nowa strona.
+				To jest plik <code>web/routes/index.tsx</code>. Nowy folder z plikiem <code>index.tsx</code> to nowa strona.
 			</p>
 		</main>
 	);

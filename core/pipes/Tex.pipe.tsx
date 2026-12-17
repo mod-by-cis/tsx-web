@@ -1,5 +1,5 @@
 // @project-metadata
-// Path: core/pipes/Tex.render.tsx
+// Path: core/pipes/Tex.pipe.tsx
 // Author: Jan Roman Cisowski
 // ORCID: https://orcid.org/0009-0009-2907-3792
 // Repository: https://github.com/mod-by-cis/tsx-web
@@ -15,7 +15,7 @@ import type { VNode } from "../preact/types.ts";
 /**
  * Wzór KaTeX renderowany na serwerze: do przeglądarki idzie gotowy HTML
  * (+ arkusz KaTeX, dołączany tylko do stron z Tex), bez JS. Tylko po stronie serwera —
- * w wyspie nie zadziała (katex nie jest w import mapie przeglądarki).
+ * w ożywianym komponencie nie zadziała (katex nie jest w import mapie przeglądarki).
  * Błąd składni nie przerywa renderowania: KaTeX pokazuje go na czerwono.
  */
 export function Tex(

@@ -27,7 +27,7 @@ export interface PodanyPreact {
 
 let podany: PodanyPreact | undefined;
 
-/** Zapamiętuje Preact projektu; woła to `start( … )` na serwerze i `ozyw( … )` w przeglądarce. */
+/** Zapamiętuje Preact projektu; woła to `start( … )` na serwerze i `runHydration( … )` w przeglądarce. */
 export function podajPreact( preact: PodanyPreact ): void {
 	podany = preact;
 }

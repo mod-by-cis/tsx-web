@@ -12,7 +12,7 @@ import { Fragment, h } from "../preact/bridge.ts";
 import type { VNode } from "../preact/types.ts";
 
 /**
- * Nawigacja (guidebar) każdej strony, budowana automatycznie z eksportów `guide` w plikach site/routes/…/index.tsx.
+ * Nawigacja (guidebar) każdej strony, budowana automatycznie z eksportów `guide` w plikach web/routes/…/index.tsx.
  *
  *   export const guide = RoutesGuide( { pos: "B1", name: "O LOCI", tag: "1.5" } );
  *

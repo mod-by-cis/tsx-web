@@ -8,22 +8,32 @@
 import paczka from "../../deno.json" with { type: "json" };
 import type { NazwaLoadera } from "../../core/loader/select.ts";
 import type { Ustawienia } from "./questions.ts";
+import PRE_COMMIT from "../../templates/githooks-pre-commit.sh" with { type: "text" };
+import BEZ_NPM from "../../templates/githooks-no-npm.sh" with { type: "text" };
 
 /** To, co `init` wpisuje do deno.json projektu. */
 export interface DenoJson {
 	/** tylko przy `init` z dysku: ścieżka do lokalnej paczki zamiast wersji z JSR */
 	readonly links?: readonly string[];
+	/** bez Node i npm: Deno nie zakłada folderu node_modules/ */
+	readonly nodeModulesDir?: "none";
+	/** kopie pobranych modułów w vendor/ */
+	readonly vendor?: true;
 	readonly tasks: Readonly<Record<string, string>>;
 	readonly imports: Readonly<Record<string, string>>;
 	readonly compilerOptions: Readonly<Record<string, unknown>>;
+	/** styl `deno fmt` taki jak w paczce: pliki z init są w nim napisane, więc strażnik ich nie odrzuci */
+	readonly fmt: Readonly<Record<string, unknown>>;
 }
 
-export function denoJson( lokalna: string | null ): DenoJson {
+export function denoJson( lokalna: string | null, { bezNode, vendor }: Pick<Ustawienia, "bezNode" | "vendor"> ): DenoJson {
 	return {
 		...( lokalna === null ? {} : { links: [ lokalna ] } ),
+		...( bezNode ? { nodeModulesDir: "none" } as const : {} ),
+		...( vendor ? { vendor: true } as const : {} ),
 		tasks: {
 			czytaj: "deno serve -A start.ts",
-			"czytaj-pisz": "PRZELADUJ=1 deno serve -A --watch=site/,ConfigTSXWEB.toml start.ts",
+			"czytaj-pisz": "PRZELADUJ=1 deno serve -A --watch=. --watch-exclude=dist/,__to_delete/,.git/ start.ts",
 			ghpages: "deno run -A start.ts ghpages",
 		},
 		imports: {
@@ -42,6 +52,7 @@ export function denoJson( lokalna: string | null ): DenoJson {
 			jsx: "react-jsx",
 			jsxImportSource: "preact",
 		},
+		fmt: paczka.fmt,
 	};
 }
 
@@ -55,6 +66,12 @@ import { renderToString } from "preact-render-to-string";
 export default await start( import.meta.url, { preact, renderToString, hljs, katex } );
 `;
 
+/**
+ * .githooks/pre-commit: format i lint, a w projekcie bez Node i npm także zakaz npm: i node:.
+ * Zawsze z końcami wierszy LF: powłoka sh nie przyjmuje końców z Windows, a szablon po klonowaniu na Windows może je mieć.
+ */
+export const preCommit = ( bezNode: boolean ): string => ( bezNode ? PRE_COMMIT + BEZ_NPM : PRE_COMMIT ).replaceAll( "\r\n", "\n" );
+
 /** ConfigTSXWEB.toml. JSON.stringify daje napis poprawny także w TOML (cudzysłów, te same ucieczki). */
 export function konfiguracjaToml( { tytul, jezyk, bezNode }: Ustawienia ): string {
 	const loader: NazwaLoadera = bezNode ? "loader without node" : "@deno/loader with node:fs";
@@ -66,7 +83,7 @@ lang = ${JSON.stringify( jezyk )}
 # tytuł strony, która nie eksportuje własnego \`tytul\`
 title = ${JSON.stringify( tytul )}
 
-# biblioteki z deno.json dostępne w przeglądarce (w wyspach)
+# biblioteki z deno.json dostępne w przeglądarce (w ożywianych komponentach)
 browser-imports = [ "preact", "preact/" ]
 
 # zamiana TS/TSX na JS dla przeglądarki:

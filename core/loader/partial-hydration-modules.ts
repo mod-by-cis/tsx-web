@@ -1,17 +1,16 @@
 // @project-metadata
-// Path: core/loader/client-modules.ts
+// Path: core/loader/partial-hydration-modules.ts
 // Author: Jan Roman Cisowski
 // ORCID: https://orcid.org/0009-0009-2907-3792
 // Repository: https://github.com/mod-by-cis/tsx-web
 
 import { type NazwaLoadera, type Transpiluj, wczytajLoader } from "./select.ts";
-import { islandFile } from "../page/parts.ts";
+import { browserFile } from "../page/parts.ts";
 import { ADRES_PAKIETU, adresPliku, jestLokalny, PAKIET, START_KLIENTA } from "../paths/package.ts";
 import { wProjekcie } from "../paths/project.ts";
 
-const ISLAND_FILE = /\.island\.tsx?$/;
-const CLIENT_ENTRY = new URL( "core/page/client-hydrate.ts", PAKIET ).href;
-const TEC = new URL( "core/pipes/Tec.render.tsx", PAKIET ).href;
+const CLIENT_ENTRY = new URL( "core/page/partial-hydration-runtime.ts", PAKIET ).href;
+const TEC = new URL( "core/pipes/Tec.pipe.tsx", PAKIET ).href;
 
 // Importy i reeksporty (`… from "x"`), `import "x"` dla samego skutku i `import("x")` z adresem wpisanym wprost.
 // Szukamy ich w gotowym JS, bo jego zapis jest ujednolicony. Adres policzony w kodzie zostaje niezauważony.
@@ -21,14 +20,13 @@ const IMPORT = /\bfrom\s*["']([^"']+)["']|\bimport\s*\(?\s*["']([^"']+)["']/g;
 export type Klient = readonly [ kod: ( sciezka: string ) => string | null, zTec: boolean ];
 
 /**
- * Wszystko, o co może poprosić przeglądarka: core/page/client-hydrate.ts paczki, każda wyspa projektu (*.island.tsx)
- * i pliki, które importują — także części paczki. Transpilowane raz, przy starcie; `deno task czytaj-pisz`
+ * Wszystko, o co może poprosić przeglądarka: core/page/partial-hydration-runtime.ts paczki, ożywiane komponenty (`entries`:
+ * pliki *.hydration.tsx z grafów importów stron, core/server/start.tsx) i pliki, które importują — także części paczki. Transpilowane raz, przy starcie; `deno task czytaj-pisz`
  * uruchamia serwer ponownie po zmianie. Pliki spoza tego grafu (strony, silnik) nigdy nie są podawane.
  */
-export async function przygotujKlienta( konfiguracja: URL, nazwaLoadera: NazwaLoadera ): Promise<Klient> {
-	const wyspy = await findIslands( wProjekcie( "site/client/" ) );
+export async function przygotujKlienta( konfiguracja: URL, nazwaLoadera: NazwaLoadera, entries: readonly string[] ): Promise<Klient> {
 	const przygotuj = await wczytajLoader( nazwaLoadera );
-	const podawane = await buildClientGraph( await przygotuj( konfiguracja, wyspy ), [ CLIENT_ENTRY, ...wyspy ] );
+	const podawane = await buildClientGraph( await przygotuj( konfiguracja, entries ), [ CLIENT_ENTRY, ...entries ] );
 	console.log( `client modules: ${podawane.size} (${nazwaLoadera})` );
 	const zTec = podawane.has( TEC );
 	const start = modulStartowy( zTec );
@@ -40,31 +38,15 @@ function modulStartowy( zTec: boolean ): string {
 	const linie = [
 		`import * as preact from "preact";`,
 		zTec ? `import hljs from "highlight.js/lib/common";` : "",
-		`import { ozyw } from "${ADRES_PAKIETU}core/page/client-hydrate.ts";`,
-		`await ozyw( preact${zTec ? ", hljs" : ""} );`,
+		`import { runHydration } from "${ADRES_PAKIETU}core/page/partial-hydration-runtime.ts";`,
+		`await runHydration( preact${zTec ? ", hljs" : ""} );`,
 	];
 	return linie.filter( ( l ) => l !== "" ).join( "\n" );
 }
 
-async function findIslands( dir: URL ): Promise<string[]> {
-	const out: string[] = [];
-	try {
-		for await ( const e of Deno.readDir( dir ) ) {
-			if ( e.isDirectory ) {
-				out.push( ...await findIslands( new URL( e.name + "/", dir ) ) );
-			} else if ( ISLAND_FILE.test( e.name ) ) {
-				out.push( new URL( e.name, dir ).href );
-			}
-		}
-	} catch ( err ) {
-		if ( !( err instanceof Deno.errors.NotFound ) ) throw err;
-	}
-	return out;
-}
-
 /** Tak jak przeglądarka: adresy względne, "/…", "@/…" i części paczki są lokalne; same nazwy bierze import map. */
 function resolveLocal( spec: string, referrer: string ): string | null {
-	const part = islandFile( spec );
+	const part = browserFile( spec );
 	if ( part !== null ) return new URL( part, PAKIET ).href;
 	let url: URL;
 	if ( spec.startsWith( "@/" ) ) url = wProjekcie( spec.slice( 2 ) );
@@ -92,7 +74,7 @@ async function buildClientGraph( transpiluj: Transpiluj, entries: readonly strin
 				if ( dep === null || widziane.has( dep ) ) continue;
 				if ( dep.endsWith( "/_ANY.ts" ) ) {
 					// beczka wciągnęłaby do przeglądarki wszystkie reeksportowane moduły (także te tylko dla serwera)
-					throw new Error( `[client] ${url} importuje beczkę ${dep} — kod przeglądarki (wyspy) importuje pliki bezpośrednio` );
+					throw new Error( `[client] ${url} importuje beczkę ${dep} — kod przeglądarki importuje pliki bezpośrednio` );
 				}
 				widziane.add( dep );
 				nastepna.push( dep );

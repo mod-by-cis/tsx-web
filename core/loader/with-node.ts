@@ -18,10 +18,10 @@ import { encodeBase64 } from "jsr:@std/encoding@^1.0.10/base64";
 import type { Przygotuj } from "./select.ts";
 import { adresNaStronie, jestLokalny } from "../paths/package.ts";
 
-export const przygotuj: Przygotuj = async ( konfiguracja, wyspy ) => {
+export const przygotuj: Przygotuj = async ( konfiguracja, entries ) => {
 	const loader = await new Workspace( { platform: "browser", configPath: konfiguracja.href } ).createLoader();
-	// pliki paczki loader pobiera sam po pełnym adresie; punktami wejścia są tylko wyspy projektu
-	if ( wyspy.length > 0 ) { for ( const d of await loader.addEntrypoints( [ ...wyspy ] ) ) console.warn( d.message ); }
+	// pliki paczki loader pobiera sam po pełnym adresie; punktami wejścia są tylko ożywiane komponenty projektu
+	if ( entries.length > 0 ) { for ( const d of await loader.addEntrypoints( [ ...entries ] ) ) console.warn( d.message ); }
 	return async ( moduly ) => {
 		const wynik = new Map<string, string>();
 		for ( const url of moduly ) {
@@ -47,7 +47,7 @@ async function transpile( loader: Loader, url: string ): Promise<string> {
 
 /**
  * Mapa źródeł wklejona jako komentarz, żeby narzędzia przeglądarki pokazywały oryginalny plik .ts/.tsx.
- * Adresy źródeł projektu i paczki zamieniamy na te ze strony (/site/client/…, /@tsx-web/…), a ich treść
+ * Adresy źródeł projektu i paczki zamieniamy na te ze strony (/web/…, /@tsx-web/…), a ich treść
  * wklejamy, więc przeglądarka niczego nie pobiera z file://.
  */
 async function inlineSourceMap( raw: Uint8Array ): Promise<string> {

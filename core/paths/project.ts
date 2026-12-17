@@ -21,5 +21,5 @@ export function projekt(): string {
 	return katalog;
 }
 
-/** Adres pliku albo folderu projektu, np. `wProjekcie( "site/routes/" )`. */
+/** Adres pliku albo folderu projektu, np. `wProjekcie( "web/routes/" )`. */
 export const wProjekcie = ( sciezka: string ): URL => new URL( sciezka, projekt() );

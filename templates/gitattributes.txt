@@ -1,0 +1,7 @@
+# Pliki tworzone przez programy: GitHub zwija je w porównaniach i nie liczy do statystyk języków
+deno.lock linguist-generated
+types/*.d.ts linguist-generated
+vendor/** linguist-vendored
+
+# Strażnik w .githooks/ czyta powłoka sh, która nie przyjmuje końców wierszy z Windows
+.githooks/* text eol=lf

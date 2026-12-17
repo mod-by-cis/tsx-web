@@ -9,7 +9,7 @@
  *
  * TS/TSX → JS robi natywny TypeScript (tsgo) jako osobny proces: tylko usuwa typy i JSX
  * (--noCheck --noResolve), importy zostawia bez zmian, a mapę źródeł z treścią oryginału
- * wkleja do pliku (sourceRoot "/" → przeglądarka widzi /site/…, /@tsx-web/…).
+ * wkleja do pliku (sourceRoot "/" → przeglądarka widzi /web/…, /@tsx-web/…).
  * Skąd bierze się program: core/loader/typescript.ts.
  *
  * Źródła leżą w dwóch miejscach: w projekcie i w paczce (po publikacji pod https://jsr.io/…). Dlatego każde

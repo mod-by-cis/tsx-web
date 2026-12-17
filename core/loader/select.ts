@@ -17,8 +17,8 @@
 /** Transpiluje podane moduły (adresy URL) → adres → JS z wklejoną mapą źródeł. Modułu, którego nie ma, nie ma i w wyniku. */
 export type Transpiluj = ( moduly: readonly string[] ) => Promise<ReadonlyMap<string, string>>;
 
-/** Przygotowuje loader dla projektu: plik konfiguracji Deno i wyspy, od których zaczyna się graf. */
-export type Przygotuj = ( konfiguracja: URL, wyspy: readonly string[] ) => Promise<Transpiluj>;
+/** Przygotowuje loader dla projektu: plik konfiguracji Deno i ożywiane komponenty, od których zaczyna się graf. */
+export type Przygotuj = ( konfiguracja: URL, entries: readonly string[] ) => Promise<Transpiluj>;
 
 const PLIKI = {
 	"@deno/loader with node:fs": "with-node",

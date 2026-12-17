@@ -1,5 +1,5 @@
 // @project-metadata
-// Path: core/pipes/Tec.render.tsx
+// Path: core/pipes/Tec.pipe.tsx
 // Author: Jan Roman Cisowski
 // ORCID: https://orcid.org/0009-0009-2907-3792
 // Repository: https://github.com/mod-by-cis/tsx-web
@@ -17,7 +17,7 @@ import type { VNode } from "../preact/types.ts";
  * Kod wyświetlany dosłownie (jako tekst, nie renderowany). Bez `lang` Preact sam zamienia
  * <, & i " na encje; z `lang` koloruje highlight.js, który też zamienia je na encje —
  * w obu przypadkach nic z treści nie stanie się znacznikiem HTML.
- * Działa i na serwerze, i w wyspie (highlight.js podaje projekt w pliku startowym).
+ * Działa i na serwerze, i w ożywianym komponencie (highlight.js podaje projekt w pliku startowym).
  *
  *   W linii (<code>):              {tec`const x = { a: 1 };`}
  *   W linii, z kolorami:           {tec("ts")`const x: number = 1;`}

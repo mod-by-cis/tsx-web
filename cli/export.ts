@@ -18,17 +18,17 @@
  *    (@/…, /… i względne), więc kod modułów zostaje bajt w bajt taki, jak podaje serwer;
  *  - 404.html (GitHub Pages pokazuje go pod każdym nieistniejącym adresem) to odpowiedź serwera na /404.
  */
-import { islandFile, islandFiles } from "../core/page/parts.ts";
+import { browserFile, browserFiles } from "../core/page/parts.ts";
 import { ADRES_PAKIETU } from "../core/paths/package.ts";
 import { wProjekcie } from "../core/paths/project.ts";
 
 /** Przedrostek adresów: "/" albo "/repozytorium/" — zawsze z ukośnikiem na obu końcach. */
 const BAZA = `/${( Deno.env.get( "BAZA" ) ?? "" ).replace( /^\/+|\/+$/g, "" )}/`.replace( "//", "/" );
 
-/** Importy w JS (jak IMPORT w client-modules.ts): `… from "x"`, `import "x"`, `import("x")`. */
+/** Importy w JS (jak IMPORT w partial-hydration-modules.ts): `… from "x"`, `import "x"`, `import("x")`. */
 const IMPORT = /\bfrom\s*["']([^"']+)["']|\bimport\s*\(?\s*["']([^"']+)["']/g;
-/** Moduły klienta, których żąda HTML: <script src="…ts"> i wyspy (data-island). */
-const MODUL_W_HTML = /\s(?:src|data-island)="(\/[^"]+\.tsx?)"/g;
+/** Moduły klienta, których żąda HTML: <script src="…ts"> i ożywiane komponenty (data-hydration). */
+const MODUL_W_HTML = /\s(?:src|data-hydration)="(\/[^"]+\.tsx?)"/g;
 
 /** Zapisuje stronę do dist/ projektu. `zadanie` pyta serwer w pamięci o stronę lub moduł pod podaną ścieżką. */
 export async function eksportujStrony( zadanie: ( sciezka: string ) => Response | Promise<Response>, adresyStron: readonly string[] ): Promise<void> {
@@ -36,7 +36,7 @@ export async function eksportujStrony( zadanie: ( sciezka: string ) => Response 
 	await Deno.remove( DIST, { recursive: true } ).catch( ( blad ) => {
 		if ( !( blad instanceof Deno.errors.NotFound ) ) throw blad;
 	} );
-	const assets = await kopiuj( wProjekcie( "site/assets/" ), DIST );
+	const assets = await kopiuj( wProjekcie( "web/assets/" ), DIST );
 
 	// --- strony i 404 (HTML z serwera) ---
 	const strony = new Map<string, string>(); // plik w dist/ → HTML
@@ -45,8 +45,8 @@ export async function eksportujStrony( zadanie: ( sciezka: string ) => Response 
 	}
 	strony.set( "404.html", await tekst( "/404", [ 404, 200 ] ) );
 
-	// --- moduły klienta: z HTML, a dalej po importach (jak buildClientGraph w client-modules.ts) ---
-	const moduly = new Map<string, string>(); // ścieżka (np. /@tsx-web/core/page/client-hydrate.ts) → JS
+	// --- moduły klienta: z HTML, a dalej po importach (jak buildClientGraph w partial-hydration-modules.ts) ---
+	const moduly = new Map<string, string>(); // ścieżka (np. /@tsx-web/core/page/partial-hydration-runtime.ts) → JS
 	const zHtml = new Set( [ ...strony.values() ].flatMap( ( html ) => [ ...html.matchAll( MODUL_W_HTML ) ].map( ( m ) => m[1] ?? "" ) ) );
 	const kolejka = [ ...zHtml ].filter( ( s ) => s !== "" );
 	for ( let sciezka = kolejka.pop(); sciezka !== undefined; sciezka = kolejka.pop() ) {
@@ -71,11 +71,11 @@ export async function eksportujStrony( zadanie: ( sciezka: string ) => Response 
 	const przekierowania = {
 		...Object.fromEntries( [ ...moduly.keys() ].flatMap( ( s ) => [ [ `@${s}`, doJs( s ) ], [ s, doJs( s ) ], [ `${BAZA}${s.slice( 1 )}`, doJs( s ) ] ] ) ),
 		// części paczki: @cis/tsx-web/… → ich plik *.js
-		...Object.fromEntries( islandFiles().map( ( [ spec, plik ] ) => [ spec, doJs( ADRES_PAKIETU + plik ) ] ) ),
+		...Object.fromEntries( browserFiles().map( ( [ spec, plik ] ) => [ spec, doJs( ADRES_PAKIETU + plik ) ] ) ),
 	};
 	for ( const [ plik, html ] of strony ) await zapisz( new URL( plik, DIST ), przepisz( html ) );
 	for ( const [ sciezka, js ] of moduly ) await zapisz( new URL( `${sciezka.slice( 1 )}.js`, DIST ), js );
-	console.log( `eksport → dist/ (baza ${BAZA}) — strony: ${adresyStron.length}, 404.html, moduły klienta: ${moduly.size}, pliki z site/assets/: ${assets}` );
+	console.log( `eksport → dist/ (baza ${BAZA}) — strony: ${adresyStron.length}, 404.html, moduły klienta: ${moduly.size}, pliki z web/assets/: ${assets}` );
 
 	/** Treść odpowiedzi serwera; inny status niż oczekiwany to błąd eksportu. */
 	async function tekst( sciezka: string, statusy: readonly number[] ): Promise<string> {
@@ -104,9 +104,9 @@ export async function eksportujStrony( zadanie: ( sciezka: string ) => Response 
 
 // ——— pomocnicze ———
 
-/** Ścieżka lokalnego modułu albo null (import map / https) — jak resolveLocal w client-modules.ts. */
+/** Ścieżka lokalnego modułu albo null (import map / https) — jak resolveLocal w partial-hydration-modules.ts. */
 function lokalny( spec: string, odKogo: string ): string | null {
-	const part = islandFile( spec );
+	const part = browserFile( spec );
 	if ( part !== null ) return ADRES_PAKIETU + part;
 	if ( spec.startsWith( "@/" ) ) return spec.slice( 1 );
 	if ( spec.startsWith( "/" ) ) return spec;

@@ -14,15 +14,18 @@ Opisuje strukturę ustaloną przez autora: co jest na co.
 
 ## Stan
 
-Struktura jest **wdrożona** w kodzie 17 grudnia 2026. Każdą następną zmianę układu najpierw ustal z autorem i zapisz tutaj, dopiero potem zmieniaj kod.
+Struktura jest **wdrożona** w kodzie 17 grudnia 2026; projekt użytkownika (`web/`, końcówki, `_layout`, `_state`) 18 grudnia 2026. Każdą następną zmianę układu najpierw ustal z
+autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 
 ## Zasady
 
 - Nazwy plików i zmiennych są po angielsku.
 - Wszystkie komentarze są po polsku.
+- Jeśli użytkownik czegoś nie importuje, nazwa opisowa nie jest zła, nawet długa: `partial-hydration-runtime.ts`.
 - Najpierw wyjaśnij, co i dlaczego chcesz zmienić. Dopiero potem zmieniaj.
 - Wpisuj tu tylko to, co ustalił autor. Własnych pomysłów nie dopisuj.
 - Gdy nie wiadomo, gdzie coś ma leżeć, zapytaj. Nie zgaduj.
+- Na razie proponuj tylko to, co zadziała po eksporcie na GitHub Pages: bez serwera (np. bez `_middleware`, tras zwracających JSON, stanu na serwerze).
 
 ## Struktura
 
@@ -35,7 +38,7 @@ Struktura jest **wdrożona** w kodzie 17 grudnia 2026. Każdą następną zmian�
 | `types/`     | tylko pliki `.d.ts`, czyli definicje typów dla edytora                                                      |
 | `templates/` | pliki, które `init` kopiuje do nowego projektu                                                              |
 | `cli/`       | **ważne:** używanie silnika, interakcje z użytkownikiem, praca nad stroną (dev) itp.; nie działanie silnika |
-| `widget/`    | widgety, opcjonalne; coś jak `std` dla tsx-web                                                              |
+| `widget/`    | widgety, opcjonalne **standardowe, uniwersalne** komponenty;                                                |
 | `core/`      | **ważne:** tylko to, bez czego silnik nie może się obejść; podzielone na foldery                            |
 
 ### `core/`
@@ -48,33 +51,38 @@ core/
              anchors.ts         kotwice nagłówków
              bindtitle.tsx      sam Title
              not-found.tsx      strona 404 z mapą stron
+             layouts.ts         szuka ram _layout.tsx strony
+             state-scope.ts     pilnuje, by strona używała tylko _state.ts ze swojej gałęzi
   page/      shell.tsx          szkielet strony HTML
              styles.ts          zbiera CSS strony
              sticky-bars.ts     mierzy przyklejone paski
              class-names.ts     łączy klasy CSS (dawniej cx.ts)
-             client-island      oznacza część strony, która ma reagować (nazwa pliku do ustalenia)
-             client-hydrate     ożywia tę część w przeglądarce (nazwa pliku do ustalenia)
+             hydration.ts       hydrate: komponent, który ma ożyć w przeglądarce
+             partial-hydration-runtime.ts   ożywia te komponenty w przeglądarce
+             state.ts           sessionState: sygnał zapisany w sessionStorage
              parts.ts           części paczki i ich style; widgety zgłasza mod.ts
-  pipes/     Tec, Tex           nie są opcjonalne, są zawsze
+  pipes/     Tec.pipe, Tex.pipe nie są opcjonalne, są zawsze
              libraries.ts       highlight.js i KaTeX podane przez projekt
   config/    project.ts         czyta ConfigTSXWEB.toml
              importmap.ts       adresy bibliotek dla przeglądarki
   paths/     project.ts         gdzie leży projekt
              package.ts         gdzie leży paczka
   loader/    select, typescript, with-node, without-node
-             client-modules     przygotowuje kod dla przeglądarki (nazwa pliku do ustalenia)
+             partial-hydration-modules.ts   przygotowuje ich kod dla przeglądarki
   preact/    bridge.ts          Preact podany przez projekt
              types.ts           jego typy
 ```
 
-Foldery dzielimy według tego, **czym się coś zajmuje**, a nie na klienta i serwer. Dlatego wyspy nie mają osobnego folderu.
+Foldery dzielimy według tego, **czym się coś zajmuje**, a nie na klienta i serwer. Dlatego kod z przeglądarki nie ma osobnego folderu.
+
+Słowa `island` nie używamy; mówimy o ożywianiu (hydration).
 
 ### `cli/`
 
 ```
 cli/
   command.ts                    rozpoznaje polecenie
-  init/      init, questions, project-files, local-package
+  init/      init, questions, project-files, local-package, git
   dev/       port.ts            wolny port do testów
              reload.ts          przeładowanie strony
   servers/   commands.ts        list i stop
@@ -104,7 +112,38 @@ Nowy widget trzeba dopisać w `widget/parts.ts` i w `exports` w `deno.json`.
 | `@cis/tsx-web/table`    | `@cis/tsx-web/widget/table`                                                                                  |
 | `@cis/tsx-web/tec`      | `@cis/tsx-web/pipes/tec`                                                                                     |
 | `@cis/tsx-web/tex`      | `@cis/tsx-web/pipes/tex`                                                                                     |
-| `@cis/tsx-web/island`   | bez zmian                                                                                                    |
+| `@cis/tsx-web/island`   | `@cis/tsx-web/page/hydration` (`hydrate` zamiast `island`)                                                   |
+
+### Projekt użytkownika
+
+Tak silnik rozpoznaje pliki w projekcie. Ścieżki liczone od katalogu pliku startowego.
+
+Foldery stałe (dawniej `site/`):
+
+- `web/routes/**/index.tsx` — strona; folder to adres
+- `web/routes/**/index.css` — CSS tylko tej strony, warstwa `route`
+- `web/routes/**/_layout.tsx` i `_layout.css` — rama tej strony i stron pod nią; ramy zagnieżdżają się od `web/routes/_layout.tsx` w głąb; warstwa `layout`
+- `web/routes/**/_state.ts` — stan tej strony i stron pod nią (`sessionState` z `@cis/tsx-web/page/state`, zapis w `sessionStorage`); strona spoza gałęzi nie może go użyć
+- folder w `web/routes/` zaczynający się od `_` nie jest adresem
+- `web/assets/` — pliki podawane bez zmian; `web/assets/styles.css` dołączany do każdej strony, poza warstwami
+
+Części leżą, gdzie chce użytkownik: w dowolnym miejscu katalogu projektu, poza `web/assets/`. Silnik znajduje je przez importy stron i ram, a rozpoznaje po końcówce nazwy:
+
+- `**/*.hydration.{css|tsx}` — ożywiany komponent (dawniej `site/client/`); warstwa `widget`
+- `**/*.widget.{css|tsx}`, `**/*.widgets.{css|tsx}` — widgety (dawniej `site/widget/`); warstwa `widget`
+- `**/*.pipe.{css|tsx}`, `**/*.pipes.{css|tsx}` — dawniej `site/screen/**/*.render(s)`; warstwa `widget`
+- `**/*.fragment.{css|tsx}`, `**/*.fragments.{css|tsx}` — zastępują dawne `site/layout/**/*.section(s)`; warstwa `fragment`
+
+Kolejność warstw: `@layer shell, widget, fragment, layout, route;`.
+
+### `init`
+
+Pyta o: tytuł, język, „bez Node i npm” (domyślnie tak), `.vscode/extensions.json`, `types/`, `git init`, `.gitattributes`, `.gitignore`, `.githooks/` (te cztery domyślnie tak) i
+`vendor` (domyślnie nie).
+
+- „bez Node i npm”: `loader without node` i `"nodeModulesDir": "none"`; strażnik dodatkowo odrzuca `package.json` oraz importy `npm:` i `node:`
+- szablony: `templates/gitattributes.txt`, `gitignore.txt`, `githooks-pre-commit.sh`, `githooks-no-npm.sh`
+- `deno.json` projektu dostaje styl `fmt` paczki, bo w nim są napisane pliki z `init`
 
 ### Biblioteki dla `Tec` i `Tex`
 
@@ -118,6 +157,7 @@ Klucze są po angielsku, komentarze po polsku: `lang` (dawniej `jezyk`), `title`
 
 Niezatwierdzone. Nie traktuj tego jak ustaleń.
 
-- czy klucz `browser-imports` ma zostać pod tą nazwą (wybrał ją Claude)
-- adres `@cis/tsx-web/island`
+- klucz w `ConfigTSXWEB.toml`: `browser-imports` czy `client-imports`
+- zmienne w adresie, np. folder `web/routes/koty/[imie]/`; autor wróci do tego tematu
+- plik generowany przez silnik (np. `tsx-web.gen.ts`) z listą tras i części; dopiero dla środowiska WASM, jeśli okaże się potrzebny
 - nazwy po angielsku: kierunek ustalony, ale same nazwy autor omówi osobno; nie tłumacz ich z wyprzedzeniem
