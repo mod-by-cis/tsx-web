@@ -1,0 +1,73 @@
+{
+	"name": "@cis/tsx-web",
+	"version": "0.1.0",
+	"license": "MPL-2.0",
+	"exports": {
+		".": "./mod.ts",
+		"./island": "./web/island.ts",
+		"./guidebar": "./web/guidebar-shell.tsx",
+		"./tec": "./screen/Tec.render.tsx",
+		"./tex": "./screen/Tex.render.tsx",
+		"./table": "./widget/Table.widget.tsx",
+		"./title": "./widget/Title.widgets.tsx"
+	},
+	"publish": {
+		"exclude": [
+			"!types/"
+		]
+	},
+	"exclude": [
+		"types/",
+		"__to_delete/"
+	],
+	"compilerOptions": {
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"exactOptionalPropertyTypes": true,
+		"noImplicitOverride": true,
+		"lib": [
+			"dom",
+			"dom.iterable",
+			"dom.asynciterable",
+			"deno.ns"
+		],
+		"jsx": "react",
+		"jsxFactory": "h",
+		"jsxFragmentFactory": "Fragment"
+	},
+	"imports": {
+		"@hono/hono": "jsr:@hono/hono@^5.0.2",
+		"@std/jsonc": "jsr:@std/jsonc@^1.0.2",
+		"@std/toml": "jsr:@std/toml@^1.0.11"
+	},
+	"lint": {
+		"rules": {
+			"exclude": [
+				"verbatim-module-syntax"
+			]
+		}
+	},
+	"fmt": {
+		"lineWidth": 180,
+		"newLineKind": "auto",
+		"useTabs": true,
+		"semiColons": true,
+		"singleQuote": false,
+		"quoteProps": "asNeeded",
+		"trailingCommas": "onlyMultiLine",
+		"json.trailingCommas": "never",
+		"bracePosition": "sameLine",
+		"nextControlFlowPosition": "sameLine",
+		"useBraces": "whenNotSingleLine",
+		"singleBodyPosition": "sameLine",
+		"spaceSurroundingProperties": true,
+		"spaceAround": true,
+		"operatorPosition": "nextLine",
+		"typeLiteral.separatorKind": "semiColon",
+		"sortNamedImports": "caseInsensitive",
+		"sortNamedExports": "caseInsensitive",
+		"jsx.bracketPosition": "nextLine",
+		"jsx.forceNewLinesSurroundingContent": false,
+		"jsx.multiLineParens": "prefer"
+	}
+}

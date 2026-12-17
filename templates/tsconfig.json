@@ -1,0 +1,17 @@
+{
+	// Tylko dla TypeScriptu w edytorze. Deno używa deno.json.
+	"compilerOptions": {
+		"target": "esnext",
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"lib": ["esnext", "dom", "dom.iterable", "dom.asynciterable"],
+		"jsx": "react-jsx",
+		"jsxImportSource": "preact",
+		"types": [],
+		"skipLibCheck": true,
+		"strict": true,
+		"noEmit": true,
+		"allowImportingTsExtensions": true
+	},
+	"include": ["**/*.ts", "**/*.tsx", "types/deno.d.ts"]
+}
