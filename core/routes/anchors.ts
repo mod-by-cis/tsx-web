@@ -9,7 +9,7 @@ import type { ComponentChildren, Context } from "../preact/types.ts";
 
 /**
  * Kotwice (#id) nagłówków jednej strony — narzędzie frameworka dla strony.
- * core/page/shell.tsx podaje świeży zbiór na każde renderowanie; widget (np. Title) rezerwuje
+ * core/page/shell.tsx podaje świeży zbiór na każde renderowanie; element (np. Title) rezerwuje
  * w nim swoje id, a powtórzone dostaje sufiks -1, -2 … (jak w markdown).
  * Bez dostawcy (null) id nie są pilnowane pod kątem powtórzeń.
  */

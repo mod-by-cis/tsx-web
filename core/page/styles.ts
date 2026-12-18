@@ -9,8 +9,8 @@
  *
  *   shell     core/page/shell.css (w paczce) — baza każdej strony
  *             core/routes/guidebar.css (w paczce) — nawigacja każdej strony
- *   widget    Tec, Tex, Title i widgety z paczki — części, których strona używa (core/page/parts.ts)
- *             X.widget(s).css, X.hydration.css, X.pipe(s).css — komponenty, których strona używa
+ *   element   Tec, Tex, Title i elementy z paczki — części, których strona używa (core/page/parts.ts)
+ *             X.element(s).css, X.hydration.css, X.pipe(s).css — komponenty, których strona używa
  *   fragment  X.fragment(s).css                  — fragmenty, których strona używa
  *   layout    web/routes/…/_layout.css           — ramy gałęzi, od zewnętrznej do wewnętrznej
  *   route     web/routes/…/index.css             — tylko ta jedna strona
@@ -30,11 +30,11 @@ import { inProject, projectRoot } from "../paths/project.ts";
 
 /** [warstwa, plik]: X.<końcówka>.tsx gdziekolwiek w projekcie → jego X.<końcówka>.css w warstwie. */
 const KINDS = [
-	[ "widget", /\.widgets?\.tsx$/ ],
-	[ "widget", /\.hydration\.tsx$/ ],
-	[ "widget", /\.pipes?\.tsx$/ ],
+	[ "element", /\.elements?\.tsx$/ ],
+	[ "element", /\.hydration\.tsx$/ ],
+	[ "element", /\.pipes?\.tsx$/ ],
 	[ "fragment", /\.fragments?\.tsx$/ ],
-] as const satisfies readonly (readonly [ layer: "widget" | "fragment", file: RegExp ])[];
+] as const satisfies readonly (readonly [ layer: "element" | "fragment", file: RegExp ])[];
 
 /** Ożywiany komponent: jego kod idzie do przeglądarki (core/loader/partial-hydration-modules.ts). */
 export const HYDRATION_FILE = /\.hydration\.tsx$/;
@@ -46,7 +46,7 @@ export const ASSETS = "web/assets/";
 const inProjectOutsideAssets = ( url: string ) => url.startsWith( projectRoot() ) && !url.startsWith( inProject( ASSETS ).href );
 
 /**
- * Beczka: plik `_ANY.ts` z samymi reeksportami (`export * from "./X.widget.tsx";`). Import z beczki
+ * Beczka: plik `_ANY.ts` z samymi reeksportami (`export * from "./X.element.tsx";`). Import z beczki
  * dołącza do grafu tylko pliki, które eksportują zaimportowane nazwy — CSS pozostałych nie trafia na stronę.
  */
 export const BARREL = "_ANY.ts";
@@ -78,7 +78,7 @@ export async function pageStyles( used: readonly string[], layoutCss: readonly U
 	const usedParts = used.filter( isPart );
 	const modules = used.filter( ( url ) => !isPart( url ) && inProjectOutsideAssets( url ) );
 	/** CSS-rodzeństwo modułów strony, które należą do warstwy `w`. */
-	const siblingCss = ( w: "widget" | "fragment" ) =>
+	const siblingCss = ( w: "element" | "fragment" ) =>
 		Promise.all(
 			modules
 				.filter( ( url ) => KINDS.some( ( [ layer, file ] ) => layer === w && file.test( url ) ) )
@@ -86,7 +86,7 @@ export async function pageStyles( used: readonly string[], layoutCss: readonly U
 		);
 	const parts = [
 		shellCss(),
-		layer( "widget", [ ...new Set( usedParts.flatMap( ( d ) => getPart( d )[0] ) ), ...await siblingCss( "widget" ) ] ),
+		layer( "element", [ ...new Set( usedParts.flatMap( ( d ) => getPart( d )[0] ) ), ...await siblingCss( "element" ) ] ),
 		layer( "fragment", await siblingCss( "fragment" ) ),
 		layer( "layout", await Promise.all( layoutCss.map( readText ) ) ),
 		layer( "route", [ routeCss ? await readText( routeCss ) : null ] ),
@@ -95,7 +95,7 @@ export async function pageStyles( used: readonly string[], layoutCss: readonly U
 }
 
 /** Kolejność warstw i baza każdej strony; cały CSS strony 404. */
-export const shellCss = (): string => `@layer shell, widget, fragment, layout, route;\n${layer( "shell", [ pageCss, guidebarCss ] )}`;
+export const shellCss = (): string => `@layer shell, element, fragment, layout, route;\n${layer( "shell", [ pageCss, guidebarCss ] )}`;
 
 /** CSS komponentów, fragmentów i ram bez rodzeństwa .tsx — ostrzeżenie przy starcie serwera. */
 export async function orphanCss(): Promise<string[]> {
@@ -103,7 +103,7 @@ export async function orphanCss(): Promise<string[]> {
 }
 
 /** CSS, który ma sens tylko obok pliku .tsx o tej samej nazwie. */
-const COMPONENT_CSS = /(?:\.(?:widgets?|hydration|pipes?|fragments?)|^_layout)\.css$/;
+const COMPONENT_CSS = /(?:\.(?:elements?|hydration|pipes?|fragments?)|^_layout)\.css$/;
 
 /** Pomijamy foldery ukryte i zaczynające się od „_” (np. __to_delete/), dist/ i web/assets/. */
 async function orphanCssIn( directory: URL ): Promise<string[]> {
@@ -225,7 +225,7 @@ async function exportNames( file: string ): Promise<string[]> {
 /** Ścieżka względem projektu, do komunikatów. */
 const path = ( url: string ) => url.startsWith( projectRoot() ) ? decodeURIComponent( url.slice( projectRoot().length ) ) : url;
 
-/** URL lokalnego modułu .ts/.tsx, część paczki (np. "@cis/tsx-web/widget/table") albo null (import map, https, jsr, json…). */
+/** URL lokalnego modułu .ts/.tsx, część paczki (np. "@cis/tsx-web/elements/table") albo null (import map, https, jsr, json…). */
 function localModule( spec: string, importer: string ): string | null {
 	if ( isPart( spec ) ) return spec;
 	const url = spec.startsWith( "@/" ) ? inProject( spec.slice( 2 ) ) : spec.startsWith( "./" ) || spec.startsWith( "../" ) ? new URL( spec, importer ) : null;

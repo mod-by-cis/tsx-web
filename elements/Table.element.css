@@ -1,12 +1,12 @@
 /*
  * @project-metadata
- * Path: widget/Table.widget.css
+ * Path: elements/Table.element.css
  * Author: Jan Roman Cisowski
  * ORCID: https://orcid.org/0009-0009-2907-3792
  * Repository: https://github.com/mod-by-cis/tsx-web
  */
 
-/* Table.widget.tsx — siatka (CSS grid) w oknie przewijania */
+/* Table.element.tsx — siatka (CSS grid) w oknie przewijania */
 .tabela {
 	/* okno: szerokość strony; przewija, gdy siatka jest szersza (width > 100%) albo wyższa niż height */
 	overflow: auto;

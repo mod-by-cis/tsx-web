@@ -10,8 +10,8 @@
 		"./routes/bindtitle": "./core/routes/bindtitle.tsx",
 		"./pipes/tec": "./core/pipes/Tec.pipe.tsx",
 		"./pipes/tex": "./core/pipes/Tex.pipe.tsx",
-		"./widget/table": "./widget/Table.widget.tsx",
-		"./widget/title": "./widget/Title.widgets.tsx"
+		"./elements/table": "./elements/Table.element.tsx",
+		"./elements/title": "./elements/Title.elements.tsx"
 	},
 	"publish": {
 		"exclude": [

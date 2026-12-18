@@ -5,10 +5,10 @@
 // Repository: https://github.com/mod-by-cis/tsx-web
 
 /**
- * Części paczki, które strona importuje wprost: rozszerzenia składni (pipes), Title, ożywianie, stan i widgety.
+ * Części paczki, które strona importuje wprost: rozszerzenia składni (pipes), Title, ożywianie, stan i elementy.
  * CSS części trafia na stronę tylko wtedy, gdy strona jej używa (core/page/styles.ts).
  *
- * Widgetów silnik nie zna: są opcjonalne, więc zgłasza je mod.ts (`registerParts`).
+ * Elementów silnik nie zna: są opcjonalne, więc zgłasza je mod.ts (`registerParts`).
  */
 import bindtitleCss from "../routes/bindtitle.css" with { type: "text" };
 import tecCss from "../pipes/Tec.pipe.css" with { type: "text" };
@@ -31,7 +31,7 @@ const PARTS = new Map<PartAddress, Part>( [
 	[ "@cis/tsx-web/pipes/tex", [ [ texCss ], () => import( "../pipes/Tex.pipe.tsx" ), null ] ],
 ] );
 
-/** Dodaje części spoza silnika, np. widgety. */
+/** Dodaje części spoza silnika, np. elementy. */
 export function registerParts( parts: Iterable<readonly [ PartAddress, Part ]> ): void {
 	for ( const [ address, part ] of parts ) PARTS.set( address, part );
 }

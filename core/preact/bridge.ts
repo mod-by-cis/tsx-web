@@ -5,7 +5,7 @@
 // Repository: https://github.com/mod-by-cis/tsx-web
 
 /**
- * Preact podany przez projekt — jedyne miejsce, przez które silnik, pipes i widgety go używają.
+ * Preact podany przez projekt — jedyne miejsce, przez które silnik, pipes i elementy go używają.
  *
  * Paczka z JSR nie może sama pobrać Preact z https://esm.sh (blokuje to i publikacja, i Deno przy uruchomieniu).
  * Pobiera go projekt i podaje w pliku startowym. Dzięki temu strona i silnik mają jeden i ten sam egzemplarz,

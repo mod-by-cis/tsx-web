@@ -1,5 +1,5 @@
 // @project-metadata
-// Path: widget/Table.widget.tsx
+// Path: elements/Table.element.tsx
 // Author: Jan Roman Cisowski
 // ORCID: https://orcid.org/0009-0009-2907-3792
 // Repository: https://github.com/mod-by-cis/tsx-web

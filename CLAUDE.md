@@ -42,7 +42,7 @@ autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 | `types/`     | tylko pliki `.d.ts`, czyli definicje typów dla edytora                                                      |
 | `templates/` | pliki, które `init` kopiuje do nowego projektu                                                              |
 | `cli/`       | **ważne:** używanie silnika, interakcje z użytkownikiem, praca nad stroną (dev) itp.; nie działanie silnika |
-| `widget/`    | widgety, opcjonalne **standardowe, uniwersalne** komponenty;                                                |
+| `elements/`  | elementy: opcjonalne **standardowe, uniwersalne** rozszerzenia HTML (nowe znaczniki);                       |
 | `core/`      | **ważne:** tylko to, bez czego silnik nie może się obejść; podzielone na foldery                            |
 
 ### `core/`
@@ -64,7 +64,7 @@ core/
              hydration.ts       hydrate: komponent, który ma ożyć w przeglądarce
              partial-hydration-runtime.ts   ożywia te komponenty w przeglądarce
              state.ts           sessionState: sygnał zapisany w sessionStorage
-             parts.ts           części paczki i ich style; widgety zgłasza mod.ts
+             parts.ts           części paczki i ich style; elementy zgłasza mod.ts
   pipes/     Tec.pipe, Tex.pipe nie są opcjonalne, są zawsze
              libraries.ts       highlight.js i KaTeX podane przez projekt
   config/    project.ts         czyta ConfigTSXWEB.toml
@@ -97,26 +97,26 @@ cli/
   bilingual.ts                  komunikaty EN i PL (dawniej core/common/messages.ts)
 ```
 
-`core/` nie bierze nic z `cli/` ani z `widget/`. Wszystko łączy `mod.ts`: tu jest `start`. Loader wypisuje swój jeden błąd w obu językach sam.
+`core/` nie bierze nic z `cli/` ani z `elements/`. Wszystko łączy `mod.ts`: tu jest `start`. Loader wypisuje swój jeden błąd w obu językach sam.
 
-### `widget/`
+### `elements/` (dawniej `widget/`)
 
-Leży w folderze głównym. To coś jak `std`, tylko dla tsx-web; widgetów będzie więcej.
+Leży w folderze głównym. To coś jak `std`, tylko dla tsx-web; elementów będzie więcej.
 
-Widgety, czyli komponenty (znaczniki). **Opcjonalne**, bez przymusu. Należą tu także `TitleSection` i `TitleArticle`, które używają `bindtitle`.
+Elementy rozszerzają HTML: to nowe znaczniki, np. `<Table>`. **Opcjonalne**, bez przymusu. Należą tu także `TitleSection` i `TitleArticle`, które używają `bindtitle`.
 
-Nowy widget trzeba dopisać w `widget/parts.ts` i w `exports` w `deno.json`.
+Nowy element trzeba dopisać w `elements/parts.ts` (stała `ELEMENTS`) i w `exports` w `deno.json`.
 
 ### Adresy importu
 
-| Dawniej                 | Teraz                                                                                                        |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `@cis/tsx-web/guidebar` | `@cis/tsx-web/routes/guidebar`                                                                               |
-| `@cis/tsx-web/title`    | `@cis/tsx-web/routes/bindtitle` (sam `Title`) i `@cis/tsx-web/widget/title` (`TitleSection`, `TitleArticle`) |
-| `@cis/tsx-web/table`    | `@cis/tsx-web/widget/table`                                                                                  |
-| `@cis/tsx-web/tec`      | `@cis/tsx-web/pipes/tec`                                                                                     |
-| `@cis/tsx-web/tex`      | `@cis/tsx-web/pipes/tex`                                                                                     |
-| `@cis/tsx-web/island`   | `@cis/tsx-web/page/hydration` (`hydrate` zamiast `island`)                                                   |
+| Dawniej                 | Teraz                                                                                                          |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `@cis/tsx-web/guidebar` | `@cis/tsx-web/routes/guidebar`                                                                                 |
+| `@cis/tsx-web/title`    | `@cis/tsx-web/routes/bindtitle` (sam `Title`) i `@cis/tsx-web/elements/title` (`TitleSection`, `TitleArticle`) |
+| `@cis/tsx-web/table`    | `@cis/tsx-web/elements/table`                                                                                  |
+| `@cis/tsx-web/tec`      | `@cis/tsx-web/pipes/tec`                                                                                       |
+| `@cis/tsx-web/tex`      | `@cis/tsx-web/pipes/tex`                                                                                       |
+| `@cis/tsx-web/island`   | `@cis/tsx-web/page/hydration` (`hydrate` zamiast `island`)                                                     |
 
 ### Projekt użytkownika
 
@@ -133,12 +133,19 @@ Foldery stałe (dawniej `site/`):
 
 Części leżą, gdzie chce użytkownik: w dowolnym miejscu katalogu projektu, poza `web/assets/`. Silnik znajduje je przez importy stron i ram, a rozpoznaje po końcówce nazwy:
 
-- `**/*.hydration.{css|tsx}` — ożywiany komponent (dawniej `site/client/`); warstwa `widget`
-- `**/*.widget.{css|tsx}`, `**/*.widgets.{css|tsx}` — widgety (dawniej `site/widget/`); warstwa `widget`
-- `**/*.pipe.{css|tsx}`, `**/*.pipes.{css|tsx}` — dawniej `site/screen/**/*.render(s)`; warstwa `widget`
+- `**/*.hydration.{css|tsx}` — ożywiany komponent (dawniej `site/client/`); warstwa `element`
+- `**/*.element.{css|tsx}`, `**/*.elements.{css|tsx}` — elementy, czyli rozszerzenia HTML (dawniej `site/widget/**/*.widget(s)`); warstwa `element`
+- `**/*.pipe.{css|tsx}`, `**/*.pipes.{css|tsx}` — dawniej `site/screen/**/*.render(s)`; warstwa `element`
 - `**/*.fragment.{css|tsx}`, `**/*.fragments.{css|tsx}` — zastępują dawne `site/layout/**/*.section(s)`; warstwa `fragment`
 
-Kolejność warstw: `@layer shell, widget, fragment, layout, route;`.
+Kolejność CSS, od najsłabszego do najsilniejszego (przy sporze wygrywa dalszy):
+
+1. `@layer shell`: `core/page/shell.css` i `core/routes/guidebar.css` z paczki
+2. `@layer element` (dawniej `widget`): `*.element(s).css`, `*.hydration.css`, `*.pipe(s).css` oraz CSS `Tec`, `Tex`, `Title` i elementów z paczki
+3. `@layer fragment`: `*.fragment(s).css`
+4. `@layer layout`: `web/routes/**/_layout.css`, od zewnętrznej ramy do wewnętrznej
+5. `@layer route`: `web/routes/**/index.css`, tylko jedna strona
+6. bez warstwy: `web/assets/styles.css`, na każdej stronie i ponad wszystkim
 
 ### `init`
 
@@ -165,4 +172,3 @@ Niezatwierdzone. Nie traktuj tego jak ustaleń.
 - zmienne w adresie, np. folder `web/routes/koty/[imie]/`; autor wróci do tego tematu
 - plik generowany przez silnik (np. `tsx-web.gen.ts`) z listą tras i części; dopiero dla środowiska WASM, jeśli okaże się potrzebny
 - nazwy klas CSS i atrybutów `data-…` są jeszcze po polsku (np. `guidebar-belka`, `data-listwa="gora"`, `tec-blok`)
-- czy folder `widget/` zmienić na `elements/`

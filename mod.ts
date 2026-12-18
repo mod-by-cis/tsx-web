@@ -29,7 +29,7 @@ import { RELOAD, RELOAD_SCRIPT, RELOAD_STREAM_PATH, reloadStream } from "./cli/d
 import { onOpen } from "./cli/servers/sign-in.ts";
 import { registerParts } from "./core/page/parts.ts";
 import { createEngine, type Provided } from "./core/server/start.tsx";
-import { WIDGETS } from "./widget/parts.ts";
+import { ELEMENTS } from "./elements/parts.ts";
 
 export type { Provided } from "./core/server/start.tsx";
 export type { ProvidedPreact } from "./core/preact/bridge.ts";
@@ -43,14 +43,14 @@ export interface Server {
 }
 
 /**
- * Uruchamia stronę projektu. Tu spotykają się silnik (core/), polecenia (cli/) i widgety (widget/);
+ * Uruchamia stronę projektu. Tu spotykają się silnik (core/), polecenia (cli/) i elementy (elements/);
  * sam silnik o dwóch ostatnich nie wie.
  *
  *   deno serve -A start.ts         → serwer
  *   deno run -A start.ts ghpages   → eksport statyczny do dist/ (cli/export.ts)
  */
 export async function start( startFile: string, provided: Provided ): Promise<Server> {
-	registerParts( WIDGETS );
+	registerParts( ELEMENTS );
 	const [ answer, addresses ] = await createEngine( startFile, provided, RELOAD ? RELOAD_SCRIPT : undefined );
 	if ( Deno.args[0] === "ghpages" ) {
 		await exportPages( ( path ) => answer( new Request( new URL( path, "http://localhost" ) ) ), addresses );

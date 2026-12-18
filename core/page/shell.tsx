@@ -41,7 +41,7 @@ export function PageShell( { title, language, css, katexCss, importMap, guide, a
 				<title>{title}</title>
 				<link rel="icon" href="/favicon.ico" />
 				{katexCss !== undefined && <link rel="stylesheet" href={katexCss} />}
-				{/* CSS strony w warstwach shell < widget < route (core/page/styles.ts); /styles.css poza warstwami wygrywa */}
+				{/* CSS strony w warstwach shell < element < fragment < layout < route (core/page/styles.ts); /styles.css poza warstwami wygrywa */}
 				{css && <style dangerouslySetInnerHTML={{ __html: css }} />}
 				<link rel="stylesheet" href="/styles.css" />
 				<script

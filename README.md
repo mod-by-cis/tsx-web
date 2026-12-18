@@ -100,10 +100,10 @@ Biblioteki z `esm.sh` pobiera projekt i podaje je silnikowi, bo JSR nie pozwala 
 - `@cis/tsx-web/pipes/tec` — `tec`, `tecs`: kod z kolorami
 - `@cis/tsx-web/pipes/tex` — `tex`, `texBlock`: wzory
 
-Opcjonalne widgety:
+Opcjonalne elementy, czyli nowe znaczniki HTML:
 
-- `@cis/tsx-web/widget/table` — `Table`, `Box`, `Row`, `Col`, `repeat`
-- `@cis/tsx-web/widget/title` — `TitleSection`, `TitleArticle`
+- `@cis/tsx-web/elements/table` — `Table`, `Box`, `Row`, `Col`, `repeat`
+- `@cis/tsx-web/elements/title` — `TitleSection`, `TitleArticle`
 
 CSS tych części trafia tylko na strony, które ich używają.
 
