@@ -11,8 +11,8 @@
  */
 import { parse } from "@std/jsonc";
 import { browserFiles } from "../page/parts.ts";
-import { ADRES_PAKIETU } from "../paths/package.ts";
-import { wProjekcie } from "../paths/project.ts";
+import { PACKAGE_PATH } from "../paths/package.ts";
+import { inProject } from "../paths/project.ts";
 
 /** Treść <script type="importmap">. */
 export interface ImportMap {
@@ -20,25 +20,25 @@ export interface ImportMap {
 }
 
 /** Konfiguracja Deno projektu: adres pliku i jego „imports”. */
-export type KonfiguracjaDeno = readonly [ plik: URL, importy: Readonly<Record<string, string>> ];
+export type DenoConfig = readonly [ file: URL, denoImports: Readonly<Record<string, string>> ];
 
 /** Czyta deno.json (albo deno.jsonc, a w projekcie tylko dla Ende: ende.json). */
-export async function konfiguracjaDeno(): Promise<KonfiguracjaDeno> {
-	for ( const nazwa of [ "deno.json", "deno.jsonc", "ende.json" ] as const ) {
-		const plik = wProjekcie( nazwa );
+export async function readDenoConfig(): Promise<DenoConfig> {
+	for ( const name of [ "deno.json", "deno.jsonc", "ende.json" ] as const ) {
+		const file = inProject( name );
 		try {
-			const tresc = parse( await Deno.readTextFile( plik ) ) as { imports?: Record<string, string> } | null;
-			return [ plik, tresc?.imports ?? {} ];
-		} catch ( blad ) {
-			if ( !( blad instanceof Deno.errors.NotFound ) ) throw blad;
+			const content = parse( await Deno.readTextFile( file ) ) as { imports?: Record<string, string> } | null;
+			return [ file, content?.imports ?? {} ];
+		} catch ( error ) {
+			if ( !( error instanceof Deno.errors.NotFound ) ) throw error;
 		}
 	}
-	throw new Error( `tsx-web: brak deno.json w katalogu projektu ${wProjekcie( "./" ).href}` );
+	throw new Error( `tsx-web: brak deno.json w katalogu projektu ${inProject( "./" ).href}` );
 }
 
 /** Adres https:// z deno.json; przeglądarka nie rozumie jsr:/npm:, więc to błąd konfiguracji. */
-function adres( importy: KonfiguracjaDeno[1], spec: string ): string {
-	const url = importy[spec];
+function importUrl( denoImports: DenoConfig[1], spec: string ): string {
+	const url = denoImports[spec];
 	if ( url === undefined || !url.startsWith( "https://" ) ) {
 		throw new Error( `deno.json „imports”: „${spec}” musi wskazywać adres https:// (jest: ${url})` );
 	}
@@ -46,15 +46,15 @@ function adres( importy: KonfiguracjaDeno[1], spec: string ): string {
 }
 
 /** Import map strony: biblioteki z ConfigTSXWEB.toml („browser-imports”) i części paczki dozwolone w przeglądarce. */
-export function importMap( importy: KonfiguracjaDeno[1], biblioteki: readonly string[] ): ImportMap {
+export function importMap( denoImports: DenoConfig[1], libraries: readonly string[] ): ImportMap {
 	return {
 		imports: {
 			"@/": "/",
-			...Object.fromEntries( biblioteki.map( ( spec ) => [ spec, adres( importy, spec ) ] ) ),
-			...Object.fromEntries( browserFiles().map( ( [ spec, plik ] ) => [ spec, ADRES_PAKIETU + plik ] ) ),
+			...Object.fromEntries( libraries.map( ( spec ) => [ spec, importUrl( denoImports, spec ) ] ) ),
+			...Object.fromEntries( browserFiles().map( ( [ spec, file ] ) => [ spec, PACKAGE_PATH + file ] ) ),
 		},
 	};
 }
 
 /** Arkusz KaTeX z tego samego pakietu co na serwerze; czcionki ładują się względem niego. */
-export const arkuszKatex = ( importy: KonfiguracjaDeno[1] ): string => new URL( "dist/katex.min.css", adres( importy, "katex/" ) ).href;
+export const katexStylesheet = ( denoImports: DenoConfig[1] ): string => new URL( "dist/katex.min.css", importUrl( denoImports, "katex/" ) ).href;

@@ -18,41 +18,41 @@ import type { VNode } from "../preact/types.ts";
 
 export interface Error404PageNotFoundProps {
 	/** adres, którego szukano */
-	adres: string;
+	address: string;
 	/** adresy wszystkich stron, np. ["/", "/dokumentacja", "/o-dokumentacji"] */
-	strony: readonly string[];
+	pages: readonly string[];
 }
 
-export function Error404PageNotFound( { adres, strony }: Error404PageNotFoundProps ): VNode {
-	const istnieje = new Set( strony );
+export function Error404PageNotFound( { address, pages }: Error404PageNotFoundProps ): VNode {
+	const existing = new Set( pages );
 	return (
 		<main class="page strona-404">
 			<h1>404 — nie ma takiej strony</h1>
 			<p>
-				Pod adresem <code>{adres}</code> nic nie ma. Dostępne strony:
+				Pod adresem <code>{address}</code> nic nie ma. Dostępne strony:
 			</p>
 			<ul class="mapa-stron">
 				<li>
-					<Adres adres="/" istnieje={istnieje} />
-					<Galaz prefiks="" strony={strony.filter( ( s ) => s !== "/" )} istnieje={istnieje} />
+					<PageLink address="/" existing={existing} />
+					<Branch prefix="" pages={pages.filter( ( s ) => s !== "/" )} existing={existing} />
 				</li>
 			</ul>
 		</main>
 	);
 }
 
-/** Podstrony pod `prefiks` (np. "/a" → "/a/b", "/a/c/d"), pogrupowane po kolejnym członie adresu. */
-function Galaz( { prefiks, strony, istnieje }: { prefiks: string; strony: readonly string[]; istnieje: ReadonlySet<string> } ) {
-	const nazwy = [ ...new Set( strony.map( ( s ) => s.slice( prefiks.length + 1 ).split( "/", 1 )[0] ?? "" ) ) ];
-	if ( nazwy.length === 0 ) return null;
+/** Podstrony pod `prefix` (np. "/a" → "/a/b", "/a/c/d"), pogrupowane po kolejnym członie adresu. */
+function Branch( { prefix, pages, existing }: { prefix: string; pages: readonly string[]; existing: ReadonlySet<string> } ) {
+	const names = [ ...new Set( pages.map( ( s ) => s.slice( prefix.length + 1 ).split( "/", 1 )[0] ?? "" ) ) ];
+	if ( names.length === 0 ) return null;
 	return (
 		<ul>
-			{nazwy.map( ( nazwa ) => {
-				const adres = `${prefiks}/${nazwa}`;
+			{names.map( ( name ) => {
+				const address = `${prefix}/${name}`;
 				return (
 					<li>
-						<Adres adres={adres} istnieje={istnieje} />
-						<Galaz prefiks={adres} strony={strony.filter( ( s ) => s.startsWith( `${adres}/` ) )} istnieje={istnieje} />
+						<PageLink address={address} existing={existing} />
+						<Branch prefix={address} pages={pages.filter( ( s ) => s.startsWith( `${address}/` ) )} existing={existing} />
 					</li>
 				);
 			} )}
@@ -61,13 +61,13 @@ function Galaz( { prefiks, strony, istnieje }: { prefiks: string; strony: readon
 }
 
 /** Link do strony i jej plik; folder bez index.tsx (tylko pośredni człon adresu) — sam tekst. */
-function Adres( { adres, istnieje }: { adres: string; istnieje: ReadonlySet<string> } ) {
-	const plik = `web/routes${adres === "/" ? "" : adres}/index.tsx`;
-	return istnieje.has( adres )
+function PageLink( { address, existing }: { address: string; existing: ReadonlySet<string> } ) {
+	const file = `web/routes${address === "/" ? "" : address}/index.tsx`;
+	return existing.has( address )
 		? (
 			<>
-				<a href={encodeURI( adres )}>{adres}</a> <span class="mapa-stron-plik">{plik}</span>
+				<a href={encodeURI( address )}>{address}</a> <span class="mapa-stron-plik">{file}</span>
 			</>
 		)
-		: <span class="mapa-stron-folder">{adres}</span>;
+		: <span class="mapa-stron-folder">{address}</span>;
 }

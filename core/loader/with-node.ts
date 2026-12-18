@@ -15,23 +15,23 @@
 import { type Loader, RequestedModuleType, Workspace } from "jsr:@deno/loader@^0.5.0";
 // deno-lint-ignore no-import-prefix
 import { encodeBase64 } from "jsr:@std/encoding@^1.0.10/base64";
-import type { Przygotuj } from "./select.ts";
-import { adresNaStronie, jestLokalny } from "../paths/package.ts";
+import type { Prepare } from "./select.ts";
+import { browserPath, isLocal } from "../paths/package.ts";
 
-export const przygotuj: Przygotuj = async ( konfiguracja, entries ) => {
-	const loader = await new Workspace( { platform: "browser", configPath: konfiguracja.href } ).createLoader();
+export const prepare: Prepare = async ( configFile, entries ) => {
+	const loader = await new Workspace( { platform: "browser", configPath: configFile.href } ).createLoader();
 	// pliki paczki loader pobiera sam po pełnym adresie; punktami wejścia są tylko ożywiane komponenty projektu
 	if ( entries.length > 0 ) { for ( const d of await loader.addEntrypoints( [ ...entries ] ) ) console.warn( d.message ); }
-	return async ( moduly ) => {
-		const wynik = new Map<string, string>();
-		for ( const url of moduly ) {
+	return async ( modules ) => {
+		const result = new Map<string, string>();
+		for ( const url of modules ) {
 			try {
-				wynik.set( url, await transpile( loader, url ) );
-			} catch ( blad ) {
-				console.error( `[client] ${url}:`, blad );
+				result.set( url, await transpile( loader, url ) );
+			} catch ( error ) {
+				console.error( `[client] ${url}:`, error );
 			}
 		}
-		return wynik;
+		return result;
 	};
 };
 
@@ -57,7 +57,7 @@ async function inlineSourceMap( raw: Uint8Array ): Promise<string> {
 	const contents = map.sourcesContent ?? [];
 	for ( const [ i, src ] of sources.entries() ) {
 		if ( src.startsWith( "file:" ) ) contents[i] ??= await Deno.readTextFile( new URL( src ) );
-		if ( jestLokalny( src ) ) sources[i] = adresNaStronie( src );
+		if ( isLocal( src ) ) sources[i] = browserPath( src );
 	}
 	map.sourcesContent = contents;
 	const b64 = encodeBase64( new TextEncoder().encode( JSON.stringify( map ) ) );

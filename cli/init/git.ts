@@ -7,13 +7,13 @@
 import { formatBilingual } from "../bilingual.ts";
 
 /** Wynik polecenia git: [udało się, wypisany tekst]; null — programu git nie ma. */
-async function git( katalog: string, ...argumenty: string[] ): Promise<readonly [ ok: boolean, wyjscie: string ] | null> {
+async function git( directory: string, ...args: string[] ): Promise<readonly [ ok: boolean, output: string ] | null> {
 	try {
-		const { success, stdout } = await new Deno.Command( "git", { args: argumenty, cwd: katalog, stdout: "piped", stderr: "null" } ).output();
+		const { success, stdout } = await new Deno.Command( "git", { args: args, cwd: directory, stdout: "piped", stderr: "null" } ).output();
 		return [ success, new TextDecoder().decode( stdout ).trim() ];
-	} catch ( blad ) {
-		if ( blad instanceof Deno.errors.NotFound ) return null;
-		throw blad;
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return null;
+		throw error;
 	}
 }
 
@@ -21,23 +21,23 @@ async function git( katalog: string, ...argumenty: string[] ): Promise<readonly 
  * `git init` w folderze projektu, chyba że już leży w repozytorium. Gdy projekt ma .githooks/ i jest
  * głównym folderem repozytorium, włącza strażnika: `git config core.hooksPath .githooks`.
  */
-export async function przygotujGit( katalog: string, { init, hooks }: { readonly init: boolean; readonly hooks: boolean } ): Promise<void> {
-	const korzen = await git( katalog, "rev-parse", "--show-toplevel" );
-	if ( korzen === null ) {
+export async function setUpGit( directory: string, { init, hooks }: { readonly init: boolean; readonly hooks: boolean } ): Promise<void> {
+	const root = await git( directory, "rev-parse", "--show-toplevel" );
+	if ( root === null ) {
 		if ( init || hooks ) console.log( `\n${formatBilingual( [ "git not found; skipped git init and the hook.", "Nie znaleziono git; pominięto git init i strażnika." ] )}` );
 		return;
 	}
-	let wRepozytorium = korzen[0];
-	if ( init && !wRepozytorium ) {
-		wRepozytorium = ( await git( katalog, "init", "--quiet" ) )?.[0] ?? false;
-		console.log( wRepozytorium ? "+ git init" : `\n${formatBilingual( [ "git init failed.", "git init się nie udał." ] )}` );
+	let inRepository = root[0];
+	if ( init && !inRepository ) {
+		inRepository = ( await git( directory, "init", "--quiet" ) )?.[0] ?? false;
+		console.log( inRepository ? "+ git init" : `\n${formatBilingual( [ "git init failed.", "git init się nie udał." ] )}` );
 	} else if ( init ) {
 		console.log( "= git init  (already in a repository / już jest w repozytorium)" );
 	}
-	if ( !hooks || !wRepozytorium ) return;
-	const glowny = ( await git( katalog, "rev-parse", "--show-toplevel" ) )?.[1];
-	const tenSam = ( await Deno.realPath( katalog ) ) === ( glowny === undefined ? "" : await Deno.realPath( glowny ).catch( () => "" ) );
-	if ( tenSam && ( await git( katalog, "config", "core.hooksPath", ".githooks" ) )?.[0] ) {
+	if ( !hooks || !inRepository ) return;
+	const topLevel = ( await git( directory, "rev-parse", "--show-toplevel" ) )?.[1];
+	const isTopLevel = ( await Deno.realPath( directory ) ) === ( topLevel === undefined ? "" : await Deno.realPath( topLevel ).catch( () => "" ) );
+	if ( isTopLevel && ( await git( directory, "config", "core.hooksPath", ".githooks" ) )?.[0] ) {
 		console.log( "+ git config core.hooksPath .githooks" );
 	} else {
 		console.log(

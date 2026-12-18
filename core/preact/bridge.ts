@@ -16,33 +16,33 @@
 import type { ComponentChildren, Context, FunctionComponent, VNode } from "./types.ts";
 
 // deno-lint-ignore no-explicit-any
-type Dowolna = ( ...argumenty: any[] ) => any;
+type AnyFunction = ( ...args: any[] ) => any;
 
 /** To, czego silnik potrzebuje z modułu "preact" (wystarczy `import * as preact from "preact"`). */
-export interface PodanyPreact {
-	readonly h: Dowolna;
-	readonly createContext: Dowolna;
-	readonly hydrate: Dowolna;
+export interface ProvidedPreact {
+	readonly h: AnyFunction;
+	readonly createContext: AnyFunction;
+	readonly hydrate: AnyFunction;
 }
 
-let podany: PodanyPreact | undefined;
+let provided: ProvidedPreact | undefined;
 
 /** Zapamiętuje Preact projektu; woła to `start( … )` na serwerze i `runHydration( … )` w przeglądarce. */
-export function podajPreact( preact: PodanyPreact ): void {
-	podany = preact;
+export function providePreact( preact: ProvidedPreact ): void {
+	provided = preact;
 }
 
 /** Podany Preact; błąd, gdy komponent paczki użyto przed `start( … )`. */
-export function preact(): PodanyPreact {
-	if ( podany === undefined ) throw new Error( "tsx-web: brak Preact — plik startowy musi go podać: start( import.meta.url, { preact, renderToString } )" );
-	return podany;
+export function preact(): ProvidedPreact {
+	if ( provided === undefined ) throw new Error( "tsx-web: brak Preact — plik startowy musi go podać: start( import.meta.url, { preact, renderToString } )" );
+	return provided;
 }
 
-type Atrybuty = Readonly<Record<string, unknown>>;
+type Attributes = Readonly<Record<string, unknown>>;
 
 /** Węzeł JSX z podanego Preact. */
-export function h( typ: unknown, props: object | null, ...dzieci: ComponentChildren[] ): VNode {
-	return preact().h( typ, props, ...dzieci );
+export function h( component: unknown, props: object | null, ...children: ComponentChildren[] ): VNode {
+	return preact().h( component, props, ...children );
 }
 // Przestrzeń JSX dla plików .tsx paczki: nazwy znaczników są sprawdzane, ich atrybuty nie.
 export declare namespace h {
@@ -50,7 +50,7 @@ export declare namespace h {
 		type Element = VNode;
 		// deno-lint-ignore no-explicit-any
 		type ElementType = keyof HTMLElementTagNameMap | FunctionComponent<any>;
-		type IntrinsicElements = { [Z in keyof HTMLElementTagNameMap]: Atrybuty };
+		type IntrinsicElements = { [Z in keyof HTMLElementTagNameMap]: Attributes };
 		interface ElementChildrenAttribute {
 			children: unknown;
 		}
@@ -66,7 +66,7 @@ export function Fragment( { children }: { children?: ComponentChildren } ): Comp
 }
 
 /** Kontekst tworzony przy pierwszym użyciu, czyli już po podaniu Preact. */
-export function kontekst<T>( domyslna: T ): () => Context<T> {
-	let gotowy: Context<T> | undefined;
-	return () => gotowy ??= preact().createContext( domyslna ) as Context<T>;
+export function lazyContext<T>( defaultValue: T ): () => Context<T> {
+	let cached: Context<T> | undefined;
+	return () => cached ??= preact().createContext( defaultValue ) as Context<T>;
 }

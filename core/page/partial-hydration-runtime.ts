@@ -5,17 +5,17 @@
 // Repository: https://github.com/mod-by-cis/tsx-web
 
 import { SLOT_ATTR } from "./hydration.ts";
-import { podajHljs, type PodanyHljs } from "../pipes/libraries.ts";
-import { h, podajPreact, type PodanyPreact } from "../preact/bridge.ts";
+import { type ProvidedHljs, provideHljs } from "../pipes/libraries.ts";
+import { h, type ProvidedPreact, providePreact } from "../preact/bridge.ts";
 import type { FunctionComponent } from "../preact/types.ts";
 
 /**
  * Ożywia fragmenty strony, a nie całą stronę: <div data-hydration="/web/…/X.hydration.tsx"> dostaje domyślny eksport tego modułu.
  * Preact (i highlight.js, gdy ożywiany komponent używa Tec) podaje moduł startowy przeglądarki — core/loader/partial-hydration-modules.ts.
  */
-export async function runHydration( preact: PodanyPreact, hljs?: PodanyHljs ): Promise<void> {
-	podajPreact( preact );
-	podajHljs( hljs );
+export async function runHydration( preact: ProvidedPreact, hljs?: ProvidedHljs ): Promise<void> {
+	providePreact( preact );
+	provideHljs( hljs );
 	const components = document.querySelectorAll<HTMLElement>( "[data-hydration]" );
 
 	await Promise.all( [ ...components ].map( async ( el ) => {

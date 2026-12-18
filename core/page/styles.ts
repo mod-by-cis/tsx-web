@@ -26,228 +26,228 @@
 import guidebarCss from "../routes/guidebar.css" with { type: "text" };
 import pageCss from "./shell.css" with { type: "text" };
 import { getPart, isPart, type PartAddress } from "./parts.ts";
-import { projekt, wProjekcie } from "../paths/project.ts";
+import { inProject, projectRoot } from "../paths/project.ts";
 
 /** [warstwa, plik]: X.<końcówka>.tsx gdziekolwiek w projekcie → jego X.<końcówka>.css w warstwie. */
-const RODZAJE = [
+const KINDS = [
 	[ "widget", /\.widgets?\.tsx$/ ],
 	[ "widget", /\.hydration\.tsx$/ ],
 	[ "widget", /\.pipes?\.tsx$/ ],
 	[ "fragment", /\.fragments?\.tsx$/ ],
-] as const satisfies readonly (readonly [ warstwa: "widget" | "fragment", plik: RegExp ])[];
+] as const satisfies readonly (readonly [ layer: "widget" | "fragment", file: RegExp ])[];
 
 /** Ożywiany komponent: jego kod idzie do przeglądarki (core/loader/partial-hydration-modules.ts). */
-export const PLIK_OZYWIANY = /\.hydration\.tsx$/;
+export const HYDRATION_FILE = /\.hydration\.tsx$/;
 
 /** Folder, którego serwer nie przetwarza, tylko podaje pliki takie, jakie są. */
 export const ASSETS = "web/assets/";
 
 /** Moduł projektu, który może być komponentem: w katalogu projektu, ale nie w web/assets/. */
-const wProjekcieBezAssets = ( url: string ) => url.startsWith( projekt() ) && !url.startsWith( wProjekcie( ASSETS ).href );
+const inProjectOutsideAssets = ( url: string ) => url.startsWith( projectRoot() ) && !url.startsWith( inProject( ASSETS ).href );
 
 /**
  * Beczka: plik `_ANY.ts` z samymi reeksportami (`export * from "./X.widget.tsx";`). Import z beczki
  * dołącza do grafu tylko pliki, które eksportują zaimportowane nazwy — CSS pozostałych nie trafia na stronę.
  */
-export const BECZKA = "_ANY.ts";
-const jestBeczka = ( url: string ) => url.endsWith( `/${BECZKA}` );
+export const BARREL = "_ANY.ts";
+const isBarrel = ( url: string ) => url.endsWith( `/${BARREL}` );
 
 /** Statyczny import lub reeksport: [import|export, "type " (same typy), klauzula, specyfikator]. */
-const IMPORT_Z = /\b(import|export)\s+(type\s+)?([^;'"()=]*?)\s*from\s*["']([^"']+)["']/g;
+const IMPORT_FROM = /\b(import|export)\s+(type\s+)?([^;'"()=]*?)\s*from\s*["']([^"']+)["']/g;
 /** Import bez nazw: `import "x"` i `import("x")`. */
-const IMPORT_GOLY = /\bimport\s*(?:\(\s*)?["']([^"']+)["']/g;
+const BARE_IMPORT = /\bimport\s*(?:\(\s*)?["']([^"']+)["']/g;
 /** Nazwy eksportowane przez moduł: deklaracje i `export { a, b as c }` (bez `from`). */
-const EKSPORT_DEKLARACJA = /\bexport\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|class|const|let|var|enum|interface|type)\s+([A-Za-z_$][\w$]*)/g;
-const EKSPORT_LISTA = /\bexport\s*\{([^}]*)\}\s*(?!\s*from)/g;
+const EXPORT_DECLARATION = /\bexport\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|class|const|let|var|enum|interface|type)\s+([A-Za-z_$][\w$]*)/g;
+const EXPORT_LIST = /\bexport\s*\{([^}]*)\}\s*(?!\s*from)/g;
 
 /**
- * Wszystkie lokalne moduły (URL-e file:) i części paczki osiągalne importami z `wejscia`
+ * Wszystkie lokalne moduły (URL-e file:) i części paczki osiągalne importami z `inputs`
  * (index.tsx strony i jej ramy _layout.tsx), posortowane; beczki rozwiązane po nazwach.
  */
-export async function uzyteModuly( wejscia: readonly URL[] ): Promise<string[]> {
-	const wynik = new Set<string>();
-	for ( const wejscie of wejscia ) for ( const url of await graf( wejscie ) ) wynik.add( url );
-	return [ ...wynik ].toSorted();
+export async function usedModules( inputs: readonly URL[] ): Promise<string[]> {
+	const result = new Set<string>();
+	for ( const input of inputs ) for ( const url of await graph( input ) ) result.add( url );
+	return [ ...result ].toSorted();
 }
 
 /**
- * Zawartość <style> dla strony. `uzyte`: wynik `uzyteModuly`; `cssRam`: pliki _layout.css jej ram,
- * od zewnętrznej; `cssTrasy`: plik index.css obok index.tsx (dla 404 — brak). Zwraca też części paczki, których strona używa.
+ * Zawartość <style> dla strony. `used`: wynik `usedModules`; `layoutCss`: pliki _layout.css jej ram,
+ * od zewnętrznej; `routeCss`: plik index.css obok index.tsx (dla 404 — brak). Zwraca też części paczki, których strona używa.
  */
-export async function cssStrony( uzyte: readonly string[], cssRam: readonly URL[], cssTrasy?: URL ): Promise<readonly [ css: string, dodatki: readonly PartAddress[] ]> {
-	const dodatki = uzyte.filter( isPart );
-	const moduly = uzyte.filter( ( url ) => !isPart( url ) && wProjekcieBezAssets( url ) );
+export async function pageStyles( used: readonly string[], layoutCss: readonly URL[], routeCss?: URL ): Promise<readonly [ css: string, usedParts: readonly PartAddress[] ]> {
+	const usedParts = used.filter( isPart );
+	const modules = used.filter( ( url ) => !isPart( url ) && inProjectOutsideAssets( url ) );
 	/** CSS-rodzeństwo modułów strony, które należą do warstwy `w`. */
-	const rodzenstwo = ( w: "widget" | "fragment" ) =>
+	const siblingCss = ( w: "widget" | "fragment" ) =>
 		Promise.all(
-			moduly
-				.filter( ( url ) => RODZAJE.some( ( [ warstwa, plik ] ) => warstwa === w && plik.test( url ) ) )
-				.map( ( url ) => czytaj( new URL( url.replace( /\.tsx$/, ".css" ) ) ) ),
+			modules
+				.filter( ( url ) => KINDS.some( ( [ layer, file ] ) => layer === w && file.test( url ) ) )
+				.map( ( url ) => readText( new URL( url.replace( /\.tsx$/, ".css" ) ) ) ),
 		);
-	const czesci = [
-		cssPowloki(),
-		warstwa( "widget", [ ...new Set( dodatki.flatMap( ( d ) => getPart( d )[0] ) ), ...await rodzenstwo( "widget" ) ] ),
-		warstwa( "fragment", await rodzenstwo( "fragment" ) ),
-		warstwa( "layout", await Promise.all( cssRam.map( czytaj ) ) ),
-		warstwa( "route", [ cssTrasy ? await czytaj( cssTrasy ) : null ] ),
+	const parts = [
+		shellCss(),
+		layer( "widget", [ ...new Set( usedParts.flatMap( ( d ) => getPart( d )[0] ) ), ...await siblingCss( "widget" ) ] ),
+		layer( "fragment", await siblingCss( "fragment" ) ),
+		layer( "layout", await Promise.all( layoutCss.map( readText ) ) ),
+		layer( "route", [ routeCss ? await readText( routeCss ) : null ] ),
 	];
-	return [ czesci.filter( ( c ) => c !== "" ).join( "\n" ), dodatki ];
+	return [ parts.filter( ( c ) => c !== "" ).join( "\n" ), usedParts ];
 }
 
 /** Kolejność warstw i baza każdej strony; cały CSS strony 404. */
-export const cssPowloki = (): string => `@layer shell, widget, fragment, layout, route;\n${warstwa( "shell", [ pageCss, guidebarCss ] )}`;
+export const shellCss = (): string => `@layer shell, widget, fragment, layout, route;\n${layer( "shell", [ pageCss, guidebarCss ] )}`;
 
 /** CSS komponentów, fragmentów i ram bez rodzeństwa .tsx — ostrzeżenie przy starcie serwera. */
-export async function osieroconeCss(): Promise<string[]> {
-	return await osieroconeW( new URL( projekt() ) );
+export async function orphanCss(): Promise<string[]> {
+	return await orphanCssIn( new URL( projectRoot() ) );
 }
 
 /** CSS, który ma sens tylko obok pliku .tsx o tej samej nazwie. */
-const CSS_KOMPONENTU = /(?:\.(?:widgets?|hydration|pipes?|fragments?)|^_layout)\.css$/;
+const COMPONENT_CSS = /(?:\.(?:widgets?|hydration|pipes?|fragments?)|^_layout)\.css$/;
 
 /** Pomijamy foldery ukryte i zaczynające się od „_” (np. __to_delete/), dist/ i web/assets/. */
-async function osieroconeW( katalog: URL ): Promise<string[]> {
-	const wynik: string[] = [];
-	for await ( const wpis of Deno.readDir( katalog ) ) {
-		if ( wpis.isDirectory ) {
-			const url = new URL( `${encodeURIComponent( wpis.name )}/`, katalog );
-			if ( /^[._]/.test( wpis.name ) || url.href === wProjekcie( "dist/" ).href || url.href === wProjekcie( ASSETS ).href ) continue;
-			wynik.push( ...await osieroconeW( url ) );
-		} else if ( CSS_KOMPONENTU.test( wpis.name ) ) {
-			const url = new URL( encodeURIComponent( wpis.name ), katalog );
-			if ( !( await istnieje( new URL( url.href.replace( /\.css$/, ".tsx" ) ) ) ) ) wynik.push( sciezka( url.href ) );
+async function orphanCssIn( directory: URL ): Promise<string[]> {
+	const result: string[] = [];
+	for await ( const entry of Deno.readDir( directory ) ) {
+		if ( entry.isDirectory ) {
+			const url = new URL( `${encodeURIComponent( entry.name )}/`, directory );
+			if ( /^[._]/.test( entry.name ) || url.href === inProject( "dist/" ).href || url.href === inProject( ASSETS ).href ) continue;
+			result.push( ...await orphanCssIn( url ) );
+		} else if ( COMPONENT_CSS.test( entry.name ) ) {
+			const url = new URL( encodeURIComponent( entry.name ), directory );
+			if ( !( await exists( new URL( url.href.replace( /\.css$/, ".tsx" ) ) ) ) ) result.push( path( url.href ) );
 		}
 	}
-	return wynik;
+	return result;
 }
 
 // ——— pomocnicze ———
 
 /** Moduły osiągalne importami z jednego pliku. */
-async function graf( wejscie: URL ): Promise<Set<string>> {
-	const odwiedzone = new Set<string>();
-	const kolejka = [ wejscie.href ];
-	for ( let url = kolejka.pop(); url !== undefined; url = kolejka.pop() ) {
-		if ( odwiedzone.has( url ) ) continue;
+async function graph( input: URL ): Promise<Set<string>> {
+	const visited = new Set<string>();
+	const queue = [ input.href ];
+	for ( let url = queue.pop(); url !== undefined; url = queue.pop() ) {
+		if ( visited.has( url ) ) continue;
 		if ( isPart( url ) ) {
-			odwiedzone.add( url );
+			visited.add( url );
 			continue;
 		}
-		const kod = await czytaj( new URL( url ) );
-		if ( kod === null ) continue; // import znaleziony wyrażeniem w tekście — pomijamy
-		odwiedzone.add( url );
-		for ( const dep of await zaleznosci( kod, url ) ) if ( !odwiedzone.has( dep ) ) kolejka.push( dep );
+		const code = await readText( new URL( url ) );
+		if ( code === null ) continue; // import znaleziony wyrażeniem w tekście — pomijamy
+		visited.add( url );
+		for ( const dep of await dependencies( code, url ) ) if ( !visited.has( dep ) ) queue.push( dep );
 	}
-	return odwiedzone;
+	return visited;
 }
 
-/** Lokalne moduły, których kod `kod` (z pliku `url`) faktycznie używa; import przez beczkę → pliki z tymi nazwami. */
-async function zaleznosci( kod: string, url: string ): Promise<string[]> {
-	const wynik: string[] = [];
-	for ( const [ , , tylkoTypy, klauzula = "", spec = "" ] of kod.matchAll( IMPORT_Z ) ) {
-		if ( tylkoTypy ) continue; // `import type` / `export type … from` nie wpływa na wygląd
-		const dep = lokalny( spec, url );
+/** Lokalne moduły, których kod `code` (z pliku `url`) faktycznie używa; import przez beczkę → pliki z tymi nazwami. */
+async function dependencies( code: string, url: string ): Promise<string[]> {
+	const result: string[] = [];
+	for ( const [ , , typeOnly, clause = "", spec = "" ] of code.matchAll( IMPORT_FROM ) ) {
+		if ( typeOnly ) continue; // `import type` / `export type … from` nie wpływa na wygląd
+		const dep = localModule( spec, url );
 		if ( dep === null ) continue;
-		if ( !jestBeczka( dep ) ) wynik.push( dep );
-		else wynik.push( ...await zBeczki( dep, nazwyKlauzuli( klauzula ) ) );
+		if ( !isBarrel( dep ) ) result.push( dep );
+		else result.push( ...await fromBarrel( dep, clauseNames( clause ) ) );
 	}
-	for ( const [ , spec = "" ] of kod.matchAll( IMPORT_GOLY ) ) {
-		const dep = lokalny( spec, url );
-		if ( dep !== null ) wynik.push( ...( jestBeczka( dep ) ? await zBeczki( dep, [ "*" ] ) : [ dep ] ) );
+	for ( const [ , spec = "" ] of code.matchAll( BARE_IMPORT ) ) {
+		const dep = localModule( spec, url );
+		if ( dep !== null ) result.push( ...( isBarrel( dep ) ? await fromBarrel( dep, [ "*" ] ) : [ dep ] ) );
 	}
-	return wynik;
+	return result;
 }
 
 /** Nazwy z klauzuli importu/reeksportu: `{ a, b as c, type d }` → [a, b]; `* as x`, `*` → ["*"]; `x` → ["default"]. */
-function nazwyKlauzuli( klauzula: string ): string[] {
-	const nazwy: string[] = [];
-	const klamra = klauzula.match( /\{([^}]*)\}/ );
-	if ( klamra ) {
-		for ( const czesc of ( klamra[1] ?? "" ).split( "," ) ) {
-			const [ nazwa = "" ] = czesc.trim().split( /\s+as\s+/ );
-			if ( nazwa !== "" && !nazwa.startsWith( "type " ) ) nazwy.push( nazwa );
+function clauseNames( clause: string ): string[] {
+	const names: string[] = [];
+	const braces = clause.match( /\{([^}]*)\}/ );
+	if ( braces ) {
+		for ( const part of ( braces[1] ?? "" ).split( "," ) ) {
+			const [ name = "" ] = part.trim().split( /\s+as\s+/ );
+			if ( name !== "" && !name.startsWith( "type " ) ) names.push( name );
 		}
 	}
-	const reszta = klauzula.replace( /\{[^}]*\}/, "" ).replace( /,/g, " " ).trim();
-	if ( reszta.includes( "*" ) ) nazwy.push( "*" );
-	else if ( reszta !== "" ) nazwy.push( "default" );
-	return nazwy;
+	const rest = clause.replace( /\{[^}]*\}/, "" ).replace( /,/g, " " ).trim();
+	if ( rest.includes( "*" ) ) names.push( "*" );
+	else if ( rest !== "" ) names.push( "default" );
+	return names;
 }
 
 /** Pliki z beczki, które eksportują podane nazwy ("*" → wszystkie). */
-async function zBeczki( beczka: string, nazwy: readonly string[] ): Promise<string[]> {
-	const mapa = await mapaBeczki( beczka );
-	if ( nazwy.includes( "*" ) ) return [ ...new Set( mapa.values() ) ];
-	const wynik: string[] = [];
-	for ( const nazwa of nazwy ) {
-		const plik = mapa.get( nazwa );
-		if ( plik !== undefined ) wynik.push( plik );
+async function fromBarrel( barrel: string, names: readonly string[] ): Promise<string[]> {
+	const exportsMap = await barrelMap( barrel );
+	if ( names.includes( "*" ) ) return [ ...new Set( exportsMap.values() ) ];
+	const result: string[] = [];
+	for ( const name of names ) {
+		const file = exportsMap.get( name );
+		if ( file !== undefined ) result.push( file );
 		// z części paczki znamy tylko wartości, więc nieznana nazwa może być jego typem (typ nie wpływa na wygląd)
-		else if ( ![ ...mapa.values() ].some( isPart ) ) console.warn( `${sciezka( beczka )}: żaden plik nie eksportuje „${nazwa}”` );
+		else if ( ![ ...exportsMap.values() ].some( isPart ) ) console.warn( `${path( barrel )}: żaden plik nie eksportuje „${name}”` );
 	}
-	return wynik;
+	return result;
 }
 
 /** nazwa → plik, który ją eksportuje; z reeksportów beczki (także beczek zagnieżdżonych). */
-const mapyBeczek = new Map<string, Promise<Map<string, string>>>();
-function mapaBeczki( beczka: string ): Promise<Map<string, string>> {
-	let mapa = mapyBeczek.get( beczka );
-	if ( mapa === undefined ) mapyBeczek.set( beczka, mapa = zbudujMape( beczka ) );
-	return mapa;
+const barrelMaps = new Map<string, Promise<Map<string, string>>>();
+function barrelMap( barrel: string ): Promise<Map<string, string>> {
+	let exportsMap = barrelMaps.get( barrel );
+	if ( exportsMap === undefined ) barrelMaps.set( barrel, exportsMap = buildBarrelMap( barrel ) );
+	return exportsMap;
 }
-async function zbudujMape( beczka: string ): Promise<Map<string, string>> {
-	const mapa = new Map<string, string>();
-	for ( const [ , ktore, tylkoTypy, klauzula = "", spec = "" ] of ( await czytaj( new URL( beczka ) ) ?? "" ).matchAll( IMPORT_Z ) ) {
-		if ( ktore !== "export" || tylkoTypy ) continue;
-		const plik = lokalny( spec, beczka );
-		if ( plik === null ) continue;
-		const nazwy = nazwyKlauzuli( klauzula );
-		const eksporty = jestBeczka( plik ) ? await mapaBeczki( plik ) : new Map( ( await nazwyEksportu( plik ) ).map( ( n ) => [ n, plik ] as const ) );
-		for ( const [ nazwa, zrodlo ] of eksporty ) if ( nazwy.includes( "*" ) || nazwy.includes( nazwa ) ) mapa.set( nazwa, zrodlo );
+async function buildBarrelMap( barrel: string ): Promise<Map<string, string>> {
+	const exportsMap = new Map<string, string>();
+	for ( const [ , keyword, typeOnly, clause = "", spec = "" ] of ( await readText( new URL( barrel ) ) ?? "" ).matchAll( IMPORT_FROM ) ) {
+		if ( keyword !== "export" || typeOnly ) continue;
+		const file = localModule( spec, barrel );
+		if ( file === null ) continue;
+		const names = clauseNames( clause );
+		const exported = isBarrel( file ) ? await barrelMap( file ) : new Map( ( await exportNames( file ) ).map( ( n ) => [ n, file ] as const ) );
+		for ( const [ name, sourceFile ] of exported ) if ( names.includes( "*" ) || names.includes( name ) ) exportsMap.set( name, sourceFile );
 	}
-	return mapa;
+	return exportsMap;
 }
 
 /** Nazwy eksportowane przez zwykły moduł (deklaracje i `export { … }`); `export *` nie przenosi `default`. */
-async function nazwyEksportu( plik: string ): Promise<string[]> {
-	if ( isPart( plik ) ) return Object.keys( await getPart( plik )[1]() );
-	const kod = await czytaj( new URL( plik ) ) ?? "";
-	const nazwy = [ ...kod.matchAll( EKSPORT_DEKLARACJA ) ].map( ( [ , n = "" ] ) => n );
-	for ( const [ , lista = "" ] of kod.matchAll( EKSPORT_LISTA ) ) {
-		for ( const czesc of lista.split( "," ) ) {
-			const [ , jako = czesc.trim() ] = czesc.trim().split( /\s+as\s+/ );
-			if ( jako !== "" && !jako.startsWith( "type " ) ) nazwy.push( jako.trim() );
+async function exportNames( file: string ): Promise<string[]> {
+	if ( isPart( file ) ) return Object.keys( await getPart( file )[1]() );
+	const code = await readText( new URL( file ) ) ?? "";
+	const names = [ ...code.matchAll( EXPORT_DECLARATION ) ].map( ( [ , n = "" ] ) => n );
+	for ( const [ , list = "" ] of code.matchAll( EXPORT_LIST ) ) {
+		for ( const part of list.split( "," ) ) {
+			const [ , alias = part.trim() ] = part.trim().split( /\s+as\s+/ );
+			if ( alias !== "" && !alias.startsWith( "type " ) ) names.push( alias.trim() );
 		}
 	}
-	return nazwy;
+	return names;
 }
 
 /** Ścieżka względem projektu, do komunikatów. */
-const sciezka = ( url: string ) => url.startsWith( projekt() ) ? decodeURIComponent( url.slice( projekt().length ) ) : url;
+const path = ( url: string ) => url.startsWith( projectRoot() ) ? decodeURIComponent( url.slice( projectRoot().length ) ) : url;
 
 /** URL lokalnego modułu .ts/.tsx, część paczki (np. "@cis/tsx-web/widget/table") albo null (import map, https, jsr, json…). */
-function lokalny( spec: string, odKogo: string ): string | null {
+function localModule( spec: string, importer: string ): string | null {
 	if ( isPart( spec ) ) return spec;
-	const url = spec.startsWith( "@/" ) ? wProjekcie( spec.slice( 2 ) ) : spec.startsWith( "./" ) || spec.startsWith( "../" ) ? new URL( spec, odKogo ) : null;
+	const url = spec.startsWith( "@/" ) ? inProject( spec.slice( 2 ) ) : spec.startsWith( "./" ) || spec.startsWith( "../" ) ? new URL( spec, importer ) : null;
 	return url !== null && /\.tsx?$/.test( url.pathname ) ? url.href : null;
 }
 
 /** Treść pliku albo null, gdy go nie ma (CSS jest opcjonalny). */
-async function czytaj( url: URL ): Promise<string | null> {
+async function readText( url: URL ): Promise<string | null> {
 	try {
 		return await Deno.readTextFile( url );
-	} catch ( blad ) {
-		if ( blad instanceof Deno.errors.NotFound ) return null;
-		throw blad;
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return null;
+		throw error;
 	}
 }
 
-async function istnieje( url: URL ): Promise<boolean> {
-	return ( await czytaj( url ) ) !== null;
+async function exists( url: URL ): Promise<boolean> {
+	return ( await readText( url ) ) !== null;
 }
 
 /** @layer nazwa { … } z niepustych części; "" gdy nic nie ma. */
-function warstwa( nazwa: string, czesci: readonly (string | null)[] ): string {
-	const tresc = czesci.filter( ( c ): c is string => c !== null && c.trim() !== "" ).join( "\n" );
-	return tresc === "" ? "" : `@layer ${nazwa} {\n${tresc}\n}`;
+function layer( name: string, parts: readonly (string | null)[] ): string {
+	const content = parts.filter( ( c ): c is string => c !== null && c.trim() !== "" ).join( "\n" );
+	return content === "" ? "" : `@layer ${name} {\n${content}\n}`;
 }

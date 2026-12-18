@@ -11,7 +11,7 @@
 import { cx } from "../page/class-names.ts";
 import { Fragment, h } from "../preact/bridge.ts";
 import type { ComponentChildren, VNode } from "../preact/types.ts";
-import { Kotwice, slug, tekstZ, unikalna } from "./anchors.ts";
+import { Anchors, slug, textOf, uniqueId } from "./anchors.ts";
 
 /** Długość CSS w dozwolonej jednostce, np. "1.5rem", "24px", "2em". */
 export type TitleSize = `${number}${"rem" | "em" | "px"}`;
@@ -48,16 +48,16 @@ export interface TitleProps {
 export function Title(
 	{ children, prefix, size, level: Tag = "h2", prefixClass, textClass, id }: TitleProps,
 ): VNode {
-	const { Consumer } = Kotwice();
-	const tekst = tekstZ( children );
+	const { Consumer } = Anchors();
+	const text = textOf( children );
 	return (
 		<Consumer>
-			{( uzyte: Set<string> | null ) => {
-				const kotwica = unikalna( uzyte, id ?? slug( prefix ? `${prefix} ${tekst}` : tekst ) );
+			{( used: Set<string> | null ) => {
+				const anchor = uniqueId( used, id ?? slug( prefix ? `${prefix} ${text}` : text ) );
 				return (
-					<Tag id={kotwica} class="title" style={size ? { fontSize: size } : undefined}>
+					<Tag id={anchor} class="title" style={size ? { fontSize: size } : undefined}>
 						{/* link do tego miejsca; widoczny po najechaniu (bindtitle.css: .title-kotwica) */}
-						<a class="title-kotwica" href={`#${kotwica}`} aria-label={`Link do sekcji: ${prefix ? `${prefix} ` : ""}${tekst}`}>#</a>
+						<a class="title-kotwica" href={`#${anchor}`} aria-label={`Link do sekcji: ${prefix ? `${prefix} ` : ""}${text}`}>#</a>
 						{prefix && (
 							<>
 								<span class={cx( "title-prefix", prefixClass )}>{prefix}</span>

@@ -13,7 +13,7 @@
  * W folderze bez deno.json sprawdza wersje, które `init` wpisuje do nowych projektów.
  */
 import { formatBilingual } from "./bilingual.ts";
-import { denoProjektu } from "./init/init.ts";
+import { projectDenoJson } from "./init/init.ts";
 import { denoJson } from "./init/project-files.ts";
 
 /** Paczka z wersją wpisaną w projekcie i adres opisu jej najnowszej wersji. */
@@ -47,8 +47,8 @@ async function fetchLatest( info: string ): Promise<string | null> {
 const isNewer = ( latest: string, current: string ): boolean => latest.localeCompare( current.replace( /^[\^~]/, "" ), "en", { numeric: true } ) > 0;
 
 export async function printOutdated( folder: string = Deno.cwd() ): Promise<void> {
-	const project = await denoProjektu( folder );
-	const imports = project === null ? denoJson( null, { bezNode: true, vendor: false } ).imports : project[1].imports ?? {};
+	const project = await projectDenoJson( folder );
+	const imports = project === null ? denoJson( null, { withoutNode: true, vendor: false } ).imports : project[1].imports ?? {};
 	// ta sama paczka bywa wpisana kilka razy, np. "preact" i "preact/"
 	const packages = new Map(
 		Object.values( imports ).flatMap( ( address ) => {

@@ -22,6 +22,10 @@ autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 - Nazwy plików i zmiennych są po angielsku.
 - Wszystkie komentarze są po polsku.
 - Jeśli użytkownik czegoś nie importuje, nazwa opisowa nie jest zła, nawet długa: `partial-hydration-runtime.ts`.
+- Identyfikatory w kodzie (zmienne, stałe, funkcje, klasy, typy, przestrzenie nazw) są po angielsku, także te, które wpisuje użytkownik: `title` (dawniej `tytul`), `repeat`
+  (`powtorz`), `texBlock` (`texBlok`), `<Tec block>` (`blok`).
+- Zadania projektu: `deno task start` (dawniej `czytaj`), `deno task dev` (`czytaj-pisz`), `deno task ghpages`. Zmienne środowiska: `RELOAD` (dawniej `PRZELADUJ`), `BASE` (`BAZA`).
+- Wersja paczki: beta (`0.1.0-beta.1`).
 - Najpierw wyjaśnij, co i dlaczego chcesz zmienić. Dopiero potem zmieniaj.
 - Wpisuj tu tylko to, co ustalił autor. Własnych pomysłów nie dopisuj.
 - Gdy nie wiadomo, gdzie coś ma leżeć, zapytaj. Nie zgaduj.
@@ -160,4 +164,5 @@ Niezatwierdzone. Nie traktuj tego jak ustaleń.
 - klucz w `ConfigTSXWEB.toml`: `browser-imports` czy `client-imports`
 - zmienne w adresie, np. folder `web/routes/koty/[imie]/`; autor wróci do tego tematu
 - plik generowany przez silnik (np. `tsx-web.gen.ts`) z listą tras i części; dopiero dla środowiska WASM, jeśli okaże się potrzebny
-- nazwy po angielsku: kierunek ustalony, ale same nazwy autor omówi osobno; nie tłumacz ich z wyprzedzeniem
+- nazwy klas CSS i atrybutów `data-…` są jeszcze po polsku (np. `guidebar-belka`, `data-listwa="gora"`, `tec-blok`)
+- czy folder `widget/` zmienić na `elements/`

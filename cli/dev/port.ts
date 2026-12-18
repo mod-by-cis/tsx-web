@@ -5,7 +5,7 @@
 // Repository: https://github.com/mod-by-cis/tsx-web
 
 /**
- * Wolny port dla testów (`deno task czytaj-pisz`): 8000, a gdy jest zajęty — pierwszy wolny po nim.
+ * Wolny port dla testów (`deno task readText-pisz`): 8000, a gdy jest zajęty — pierwszy wolny po nim.
  *
  * Tylko dla testów. W produkcji adres jest ustalony z góry, więc zajęty port ma zatrzymać serwer
  * błędem, a nie przenieść go po cichu pod inny adres.
@@ -15,31 +15,31 @@
  */
 import { formatBilingual } from "../bilingual.ts";
 
-const ZMIENNA = "Ende" in globalThis ? "ENDE_SERVE_ADDRESS" : "DENO_SERVE_ADDRESS";
-const PIERWSZY = 8000;
-const ILE_PROB = 100;
+const SERVE_ADDRESS_VAR = "Ende" in globalThis ? "ENDE_SERVE_ADDRESS" : "DENO_SERVE_ADDRESS";
+const FIRST_PORT = 8000;
+const MAX_ATTEMPTS = 100;
 
 /** Wybiera wolny port i podaje go `deno serve`. */
-export function wybierzWolnyPort(): void {
-	const poczatek = Number( Deno.env.get( ZMIENNA )?.match( /^tcp:.*:(\d+)$/ )?.[1] ?? PIERWSZY );
-	for ( let port = poczatek; port < poczatek + ILE_PROB; port++ ) {
-		if ( !wolny( port ) ) continue;
-		Deno.env.set( ZMIENNA, `tcp:0.0.0.0:${port}` );
-		if ( port !== poczatek ) console.log( formatBilingual( [ `Port ${poczatek} is in use; using ${port}.`, `Port ${poczatek} jest zajęty; używam ${port}.` ] ) );
+export function pickFreePort(): void {
+	const startPort = Number( Deno.env.get( SERVE_ADDRESS_VAR )?.match( /^tcp:.*:(\d+)$/ )?.[1] ?? FIRST_PORT );
+	for ( let port = startPort; port < startPort + MAX_ATTEMPTS; port++ ) {
+		if ( !isFree( port ) ) continue;
+		Deno.env.set( SERVE_ADDRESS_VAR, `tcp:0.0.0.0:${port}` );
+		if ( port !== startPort ) console.log( formatBilingual( [ `Port ${startPort} is in use; using ${port}.`, `Port ${startPort} jest zajęty; używam ${port}.` ] ) );
 		return;
 	}
 	throw new Error(
-		`\n${formatBilingual( [ `No free port from ${poczatek} to ${poczatek + ILE_PROB - 1}.`, `Brak wolnego portu od ${poczatek} do ${poczatek + ILE_PROB - 1}.` ] )}`,
+		`\n${formatBilingual( [ `No free port from ${startPort} to ${startPort + MAX_ATTEMPTS - 1}.`, `Brak wolnego portu od ${startPort} do ${startPort + MAX_ATTEMPTS - 1}.` ] )}`,
 	);
 }
 
 /** Sprawdza port, otwierając go na chwilę. PermissionDenied: port zarezerwowany przez system (zdarza się w Windows). */
-function wolny( port: number ): boolean {
+function isFree( port: number ): boolean {
 	try {
 		Deno.listen( { port } ).close();
 		return true;
-	} catch ( blad ) {
-		if ( blad instanceof Deno.errors.AddrInUse || blad instanceof Deno.errors.PermissionDenied ) return false;
-		throw blad;
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.AddrInUse || error instanceof Deno.errors.PermissionDenied ) return false;
+		throw error;
 	}
 }

@@ -5,7 +5,7 @@
 // Repository: https://github.com/mod-by-cis/tsx-web
 
 /** Wartość, którą da się zapisać jako JSON. */
-export type Json = string | number | boolean | null | readonly Json[] | { readonly [klucz: string]: Json };
+export type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
 
 /** To, czego potrzeba z sygnału @preact/signals: wartość i powiadamianie o jej zmianie. */
 export interface StoredSignal<T extends Json> {
@@ -27,11 +27,11 @@ const IS_BROWSER = typeof document !== "undefined";
  * Klucz w sessionStorage to adres pliku i `name`. Na serwerze funkcja zwraca sygnał bez zmian:
  * serwer rysuje wartość początkową, a przeglądarka po ożywieniu pokazuje zapisaną.
  */
-export function sessionState<S extends StoredSignal<Json>>( moduleUrl: string, name: string, stan: S ): S {
-	if ( !IS_BROWSER ) return stan;
-	const klucz = `${new URL( moduleUrl ).pathname}#${name}`;
-	const zapisana = sessionStorage.getItem( klucz );
-	if ( zapisana !== null ) stan.value = JSON.parse( zapisana );
-	stan.subscribe( ( wartosc ) => sessionStorage.setItem( klucz, JSON.stringify( wartosc ) ) );
-	return stan;
+export function sessionState<S extends StoredSignal<Json>>( moduleUrl: string, name: string, signal: S ): S {
+	if ( !IS_BROWSER ) return signal;
+	const key = `${new URL( moduleUrl ).pathname}#${name}`;
+	const saved = sessionStorage.getItem( key );
+	if ( saved !== null ) signal.value = JSON.parse( saved );
+	signal.subscribe( ( value ) => sessionStorage.setItem( key, JSON.stringify( value ) ) );
+	return signal;
 }

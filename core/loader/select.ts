@@ -15,25 +15,25 @@
  */
 
 /** Transpiluje podane moduły (adresy URL) → adres → JS z wklejoną mapą źródeł. Modułu, którego nie ma, nie ma i w wyniku. */
-export type Transpiluj = ( moduly: readonly string[] ) => Promise<ReadonlyMap<string, string>>;
+export type Transpile = ( modules: readonly string[] ) => Promise<ReadonlyMap<string, string>>;
 
 /** Przygotowuje loader dla projektu: plik konfiguracji Deno i ożywiane komponenty, od których zaczyna się graf. */
-export type Przygotuj = ( konfiguracja: URL, entries: readonly string[] ) => Promise<Transpiluj>;
+export type Prepare = ( configFile: URL, entries: readonly string[] ) => Promise<Transpile>;
 
-const PLIKI = {
+const LOADER_FILES = {
 	"@deno/loader with node:fs": "with-node",
 	"loader without node": "without-node",
 } as const;
 
 /** Nazwa loadera w ConfigTSXWEB.toml. */
-export type NazwaLoadera = keyof typeof PLIKI;
+export type LoaderName = keyof typeof LOADER_FILES;
 
-export const NAZWY_LOADEROW = Object.keys( PLIKI ) as readonly NazwaLoadera[];
+export const LOADER_NAMES = Object.keys( LOADER_FILES ) as readonly LoaderName[];
 
-export const jestLoaderem = ( nazwa: unknown ): nazwa is NazwaLoadera => typeof nazwa === "string" && Object.hasOwn( PLIKI, nazwa );
+export const isLoaderName = ( name: unknown ): name is LoaderName => typeof name === "string" && Object.hasOwn( LOADER_FILES, name );
 
 /** Wczytuje wybrany loader. */
-export async function wczytajLoader( nazwa: NazwaLoadera ): Promise<Przygotuj> {
-	const { przygotuj }: { przygotuj: Przygotuj } = await import( `./${PLIKI[nazwa]}.ts` );
-	return przygotuj;
+export async function loadLoader( name: LoaderName ): Promise<Prepare> {
+	const { prepare }: { prepare: Prepare } = await import( `./${LOADER_FILES[name]}.ts` );
+	return prepare;
 }

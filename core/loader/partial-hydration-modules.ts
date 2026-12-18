@@ -4,83 +4,83 @@
 // ORCID: https://orcid.org/0009-0009-2907-3792
 // Repository: https://github.com/mod-by-cis/tsx-web
 
-import { type NazwaLoadera, type Transpiluj, wczytajLoader } from "./select.ts";
+import { type LoaderName, loadLoader, type Transpile } from "./select.ts";
 import { browserFile } from "../page/parts.ts";
-import { ADRES_PAKIETU, adresPliku, jestLokalny, PAKIET, START_KLIENTA } from "../paths/package.ts";
-import { wProjekcie } from "../paths/project.ts";
+import { BROWSER_START, fileFromPath, isLocal, PACKAGE_PATH, PACKAGE_ROOT } from "../paths/package.ts";
+import { inProject } from "../paths/project.ts";
 
-const CLIENT_ENTRY = new URL( "core/page/partial-hydration-runtime.ts", PAKIET ).href;
-const TEC = new URL( "core/pipes/Tec.pipe.tsx", PAKIET ).href;
+const CLIENT_ENTRY = new URL( "core/page/partial-hydration-runtime.ts", PACKAGE_ROOT ).href;
+const TEC = new URL( "core/pipes/Tec.pipe.tsx", PACKAGE_ROOT ).href;
 
 // Importy i reeksporty (`… from "x"`), `import "x"` dla samego skutku i `import("x")` z adresem wpisanym wprost.
 // Szukamy ich w gotowym JS, bo jego zapis jest ujednolicony. Adres policzony w kodzie zostaje niezauważony.
 const IMPORT = /\bfrom\s*["']([^"']+)["']|\bimport\s*\(?\s*["']([^"']+)["']/g;
 
 /** Moduły dla przeglądarki: kod spod adresu (null — to nie kod przeglądarki) i czy wśród nich jest Tec z paczki. */
-export type Klient = readonly [ kod: ( sciezka: string ) => string | null, zTec: boolean ];
+export type BrowserModules = readonly [ code: ( path: string ) => string | null, withTec: boolean ];
 
 /**
  * Wszystko, o co może poprosić przeglądarka: core/page/partial-hydration-runtime.ts paczki, ożywiane komponenty (`entries`:
- * pliki *.hydration.tsx z grafów importów stron, core/server/start.tsx) i pliki, które importują — także części paczki. Transpilowane raz, przy starcie; `deno task czytaj-pisz`
+ * pliki *.hydration.tsx z grafów importów stron, core/server/start.tsx) i pliki, które importują — także części paczki. Transpilowane raz, przy starcie; `deno task readText-pisz`
  * uruchamia serwer ponownie po zmianie. Pliki spoza tego grafu (strony, silnik) nigdy nie są podawane.
  */
-export async function przygotujKlienta( konfiguracja: URL, nazwaLoadera: NazwaLoadera, entries: readonly string[] ): Promise<Klient> {
-	const przygotuj = await wczytajLoader( nazwaLoadera );
-	const podawane = await buildClientGraph( await przygotuj( konfiguracja, entries ), [ CLIENT_ENTRY, ...entries ] );
-	console.log( `client modules: ${podawane.size} (${nazwaLoadera})` );
-	const zTec = podawane.has( TEC );
-	const start = modulStartowy( zTec );
-	return [ ( sciezka ) => sciezka === START_KLIENTA ? start : podawane.get( adresPliku( sciezka ) ) ?? null, zTec ];
+export async function prepareBrowserModules( configFile: URL, loaderName: LoaderName, entries: readonly string[] ): Promise<BrowserModules> {
+	const prepare = await loadLoader( loaderName );
+	const served = await buildClientGraph( await prepare( configFile, entries ), [ CLIENT_ENTRY, ...entries ] );
+	console.log( `client modules: ${served.size} (${loaderName})` );
+	const withTec = served.has( TEC );
+	const start = startModule( withTec );
+	return [ ( path ) => path === BROWSER_START ? start : served.get( fileFromPath( path ) ) ?? null, withTec ];
 }
 
 /** Moduł startowy przeglądarki — odpowiednik pliku startowego projektu: podaje silnikowi Preact (i highlight.js dla Tec). */
-function modulStartowy( zTec: boolean ): string {
-	const linie = [
+function startModule( withTec: boolean ): string {
+	const lines = [
 		`import * as preact from "preact";`,
-		zTec ? `import hljs from "highlight.js/lib/common";` : "",
-		`import { runHydration } from "${ADRES_PAKIETU}core/page/partial-hydration-runtime.ts";`,
-		`await runHydration( preact${zTec ? ", hljs" : ""} );`,
+		withTec ? `import hljs from "highlight.js/lib/common";` : "",
+		`import { runHydration } from "${PACKAGE_PATH}core/page/partial-hydration-runtime.ts";`,
+		`await runHydration( preact${withTec ? ", hljs" : ""} );`,
 	];
-	return linie.filter( ( l ) => l !== "" ).join( "\n" );
+	return lines.filter( ( l ) => l !== "" ).join( "\n" );
 }
 
 /** Tak jak przeglądarka: adresy względne, "/…", "@/…" i części paczki są lokalne; same nazwy bierze import map. */
 function resolveLocal( spec: string, referrer: string ): string | null {
 	const part = browserFile( spec );
-	if ( part !== null ) return new URL( part, PAKIET ).href;
+	if ( part !== null ) return new URL( part, PACKAGE_ROOT ).href;
 	let url: URL;
-	if ( spec.startsWith( "@/" ) ) url = wProjekcie( spec.slice( 2 ) );
-	else if ( spec.startsWith( "/" ) ) url = new URL( adresPliku( spec ) );
+	if ( spec.startsWith( "@/" ) ) url = inProject( spec.slice( 2 ) );
+	else if ( spec.startsWith( "/" ) ) url = new URL( fileFromPath( spec ) );
 	else if ( spec.startsWith( "./" ) || spec.startsWith( "../" ) ) {
 		url = new URL( spec, referrer );
 	} else return null;
 	const href = url.href;
-	return jestLokalny( href ) ? href : null;
+	return isLocal( href ) ? href : null;
 }
 
 /** Fale: transpiluj nowe moduły, znajdź ich lokalne importy, powtórz. Ten sam graf dla obu loaderów. */
-async function buildClientGraph( transpiluj: Transpiluj, entries: readonly string[] ): Promise<Map<string, string>> {
+async function buildClientGraph( transpile: Transpile, entries: readonly string[] ): Promise<Map<string, string>> {
 	const out = new Map<string, string>();
-	const widziane = new Set( entries );
-	let fala = [ ...widziane ];
-	while ( fala.length > 0 ) {
-		const nastepna: string[] = [];
-		for ( const [ url, code ] of await transpiluj( fala ) ) {
+	const seen = new Set( entries );
+	let wave = [ ...seen ];
+	while ( wave.length > 0 ) {
+		const nextWave: string[] = [];
+		for ( const [ url, code ] of await transpile( wave ) ) {
 			out.set( url, code );
 			for ( const m of code.matchAll( IMPORT ) ) {
 				// dopasowana jest dokładnie jedna z dwóch grup; typ (noUncheckedIndexedAccess) tego nie wie
 				const spec = m[1] ?? m[2];
 				const dep = spec === undefined ? null : resolveLocal( spec, url );
-				if ( dep === null || widziane.has( dep ) ) continue;
+				if ( dep === null || seen.has( dep ) ) continue;
 				if ( dep.endsWith( "/_ANY.ts" ) ) {
 					// beczka wciągnęłaby do przeglądarki wszystkie reeksportowane moduły (także te tylko dla serwera)
 					throw new Error( `[client] ${url} importuje beczkę ${dep} — kod przeglądarki importuje pliki bezpośrednio` );
 				}
-				widziane.add( dep );
-				nastepna.push( dep );
+				seen.add( dep );
+				nextWave.push( dep );
 			}
 		}
-		fala = nastepna;
+		wave = nextWave;
 	}
 	return out;
 }

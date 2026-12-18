@@ -8,7 +8,7 @@
 /** @jsx h */
 /** @jsxFrag Fragment */
 
-import { podanyKatex } from "./libraries.ts";
+import { providedKatex } from "./libraries.ts";
 import { h } from "../preact/bridge.ts";
 import type { VNode } from "../preact/types.ts";
 
@@ -21,7 +21,7 @@ import type { VNode } from "../preact/types.ts";
 export function Tex(
 	{ children, display = false }: { children: string; display?: boolean },
 ): VNode {
-	const html = podanyKatex().renderToString( children, {
+	const html = providedKatex().renderToString( children, {
 		displayMode: display,
 		throwOnError: false,
 	} );
@@ -35,5 +35,5 @@ export function Tex(
  */
 export const tex = ( s: TemplateStringsArray, ...w: unknown[] ): VNode => <Tex>{String.raw( s, ...w )}</Tex>;
 
-/** Wzór blokowy (wyśrodkowany, w osobnej linii): {texBlok`…`}. */
-export const texBlok = ( s: TemplateStringsArray, ...w: unknown[] ): VNode => <Tex display>{String.raw( s, ...w )}</Tex>;
+/** Wzór blokowy (wyśrodkowany, w osobnej linii): {texBlock`…`}. */
+export const texBlock = ( s: TemplateStringsArray, ...w: unknown[] ): VNode => <Tex display>{String.raw( s, ...w )}</Tex>;

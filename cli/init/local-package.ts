@@ -10,18 +10,18 @@
  * jeszcze nie być. `null`, gdy `init` pochodzi z JSR albo gdy foldery leżą na różnych dyskach Windows,
  * między którymi ścieżki względnej nie ma.
  */
-export function lokalnaPaczka( katalog: string ): string | null {
+export function localPackage( directory: string ): string | null {
 	if ( !import.meta.url.startsWith( "file:" ) ) return null;
 	const windows = Deno.build.os === "windows";
-	const paczka = czlony( decodeURIComponent( new URL( "../..", import.meta.url ).pathname ) );
-	const projekt = czlony( windows ? katalog.replaceAll( "\\", "/" ) : katalog );
+	const packageSegments = segments( decodeURIComponent( new URL( "../..", import.meta.url ).pathname ) );
+	const projectSegments = segments( windows ? directory.replaceAll( "\\", "/" ) : directory );
 	// Windows nie rozróżnia wielkości liter w ścieżkach
-	const rowne = ( a: string | undefined, b: string | undefined ): boolean => windows ? a?.toLowerCase() === b?.toLowerCase() : a === b;
-	if ( windows && !rowne( paczka[0], projekt[0] ) ) return null;
-	let wspolne = 0;
-	while ( wspolne < Math.min( paczka.length, projekt.length ) && rowne( paczka[wspolne], projekt[wspolne] ) ) wspolne++;
-	const wgore = projekt.slice( wspolne ).map( () => ".." );
-	return [ ...( wgore.length > 0 ? wgore : [ "." ] ), ...paczka.slice( wspolne ) ].join( "/" );
+	const equal = ( a: string | undefined, b: string | undefined ): boolean => windows ? a?.toLowerCase() === b?.toLowerCase() : a === b;
+	if ( windows && !equal( packageSegments[0], projectSegments[0] ) ) return null;
+	let shared = 0;
+	while ( shared < Math.min( packageSegments.length, projectSegments.length ) && equal( packageSegments[shared], projectSegments[shared] ) ) shared++;
+	const up = projectSegments.slice( shared ).map( () => ".." );
+	return [ ...( up.length > 0 ? up : [ "." ] ), ...packageSegments.slice( shared ) ].join( "/" );
 }
 
-const czlony = ( sciezka: string ): string[] => sciezka.split( "/" ).filter( ( czlon ) => czlon !== "" );
+const segments = ( path: string ): string[] => path.split( "/" ).filter( ( segment ) => segment !== "" );

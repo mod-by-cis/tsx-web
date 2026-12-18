@@ -5,7 +5,7 @@
 // Repository: https://github.com/mod-by-cis/tsx-web
 
 import { h } from "../preact/bridge.ts";
-import { projekt } from "../paths/project.ts";
+import { projectRoot } from "../paths/project.ts";
 import type { ComponentChildren, FunctionComponent } from "../preact/types.ts";
 
 const IS_BROWSER = typeof document !== "undefined";
@@ -43,7 +43,7 @@ export function hydrate<W extends object, P extends object>(
 	prepare?: ( input: W ) => P,
 ): FunctionComponent<P> | FunctionComponent<W> {
 	if ( IS_BROWSER ) return Component;
-	const ROOT = projekt();
+	const ROOT = projectRoot();
 	if ( !moduleUrl.startsWith( ROOT ) ) {
 		throw new Error( `component outside the project: ${moduleUrl}` );
 	}

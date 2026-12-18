@@ -42,9 +42,9 @@ publikacji w JSR.
 
 ## Polecenia w projekcie
 
-- `deno task czytaj-pisz` — serwer do testów: przeładowuje stronę po zmianie pliku, a gdy port 8000 jest zajęty, bierze następny wolny
-- `deno task czytaj` — serwer pod stałym adresem: port 8000 albo inny, podany w `deno.json`, np. `deno serve -A --port=80 start.ts`. Zajęty port to błąd
-- `deno task ghpages` — eksport statyczny do `dist/`; dla strony pod podadresem ustaw `BAZA=/nazwa-repozytorium/`
+- `deno task dev` — serwer do testów: przeładowuje stronę po zmianie pliku, a gdy port 8000 jest zajęty, bierze następny wolny
+- `deno task start` — serwer pod stałym adresem: port 8000 albo inny, podany w `deno.json`, np. `deno serve -A --port=80 start.ts`. Zajęty port to błąd
+- `deno task ghpages` — eksport statyczny do `dist/`; dla strony pod podadresem ustaw `BASE=/nazwa-repozytorium/`
 
 ## Nowsze wersje bibliotek
 
@@ -81,7 +81,7 @@ Biblioteki z `esm.sh` pobiera projekt i podaje je silnikowi, bo JSR nie pozwala 
 ## ConfigTSXWEB.toml
 
 - `lang` — język strony
-- `title` — tytuł strony, która nie eksportuje własnego `tytul`
+- `title` — tytuł strony, która nie eksportuje własnego `title`
 - `browser-imports` — biblioteki z `deno.json` dostępne w ożywianych komponentach
 - `loader` — czym zamieniać TS/TSX na JS dla przeglądarki:
   - `"@deno/loader with node:fs"` — bez dodatkowych programów, ale używa modułów `node:` wbudowanych w Deno
@@ -98,11 +98,11 @@ Biblioteki z `esm.sh` pobiera projekt i podaje je silnikowi, bo JSR nie pozwala 
 - `@cis/tsx-web/page/hydration` — `hydrate`: komponent, który ożywa w przeglądarce i reaguje na użytkownika
 - `@cis/tsx-web/page/state` — `sessionState`: sygnał zapisany w `sessionStorage`, do pliku `_state.ts`
 - `@cis/tsx-web/pipes/tec` — `tec`, `tecs`: kod z kolorami
-- `@cis/tsx-web/pipes/tex` — `tex`, `texBlok`: wzory
+- `@cis/tsx-web/pipes/tex` — `tex`, `texBlock`: wzory
 
 Opcjonalne widgety:
 
-- `@cis/tsx-web/widget/table` — `Table`, `Box`, `Row`, `Col`, `powtorz`
+- `@cis/tsx-web/widget/table` — `Table`, `Box`, `Row`, `Col`, `repeat`
 - `@cis/tsx-web/widget/title` — `TitleSection`, `TitleArticle`
 
 CSS tych części trafia tylko na strony, które ich używają.

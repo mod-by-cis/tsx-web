@@ -7,7 +7,7 @@
 /**
  * TSX-WEB — framework do tworzenia stron internetowych w HTML, CSS, TypeScript i Preact, bez etapu budowania.
  *
- * Nowy projekt: `deno run -A --reload jsr:@cis/tsx-web init nazwa-projektu`
+ * Nowy projekt: `deno run -A --reload jsr:@cis/tsx-web init name-projektu`
  *
  * Plik startowy projektu:
  *
@@ -23,23 +23,23 @@
  *
  * @module
  */
-import { eksportujStrony } from "./cli/export.ts";
-import { wybierzWolnyPort } from "./cli/dev/port.ts";
-import { ADRES_STRUMIENIA, PRZELADUJ, SKRYPT, strumien } from "./cli/dev/reload.ts";
-import { poOtwarciu } from "./cli/servers/sign-in.ts";
+import { exportPages } from "./cli/export.ts";
+import { pickFreePort } from "./cli/dev/port.ts";
+import { RELOAD, RELOAD_SCRIPT, RELOAD_STREAM_PATH, reloadStream } from "./cli/dev/reload.ts";
+import { onOpen } from "./cli/servers/sign-in.ts";
 import { registerParts } from "./core/page/parts.ts";
-import { createEngine, type Podane } from "./core/server/start.tsx";
+import { createEngine, type Provided } from "./core/server/start.tsx";
 import { WIDGETS } from "./widget/parts.ts";
 
-export type { Podane } from "./core/server/start.tsx";
-export type { PodanyPreact } from "./core/preact/bridge.ts";
-export type { PodanyHljs, PodanyKatex } from "./core/pipes/libraries.ts";
+export type { Provided } from "./core/server/start.tsx";
+export type { ProvidedPreact } from "./core/preact/bridge.ts";
+export type { ProvidedHljs, ProvidedKatex } from "./core/pipes/libraries.ts";
 
 /** Serwer strony: domyślny eksport pliku startowego, dla `deno serve`. */
-export interface Serwer {
-	readonly fetch: ( zadanie: Request ) => Response | Promise<Response>;
+export interface Server {
+	readonly fetch: ( request: Request ) => Response | Promise<Response>;
 	/** wywoływane przez `deno serve` po otwarciu portu */
-	readonly onListen: ( adres: Deno.Addr ) => void;
+	readonly onListen: ( address: Deno.Addr ) => void;
 }
 
 /**
@@ -49,23 +49,23 @@ export interface Serwer {
  *   deno serve -A start.ts         → serwer
  *   deno run -A start.ts ghpages   → eksport statyczny do dist/ (cli/export.ts)
  */
-export async function start( plikStartowy: string, podane: Podane ): Promise<Serwer> {
+export async function start( startFile: string, provided: Provided ): Promise<Server> {
 	registerParts( WIDGETS );
-	const [ answer, addresses ] = await createEngine( plikStartowy, podane, PRZELADUJ ? SKRYPT : undefined );
+	const [ answer, addresses ] = await createEngine( startFile, provided, RELOAD ? RELOAD_SCRIPT : undefined );
 	if ( Deno.args[0] === "ghpages" ) {
-		await eksportujStrony( ( sciezka ) => answer( new Request( new URL( sciezka, "http://localhost" ) ) ), addresses );
+		await exportPages( ( path ) => answer( new Request( new URL( path, "http://localhost" ) ) ), addresses );
 		Deno.exit( 0 );
 	}
-	if ( PRZELADUJ ) wybierzWolnyPort();
+	if ( RELOAD ) pickFreePort();
 	return {
-		fetch: ( zadanie ) => PRZELADUJ && new URL( zadanie.url ).pathname === ADRES_STRUMIENIA ? strumien() : answer( zadanie ),
-		onListen: poOtwarciu,
+		fetch: ( request ) => RELOAD && new URL( request.url ).pathname === RELOAD_STREAM_PATH ? reloadStream() : answer( request ),
+		onListen: onOpen,
 	};
 }
 
 if ( import.meta.main ) {
-	const { polecenie } = await import( "./cli/command.ts" );
-	await polecenie( Deno.args );
+	const { runCommand } = await import( "./cli/command.ts" );
+	await runCommand( Deno.args );
 	// koniec wprost: na Windows po `list` proces sam się nie kończył, choć wszystko było już wypisane
 	Deno.exit( 0 );
 }

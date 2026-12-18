@@ -7,14 +7,14 @@
 import { init } from "./init/init.ts";
 import { formatBilingual } from "./bilingual.ts";
 import { printOutdated } from "./outdated.ts";
-import { wypiszProcesy, zatrzymaj } from "./servers/commands.ts";
+import { printServers, stopServers } from "./servers/commands.ts";
 
-/** Polecenia z wiersza: `deno run -A jsr:@cis/tsx-web` i dalej `init [nazwa-projektu]`, `outdated [folder]`, `list` albo `stop <port|all>`. */
-export async function polecenie( [ nazwa, ...reszta ]: readonly string[] ): Promise<void> {
-	if ( nazwa === "list" && reszta.length === 0 ) return wypiszProcesy();
-	if ( nazwa === "stop" && reszta.length <= 1 ) return await zatrzymaj( reszta[0] );
-	if ( nazwa === "outdated" && reszta.length <= 1 ) return await printOutdated( reszta[0] );
-	if ( nazwa === "init" && reszta.length <= 1 ) return await init( reszta[0] );
+/** Polecenia z wiersza: `deno run -A jsr:@cis/tsx-web` i dalej `init [name-projektu]`, `outdated [folder]`, `list` albo `stop <port|all>`. */
+export async function runCommand( [ name, ...rest ]: readonly string[] ): Promise<void> {
+	if ( name === "list" && rest.length === 0 ) return printServers();
+	if ( name === "stop" && rest.length <= 1 ) return await stopServers( rest[0] );
+	if ( name === "outdated" && rest.length <= 1 ) return await printOutdated( rest[0] );
+	if ( name === "init" && rest.length <= 1 ) return await init( rest[0] );
 	console.error( formatBilingual( [ "New project in a new folder:", "Nowy projekt w nowym folderze:" ] ) );
 	console.error( "    deno run -A --reload jsr:@cis/tsx-web init project-name\n" );
 	console.error( formatBilingual( [ "Add to the project in the current folder:", "Dodanie do projektu w bieżącym folderze:" ] ) );

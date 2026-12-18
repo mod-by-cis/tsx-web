@@ -10,26 +10,26 @@
  * przeglądarce pod osobnym przedrostkiem, obok plików projektu (/web/…).
  */
 
-import { projekt, wProjekcie } from "./project.ts";
+import { inProject, projectRoot } from "./project.ts";
 
 /** Katalog paczki: https://jsr.io/@cis/tsx-web/<wersja>/ albo lokalny file:///…/tsx-web/. */
-export const PAKIET: string = new URL( "../../", import.meta.url ).href;
+export const PACKAGE_ROOT: string = new URL( "../../", import.meta.url ).href;
 
 /** Przedrostek adresów paczki na stronie, np. /@tsx-web/core/page/partial-hydration-runtime.ts. */
-export const ADRES_PAKIETU = "/@tsx-web/";
+export const PACKAGE_PATH = "/@tsx-web/";
 
 /** Moduł, od którego zaczyna przeglądarka; nie jest plikiem, jego treść tworzy core/loader/partial-hydration-modules.ts. */
-export const START_KLIENTA = `${ADRES_PAKIETU}start.ts` as const;
+export const BROWSER_START = `${PACKAGE_PATH}start.ts` as const;
 
 /** Adres na stronie → adres pliku: /@tsx-web/… w paczce, reszta w projekcie. */
-export function adresPliku( sciezka: string ): string {
-	return sciezka.startsWith( ADRES_PAKIETU ) ? new URL( sciezka.slice( ADRES_PAKIETU.length ), PAKIET ).href : wProjekcie( `.${sciezka}` ).href;
+export function fileFromPath( path: string ): string {
+	return path.startsWith( PACKAGE_PATH ) ? new URL( path.slice( PACKAGE_PATH.length ), PACKAGE_ROOT ).href : inProject( `.${path}` ).href;
 }
 
-/** Adres pliku → adres na stronie (odwrotność `adresPliku`). */
-export function adresNaStronie( plik: string ): string {
-	return plik.startsWith( PAKIET ) ? ADRES_PAKIETU + plik.slice( PAKIET.length ) : "/" + plik.slice( projekt().length );
+/** Adres pliku → adres na stronie (odwrotność `fileFromPath`). */
+export function browserPath( file: string ): string {
+	return file.startsWith( PACKAGE_ROOT ) ? PACKAGE_PATH + file.slice( PACKAGE_ROOT.length ) : "/" + file.slice( projectRoot().length );
 }
 
 /** Czy plik należy do projektu albo do paczki. */
-export const jestLokalny = ( plik: string ): boolean => plik.startsWith( projekt() ) || plik.startsWith( PAKIET );
+export const isLocal = ( file: string ): boolean => file.startsWith( projectRoot() ) || file.startsWith( PACKAGE_ROOT );

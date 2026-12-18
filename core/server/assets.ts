@@ -12,23 +12,23 @@ import type { MiddlewareHandler } from "@hono/hono";
  * od katalogu roboczego. Zapytanie spoza katalogu (np. /../deno.json) → dalej (404).
  * `cache-control: no-cache`: przeglądarka zawsze pyta o świeżą wersję — edycja na żywo.
  */
-export function serveAssets( katalog: URL ): MiddlewareHandler {
-	const baza = katalog.href.endsWith( "/" ) ? katalog : new URL( katalog.href + "/" );
+export function serveAssets( directory: URL ): MiddlewareHandler {
+	const base = directory.href.endsWith( "/" ) ? directory : new URL( directory.href + "/" );
 	return async ( c, next ) => {
-		const plik = new URL( "." + c.req.path, baza );
-		if ( !plik.href.startsWith( baza.href ) ) return await next();
+		const file = new URL( "." + c.req.path, base );
+		if ( !file.href.startsWith( base.href ) ) return await next();
 		try {
-			if ( !( await Deno.stat( plik ) ).isFile ) return await next();
-			const { readable } = await Deno.open( plik );
-			return c.body( readable, 200, { "content-type": typTresci( plik.pathname ), "cache-control": "no-cache" } );
-		} catch ( blad ) {
-			if ( blad instanceof Deno.errors.NotFound ) return await next();
-			throw blad;
+			if ( !( await Deno.stat( file ) ).isFile ) return await next();
+			const { readable } = await Deno.open( file );
+			return c.body( readable, 200, { "content-type": contentType( file.pathname ), "cache-control": "no-cache" } );
+		} catch ( error ) {
+			if ( error instanceof Deno.errors.NotFound ) return await next();
+			throw error;
 		}
 	};
 }
 
-const TYPY: Readonly<Record<string, string>> = {
+const CONTENT_TYPES: Readonly<Record<string, string>> = {
 	css: "text/css; charset=utf-8",
 	js: "text/javascript; charset=utf-8",
 	json: "application/json; charset=utf-8",
@@ -47,7 +47,7 @@ const TYPY: Readonly<Record<string, string>> = {
 	pdf: "application/pdf",
 };
 
-function typTresci( sciezka: string ): string {
-	const kropka = sciezka.lastIndexOf( "." );
-	return ( kropka >= 0 ? TYPY[sciezka.slice( kropka + 1 ).toLowerCase()] : undefined ) ?? "application/octet-stream";
+function contentType( path: string ): string {
+	const dot = path.lastIndexOf( "." );
+	return ( dot >= 0 ? CONTENT_TYPES[path.slice( dot + 1 ).toLowerCase()] : undefined ) ?? "application/octet-stream";
 }

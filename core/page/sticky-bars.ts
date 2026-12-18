@@ -11,5 +11,5 @@
  * Z nich Table liczy wiersze "fill…" (wysokość ekranu między listwami). ResizeObserver
  * odświeża wartości, gdy listwa zmieni wysokość (np. pojawi się pasek przewijania).
  */
-export const LISTWY =
-	`(()=>{const r=document.documentElement;const ustaw=()=>{for(const s of["gora","dol"]){let h=0;for(const e of document.querySelectorAll('[data-listwa="'+s+'"]'))h+=e.getBoundingClientRect().height;r.style.setProperty("--listwa-"+s,h+"px");}};addEventListener("DOMContentLoaded",()=>{const o=new ResizeObserver(ustaw);for(const e of document.querySelectorAll("[data-listwa]"))o.observe(e,{box:"border-box"});ustaw();});})();`;
+export const STICKY_BARS =
+	`(()=>{const r=document.documentElement;const measure=()=>{for(const s of["gora","dol"]){let h=0;for(const e of document.querySelectorAll('[data-listwa="'+s+'"]'))h+=e.getBoundingClientRect().height;r.style.setProperty("--listwa-"+s,h+"px");}};addEventListener("DOMContentLoaded",()=>{const o=new ResizeObserver(measure);for(const e of document.querySelectorAll("[data-listwa]"))o.observe(e,{box:"border-box"});measure();});})();`;

@@ -8,49 +8,49 @@
  * ConfigTSXWEB.toml — ustawienia silnika w katalogu projektu. Plik i każdy jego klucz są opcjonalne.
  *
  *   lang = "pl"                               ← <html lang="…">
- *   title = "LEKTURA"                         ← <title> strony, która nie eksportuje własnego `tytul`
+ *   title = "LEKTURA"                         ← <title> strony, która nie eksportuje własnego `title`
  *   browser-imports = [ "preact", "preact/" ] ← biblioteki z deno.json dostępne w ożywianych komponentach
  *   loader = "@deno/loader with node:fs"      ← albo "loader without node": całkowicie bez Node (core/loader/select.ts)
  */
 import { parse } from "@std/toml";
-import { jestLoaderem, type NazwaLoadera, NAZWY_LOADEROW } from "../loader/select.ts";
-import { wProjekcie } from "../paths/project.ts";
+import { isLoaderName, LOADER_NAMES, type LoaderName } from "../loader/select.ts";
+import { inProject } from "../paths/project.ts";
 
-export const PLIK_KONFIGURACJI = "ConfigTSXWEB.toml";
+export const CONFIG_FILE = "ConfigTSXWEB.toml";
 
-export interface Konfiguracja {
+export interface Config {
 	readonly lang: string;
 	readonly title: string;
 	readonly "browser-imports": readonly string[];
-	readonly loader: NazwaLoadera;
+	readonly loader: LoaderName;
 }
 
-const DOMYSLNA: Konfiguracja = { lang: "pl", title: "tsx-web", "browser-imports": [ "preact", "preact/" ], loader: "@deno/loader with node:fs" };
+const DEFAULT_CONFIG: Config = { lang: "pl", title: "tsx-web", "browser-imports": [ "preact", "preact/" ], loader: "@deno/loader with node:fs" };
 
 /** Klucz → [czy wartość jest dobra, jaka ma być]. */
-const WARTOSCI = {
+const VALIDATORS = {
 	lang: [ ( w ) => typeof w === "string", "napisem" ],
 	title: [ ( w ) => typeof w === "string", "napisem" ],
 	"browser-imports": [ ( w ) => Array.isArray( w ) && w.every( ( x ) => typeof x === "string" ), "listą napisów" ],
-	loader: [ jestLoaderem, `jednym z: ${NAZWY_LOADEROW.map( ( n ) => `"${n}"` ).join( ", " )}` ],
-} as const satisfies Readonly<Record<keyof Konfiguracja, readonly [ dobra: ( wartosc: unknown ) => boolean, jaka: string ]>>;
+	loader: [ isLoaderName, `jednym z: ${LOADER_NAMES.map( ( n ) => `"${n}"` ).join( ", " )}` ],
+} as const satisfies Readonly<Record<keyof Config, readonly [ isValid: ( value: unknown ) => boolean, expected: string ]>>;
 
-const jestKluczem = ( klucz: string ): klucz is keyof Konfiguracja => Object.hasOwn( DOMYSLNA, klucz );
+const isConfigKey = ( key: string ): key is keyof Config => Object.hasOwn( DEFAULT_CONFIG, key );
 
 /** Ustawienia projektu. Nieznany klucz (np. literówka) i zły typ wartości zatrzymują start. */
-export async function konfiguracja(): Promise<Konfiguracja> {
-	let tekst: string;
+export async function readConfig(): Promise<Config> {
+	let text: string;
 	try {
-		tekst = await Deno.readTextFile( wProjekcie( PLIK_KONFIGURACJI ) );
-	} catch ( blad ) {
-		if ( blad instanceof Deno.errors.NotFound ) return DOMYSLNA;
-		throw blad;
+		text = await Deno.readTextFile( inProject( CONFIG_FILE ) );
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return DEFAULT_CONFIG;
+		throw error;
 	}
-	const wpisy = parse( tekst );
-	for ( const [ klucz, wartosc ] of Object.entries( wpisy ) ) {
-		if ( !jestKluczem( klucz ) ) throw new Error( `${PLIK_KONFIGURACJI}: nieznany klucz „${klucz}” (dozwolone: ${Object.keys( DOMYSLNA ).join( ", " )})` );
-		const [ dobra, jaka ] = WARTOSCI[klucz];
-		if ( !dobra( wartosc ) ) throw new Error( `${PLIK_KONFIGURACJI}: „${klucz}” musi być ${jaka}` );
+	const entries = parse( text );
+	for ( const [ key, value ] of Object.entries( entries ) ) {
+		if ( !isConfigKey( key ) ) throw new Error( `${CONFIG_FILE}: nieznany klucz „${key}” (dozwolone: ${Object.keys( DEFAULT_CONFIG ).join( ", " )})` );
+		const [ isValid, expected ] = VALIDATORS[key];
+		if ( !isValid( value ) ) throw new Error( `${CONFIG_FILE}: „${key}” musi być ${expected}` );
 	}
-	return { ...DOMYSLNA, ...wpisy };
+	return { ...DEFAULT_CONFIG, ...entries };
 }

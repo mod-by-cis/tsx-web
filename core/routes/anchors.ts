@@ -4,7 +4,7 @@
 // ORCID: https://orcid.org/0009-0009-2907-3792
 // Repository: https://github.com/mod-by-cis/tsx-web
 
-import { kontekst } from "../preact/bridge.ts";
+import { lazyContext } from "../preact/bridge.ts";
 import type { ComponentChildren, Context } from "../preact/types.ts";
 
 /**
@@ -13,15 +13,15 @@ import type { ComponentChildren, Context } from "../preact/types.ts";
  * w nim swoje id, a powtórzone dostaje sufiks -1, -2 … (jak w markdown).
  * Bez dostawcy (null) id nie są pilnowane pod kątem powtórzeń.
  */
-export const Kotwice: () => Context<Set<string> | null> = kontekst<Set<string> | null>( null );
+export const Anchors: () => Context<Set<string> | null> = lazyContext<Set<string> | null>( null );
 
 /**
  * Tekst → id kotwicy: małe litery; zostają litery (także polskie), cyfry, „.”, „_”, „-”;
  * odstępy → „-”, pozostała interpunkcja znika.
  *   "1.0:: LEKTURA O \"dot-gener\"" → "1.0-lektura-o-dot-gener"
  */
-export function slug( tekst: string ): string {
-	const s = tekst
+export function slug( text: string ): string {
+	const s = text
 		.normalize( "NFC" )
 		.toLowerCase()
 		.replace( /[^\p{L}\p{N}\s._-]/gu, "" )
@@ -33,21 +33,21 @@ export function slug( tekst: string ): string {
 }
 
 /** Pierwsze wolne id: "x", potem "x-1", "x-2" …; rezerwuje je w zbiorze. */
-export function unikalna( uzyte: Set<string> | null, id: string ): string {
-	if ( uzyte === null ) return id;
-	let wynik = id;
-	for ( let n = 1; uzyte.has( wynik ); n++ ) wynik = `${id}-${n}`;
-	uzyte.add( wynik );
-	return wynik;
+export function uniqueId( used: Set<string> | null, id: string ): string {
+	if ( used === null ) return id;
+	let result = id;
+	for ( let n = 1; used.has( result ); n++ ) result = `${id}-${n}`;
+	used.add( result );
+	return result;
 }
 
 /** Sam tekst z dzieci JSX, rekurencyjnie: <>LEKTURA <em>x</em></> → "LEKTURA x". */
-export function tekstZ( dzieci: ComponentChildren ): string {
-	if ( dzieci == null || typeof dzieci === "boolean" ) return "";
-	if ( typeof dzieci === "string" || typeof dzieci === "number" || typeof dzieci === "bigint" ) return String( dzieci );
-	if ( Array.isArray( dzieci ) ) return dzieci.map( tekstZ ).join( "" );
-	if ( typeof dzieci === "object" && "props" in dzieci ) {
-		return tekstZ( ( dzieci.props as { children?: ComponentChildren } ).children );
+export function textOf( children: ComponentChildren ): string {
+	if ( children == null || typeof children === "boolean" ) return "";
+	if ( typeof children === "string" || typeof children === "number" || typeof children === "bigint" ) return String( children );
+	if ( Array.isArray( children ) ) return children.map( textOf ).join( "" );
+	if ( typeof children === "object" && "props" in children ) {
+		return textOf( ( children.props as { children?: ComponentChildren } ).children );
 	}
 	return "";
 }

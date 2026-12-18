@@ -35,5 +35,5 @@ export interface FunctionComponent<P = object> {
 /** Kontekst Preact: dostawca wartości i jej odbiorca. */
 export interface Context<T> {
 	Provider: FunctionComponent<{ value: T }>;
-	Consumer: FunctionComponent<{ children: ( wartosc: T ) => ComponentChildren }>;
+	Consumer: FunctionComponent<{ children: ( value: T ) => ComponentChildren }>;
 }

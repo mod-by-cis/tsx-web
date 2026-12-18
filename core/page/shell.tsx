@@ -9,32 +9,32 @@
 /** @jsxFrag Fragment */
 
 import { GuidebarShell, type SiteGuide } from "../routes/guidebar.tsx";
-import { Kotwice } from "../routes/anchors.ts";
+import { Anchors } from "../routes/anchors.ts";
 import type { ImportMap } from "../config/importmap.ts";
-import { LISTWY } from "./sticky-bars.ts";
-import { START_KLIENTA } from "../paths/package.ts";
+import { STICKY_BARS } from "./sticky-bars.ts";
+import { BROWSER_START } from "../paths/package.ts";
 import { h } from "../preact/bridge.ts";
 import type { ComponentChildren, VNode } from "../preact/types.ts";
 
 export interface PageShellProps {
 	title: string;
 	/** język strony: <html lang="…"> */
-	jezyk: string;
+	language: string;
 	css?: string;
 	/** adres arkusza KaTeX; tylko na stronach, które używają Tex */
 	katexCss?: string | undefined;
 	importMap: ImportMap;
 	guide: SiteGuide;
-	adres: string;
+	address: string;
 	/** dodatkowy skrypt, np. samoczynne przeładowanie przy testach */
 	headScript?: string | undefined;
 	children?: ComponentChildren;
 }
 
-export function PageShell( { title, jezyk, css, katexCss, importMap, guide, adres, headScript, children }: PageShellProps ): VNode {
-	const { Provider } = Kotwice();
+export function PageShell( { title, language, css, katexCss, importMap, guide, address, headScript, children }: PageShellProps ): VNode {
+	const { Provider } = Anchors();
 	return (
-		<html lang={jezyk}>
+		<html lang={language}>
 			<head>
 				<meta charset="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -48,14 +48,14 @@ export function PageShell( { title, jezyk, css, katexCss, importMap, guide, adre
 					type="importmap"
 					dangerouslySetInnerHTML={{ __html: JSON.stringify( importMap ) }}
 				/>
-				<script type="module" src={START_KLIENTA} />
-				<script dangerouslySetInnerHTML={{ __html: LISTWY }} />
+				<script type="module" src={BROWSER_START} />
+				<script dangerouslySetInnerHTML={{ __html: STICKY_BARS }} />
 				{headScript !== undefined && <script dangerouslySetInnerHTML={{ __html: headScript }} />}
 			</head>
 			{/* świeży zbiór kotwic na każde renderowanie strony: unikalne id nagłówków */}
 			<body>
-				{/* nawigacja z eksportów `guide` stron (core/routes/guidebar.tsx); `adres` otwiera gałąź bieżącej strony */}
-				<GuidebarShell guide={guide} adres={adres} />
+				{/* nawigacja z eksportów `guide` stron (core/routes/guidebar.tsx); `address` otwiera gałąź bieżącej strony */}
+				<GuidebarShell guide={guide} address={address} />
 				<Provider value={new Set()}>{children}</Provider>
 			</body>
 		</html>

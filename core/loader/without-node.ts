@@ -16,100 +16,100 @@
  * wywołanie układa je w katalogu tymczasowym tak, jak widzi je przeglądarka, i tam uruchamia tsgo.
  * DO ROZWAŻENIA W PRZYSZŁOŚCI: transpilator jako wasm (np. deno_ast z Rust), bez osobnego programu.
  */
-import type { Przygotuj } from "./select.ts";
-import { programTypeScript, ROZSZERZENIE } from "./typescript.ts";
-import { adresNaStronie } from "../paths/package.ts";
+import type { Prepare } from "./select.ts";
+import { EXTENSION_ID, findTypeScript } from "./typescript.ts";
+import { browserPath } from "../paths/package.ts";
 
-export const przygotuj: Przygotuj = async () => {
-	const program = await programTypeScript();
-	return ( moduly ) => transpiluj( program, moduly );
+export const prepare: Prepare = async () => {
+	const program = await findTypeScript();
+	return ( modules ) => transpile( program, modules );
 };
 
 /** Jedno wywołanie tsgo dla listy modułów (URL) → URL → JS z wklejoną mapą źródeł. */
-async function transpiluj( program: string, moduly: readonly string[] ): Promise<ReadonlyMap<string, string>> {
-	const katalog = await Deno.makeTempDir( { prefix: "tsx-web-tsgo-" } );
+async function transpile( program: string, modules: readonly string[] ): Promise<ReadonlyMap<string, string>> {
+	const directory = await Deno.makeTempDir( { prefix: "tsx-web-tsgo-" } );
 	try {
-		const pliki: (readonly [ url: string, plik: string ])[] = [];
-		for ( const url of moduly ) {
-			const zrodlo = await czytaj( url );
-			if ( zrodlo === null ) {
+		const files: (readonly [ url: string, file: string ])[] = [];
+		for ( const url of modules ) {
+			const source = await readText( url );
+			if ( source === null ) {
 				console.error( `[client] ${url}: brak pliku` );
 				continue;
 			}
 			// "./" na początku: argument zaczynający się od "@" (np. @tsx-web/…) TypeScript wziąłby za plik z opcjami
-			const plik = `.${decodeURIComponent( adresNaStronie( url ) )}`;
-			await Deno.mkdir( `${katalog}/zrodla/${plik.slice( 0, plik.lastIndexOf( "/" ) )}`, { recursive: true } );
-			await Deno.writeTextFile( `${katalog}/zrodla/${plik}`, zrodlo );
-			pliki.push( [ url, plik ] );
+			const file = `.${decodeURIComponent( browserPath( url ) )}`;
+			await Deno.mkdir( `${directory}/zrodla/${file.slice( 0, file.lastIndexOf( "/" ) )}`, { recursive: true } );
+			await Deno.writeTextFile( `${directory}/zrodla/${file}`, source );
+			files.push( [ url, file ] );
 		}
-		if ( pliki.length > 0 ) await uruchomTsgo( program, `${katalog}/zrodla`, pliki.map( ( [ , plik ] ) => plik ) );
+		if ( files.length > 0 ) await runTsgo( program, `${directory}/zrodla`, files.map( ( [ , file ] ) => file ) );
 
-		const wynik = new Map<string, string>();
-		for ( const [ url, plik ] of pliki ) {
+		const result = new Map<string, string>();
+		for ( const [ url, file ] of files ) {
 			try {
-				wynik.set( url, await Deno.readTextFile( `${katalog}/wynik/${plik.replace( /\.tsx?$/, ".js" )}` ) );
-			} catch ( blad ) {
-				if ( !( blad instanceof Deno.errors.NotFound ) ) throw blad;
+				result.set( url, await Deno.readTextFile( `${directory}/wynik/${file.replace( /\.tsx?$/, ".js" )}` ) );
+			} catch ( error ) {
+				if ( !( error instanceof Deno.errors.NotFound ) ) throw error;
 				console.error( `[client] ${url}: nie został przetranspilowany` );
 			}
 		}
-		return wynik;
+		return result;
 	} finally {
-		await Deno.remove( katalog, { recursive: true } );
+		await Deno.remove( directory, { recursive: true } );
 	}
 }
 
-async function uruchomTsgo( program: string, zrodla: string, pliki: readonly string[] ): Promise<void> {
+async function runTsgo( program: string, sourceDir: string, files: readonly string[] ): Promise<void> {
 	const args = [
 		...[ "--noCheck", "--noResolve", "--skipLibCheck" ],
 		...[ "--jsx", "react-jsx", "--jsxImportSource", "preact" ],
 		...[ "--target", "es2022", "--module", "esnext", "--moduleResolution", "bundler" ],
 		...[ "--inlineSourceMap", "--inlineSources", "--sourceRoot", "/" ],
 		...[ "--rootDir", ".", "--outDir", "../wynik" ],
-		...pliki,
+		...files,
 	];
-	let wynik: Deno.CommandOutput;
+	let result: Deno.CommandOutput;
 	try {
-		wynik = await new Deno.Command( program, { args, cwd: zrodla, stdout: "piped", stderr: "piped" } ).output();
-	} catch ( blad ) {
-		if ( blad instanceof Deno.errors.NotFound ) {
+		result = await new Deno.Command( program, { args, cwd: sourceDir, stdout: "piped", stderr: "piped" } ).output();
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) {
 			throw new Error( [
 				"TypeScript 7",
-				`EN  Not found: ${program}. Install the VS Code extension ${ROZSZERZENIE}, or set TSGO to the full path of tsc or tsgo.`,
-				`PL  Nie znaleziono: ${program}. Zainstaluj rozszerzenie VS Code ${ROZSZERZENIE} albo ustaw w TSGO pełną ścieżkę do tsc lub tsgo.`,
-				`    https://marketplace.visualstudio.com/items?itemName=${ROZSZERZENIE}`,
+				`EN  Not found: ${program}. Install the VS Code extension ${EXTENSION_ID}, or set TSGO to the full path of tsc or tsgo.`,
+				`PL  Nie znaleziono: ${program}. Zainstaluj rozszerzenie VS Code ${EXTENSION_ID} albo ustaw w TSGO pełną ścieżkę do tsc lub tsgo.`,
+				`    https://marketplace.visualstudio.com/items?itemName=${EXTENSION_ID}`,
 			].join( "\n" ) );
 		}
-		throw blad;
+		throw error;
 	}
-	const komunikaty = new TextDecoder().decode( wynik.stdout ) + new TextDecoder().decode( wynik.stderr );
-	if ( komunikaty.trim() !== "" ) console.warn( `[tsgo]\n${komunikaty.trim()}` );
+	const messages = new TextDecoder().decode( result.stdout ) + new TextDecoder().decode( result.stderr );
+	if ( messages.trim() !== "" ) console.warn( `[tsgo]\n${messages.trim()}` );
 	// 0 = bez uwag, 2 = uwagi (np. błąd składni), ale pliki wyemitowane; inne = porażka
-	if ( wynik.code !== 0 && wynik.code !== 2 ) throw new Error( `tsgo zakończył się kodem ${wynik.code}` );
+	if ( result.code !== 0 && result.code !== 2 ) throw new Error( `tsgo zakończył się kodem ${result.code}` );
 }
 
 /** Źródło modułu albo null, gdy go nie ma. */
-async function czytaj( url: string ): Promise<string | null> {
-	if ( !url.startsWith( "file:" ) ) return await czytajZPaczki( url );
+async function readText( url: string ): Promise<string | null> {
+	if ( !url.startsWith( "file:" ) ) return await readFromPackage( url );
 	try {
 		return await Deno.readTextFile( new URL( url ) );
-	} catch ( blad ) {
-		if ( blad instanceof Deno.errors.NotFound ) return null;
-		throw blad;
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return null;
+		throw error;
 	}
 }
 
 /** Plik paczki z JSR. Adres zawiera wersję, więc treść się nie zmienia: raz pobrana zostaje w pamięci podręcznej (praca bez sieci). */
-async function czytajZPaczki( url: string ): Promise<string | null> {
-	const pamiec = await caches.open( "tsx-web" );
-	const zapisana = await pamiec.match( url );
-	if ( zapisana !== undefined ) return await zapisana.text();
-	const odpowiedz = await fetch( url );
-	if ( !odpowiedz.ok ) {
-		await odpowiedz.body?.cancel();
+async function readFromPackage( url: string ): Promise<string | null> {
+	const cache = await caches.open( "tsx-web" );
+	const saved = await cache.match( url );
+	if ( saved !== undefined ) return await saved.text();
+	const response = await fetch( url );
+	if ( !response.ok ) {
+		await response.body?.cancel();
 		return null;
 	}
-	const tresc = await odpowiedz.text();
-	await pamiec.put( url, new Response( tresc ) );
-	return tresc;
+	const content = await response.text();
+	await cache.put( url, new Response( content ) );
+	return content;
 }

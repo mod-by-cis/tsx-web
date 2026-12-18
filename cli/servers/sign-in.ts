@@ -5,26 +5,26 @@
 // Repository: https://github.com/mod-by-cis/tsx-web
 
 import { formatBilingual } from "../bilingual.ts";
-import { zapiszProces } from "./register.ts";
-import { projekt } from "../../core/paths/project.ts";
-import { PRZELADUJ } from "../dev/reload.ts";
+import { registerServer } from "./register.ts";
+import { projectRoot } from "../../core/paths/project.ts";
+import { RELOAD } from "../dev/reload.ts";
 
 /** Po otwarciu portu: wypisuje adres strony i wpisuje serwer do spisu dla poleceń `list` i `stop`. */
-export function poOtwarciu( adres: Deno.Addr ): void {
-	if ( adres.transport !== "tcp" ) return;
-	const host = adres.hostname === "0.0.0.0" || adres.hostname === "::" ? "localhost" : adres.hostname;
-	console.log( `\n    http://${host}:${adres.port}/\n` );
+export function onOpen( address: Deno.Addr ): void {
+	if ( address.transport !== "tcp" ) return;
+	const host = address.hostname === "0.0.0.0" || address.hostname === "::" ? "localhost" : address.hostname;
+	console.log( `\n    http://${host}:${address.port}/\n` );
 	// spis to wygoda: gdy nie da się go zapisać (np. brak uprawnień), serwer działa dalej
 	try {
-		zapiszProces( { pid: Deno.pid, port: adres.port, testy: PRZELADUJ, projekt: sciezka( projekt() ) } );
-	} catch ( blad ) {
-		const powod = blad instanceof Error ? blad.message : String( blad );
-		console.warn( formatBilingual( [ `This server will not appear in "list": ${powod}`, `Tego serwera nie będzie w „list”: ${powod}` ] ) );
+		registerServer( { pid: Deno.pid, port: address.port, testing: RELOAD, project: path( projectRoot() ) } );
+	} catch ( error ) {
+		const reason = error instanceof Error ? error.message : String( error );
+		console.warn( formatBilingual( [ `This server will not appear in "list": ${reason}`, `Tego serwera nie będzie w „list”: ${reason}` ] ) );
 	}
 }
 
 /** Adres file: folderu → zwykła ścieżka systemu. */
-function sciezka( url: string ): string {
+function path( url: string ): string {
 	const unix = decodeURIComponent( new URL( url ).pathname ).replace( /\/$/, "" );
 	return Deno.build.os === "windows" ? unix.slice( 1 ).replaceAll( "/", "\\" ) : unix;
 }

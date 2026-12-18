@@ -10,32 +10,32 @@
  */
 
 /** To, czego Tec potrzebuje z "highlight.js/lib/common". */
-export interface PodanyHljs {
-	highlight( kod: string, opcje: { language: string; ignoreIllegals?: boolean } ): { value: string };
+export interface ProvidedHljs {
+	highlight( code: string, options: { language: string; ignoreIllegals?: boolean } ): { value: string };
 }
 
 /** To, czego Tex potrzebuje z "katex". */
-export interface PodanyKatex {
-	renderToString( wzor: string, opcje?: { displayMode?: boolean; throwOnError?: boolean } ): string;
+export interface ProvidedKatex {
+	renderToString( formula: string, options?: { displayMode?: boolean; throwOnError?: boolean } ): string;
 }
 
-let hljs: PodanyHljs | undefined;
-let katex: PodanyKatex | undefined;
+let hljs: ProvidedHljs | undefined;
+let katex: ProvidedKatex | undefined;
 
-export function podajHljs( biblioteka: PodanyHljs | undefined ): void {
-	hljs = biblioteka;
+export function provideHljs( library: ProvidedHljs | undefined ): void {
+	hljs = library;
 }
 
-export function podajKatex( biblioteka: PodanyKatex | undefined ): void {
-	katex = biblioteka;
+export function provideKatex( library: ProvidedKatex | undefined ): void {
+	katex = library;
 }
 
-export function podanyHljs(): PodanyHljs {
+export function providedHljs(): ProvidedHljs {
 	if ( hljs === undefined ) throw new Error( `Tec z kolorami potrzebuje highlight.js — w pliku startowym: import hljs from "highlight.js/lib/common" i start( …, { …, hljs } )` );
 	return hljs;
 }
 
-export function podanyKatex(): PodanyKatex {
+export function providedKatex(): ProvidedKatex {
 	if ( katex === undefined ) throw new Error( `Tex potrzebuje KaTeX — w pliku startowym: import katex from "katex" i start( …, { …, katex } )` );
 	return katex;
 }
