@@ -213,3 +213,7 @@ Niezatwierdzone. Nie traktuj tego jak ustaleń.
 - zmienne w adresie, np. folder `web/routes/koty/[imie]/`; autor wróci do tego tematu
 - plik generowany przez silnik (np. `tsx-web.gen.ts`) z listą tras i części; dopiero dla środowiska WASM, jeśli okaże się potrzebny
 - nazwy klas CSS i atrybutów `data-…` są jeszcze po polsku (np. `guidebar-belka`, `data-listwa="gora"`, `tec-blok`)
+- punkt wejścia `/web` do używania tsx-web bez Deno, np. w samej przeglądarce przez `https://esm.sh/jsr/@cis/tsx-web@…/web`; plan na przyszłość, po celu 1 (własny loader w WASM).
+  Wymaga: plików projektu przez `fetch` zamiast `Deno.readDir`/`readTextFile`, zamiany TSX na JS w WASM zamiast `tsgo`, adresów stron po stronie przeglądarki (np. Service Worker)
+  zamiast `Deno.serve`. Nazwa `/web` nie zderza się z folderem `web/`: to adres w paczce, a `web/` to folder w projekcie użytkownika. Wtedy całą paczkę można zaznaczyć w JSR jako
+  zgodną z przeglądarkami
