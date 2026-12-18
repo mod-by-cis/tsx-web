@@ -13,7 +13,13 @@ export type TypeFile = typeof TYPE_FILES[number];
  * Plik z types/ w paczce. Czytany dopiero, gdy jest potrzebny, a nie importem: import wciągnąłby te
  * deklaracje do sprawdzania typów paczki, gdzie kłócą się z typami wbudowanymi w Deno.
  */
-export const readTypeFile = async ( file: TypeFile ): Promise<string> => await ( await fetch( new URL( `../../types/${file}`, import.meta.url ) ) ).text();
+export const readTypeFile = async ( file: TypeFile ): Promise<string> => await ( await fetch( new URL( `../../types/${sourceName( file )}`, import.meta.url ) ) ).text();
+
+/**
+ * Nazwa pliku w paczce: `preact.d.ts` leży jako `preact.d.ts.txt`. JSR przerabia publikowane pliki .ts
+ * (np. `declare module "preact"` zamienia na `declare module "./preact"`), a do projektu ma trafić plik bez zmian.
+ */
+const sourceName = ( file: TypeFile ): string => file.endsWith( ".d.ts" ) ? `${file}.txt` : file;
 
 /** Stan pliku typów w projekcie: brak, inny niż w paczce, taki sam. */
 export type TypeFileState = "missing" | "different" | "same";

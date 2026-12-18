@@ -12,7 +12,9 @@ import { formatBilingual } from "../bilingual.ts";
 import { askSettings } from "./questions.ts";
 import { readTypeFile, TYPE_FILES } from "../types/type-files.ts";
 import { parse } from "@std/jsonc";
-import index from "../../templates/index.tsx" with { type: "text" };
+// .txt, a nie .tsx: JSR przerabia opublikowane pliki .tsx (dopisuje pragmy JSX i zamienia importy na jsr:),
+// a szablon ma trafić do projektu dokładnie taki, jak jest
+import index from "../../templates/index.tsx.txt" with { type: "text" };
 import style from "../../templates/styles.css" with { type: "text" };
 import extensions from "../../templates/vscode-extensions.jsonc" with { type: "text" };
 import tsconfig from "../../templates/tsconfig.json" with { type: "text" };

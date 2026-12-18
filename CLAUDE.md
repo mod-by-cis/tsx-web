@@ -25,7 +25,7 @@ autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 - Identyfikatory w kodzie (zmienne, stałe, funkcje, klasy, typy, przestrzenie nazw) są po angielsku, także te, które wpisuje użytkownik: `title` (dawniej `tytul`), `repeat`
   (`powtorz`), `texBlock` (`texBlok`), `<Tec block>` (`blok`).
 - Zadania projektu: `deno task start` (dawniej `czytaj`), `deno task dev` (`czytaj-pisz`), `deno task ghpages`. Zmienne środowiska: `RELOAD` (dawniej `PRZELADUJ`), `BASE` (`BAZA`).
-- Wersja paczki: `0.1.1`. `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.json`).
+- Wersja paczki: `0.1.2`. `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.json`).
 - Biblioteki z esm.sh ustala tsx-web: karty w `mapping/` (źródło: pole `exports` z package.json każdej paczki). `init` wpisuje z nich `imports` i `browser-imports`; każdy wiersz ma
   bliźniaka z przedrostkiem `@cis/tsx-web/remap/`. Paczka nie może eksportować niczego pod `./remap/`. Przy starcie `core/config/library-versions.ts` porównuje `deno.json` projektu
   z kartami: inny adres zatrzymuje start, brak wiersza daje ostrzeżenie.
@@ -39,16 +39,16 @@ autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 
 ### Foldery główne
 
-| Folder       | Na co                                                                                                       |
-| ------------ | ----------------------------------------------------------------------------------------------------------- |
-| `.githooks/` | skrypty, które Git uruchamia sam; `pre-commit` sprawdza format i błędy przed commitem                       |
-| `book/`      | dokumentacja w formie GitHub Wiki; osobne repozytorium Git                                                  |
-| `types/`     | tylko pliki `.d.ts`, czyli definicje typów dla edytora                                                      |
-| `templates/` | pliki, które `init` kopiuje do nowego projektu                                                              |
-| `cli/`       | **ważne:** używanie silnika, interakcje z użytkownikiem, praca nad stroną (dev) itp.; nie działanie silnika |
-| `elements/`  | elementy: opcjonalne **standardowe, uniwersalne** rozszerzenia HTML (nowe znaczniki);                       |
-| `core/`      | **ważne:** tylko to, bez czego silnik nie może się obejść; podzielone na foldery                            |
-| `mapping/`   | spis bibliotek z esm.sh (karty: wersja, wiersze `imports`, punkty wejścia, kto używa) — dane, nie importy   |
+| Folder       | Na co                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------- |
+| `.githooks/` | skrypty, które Git uruchamia sam; `pre-commit` sprawdza format i błędy przed commitem                          |
+| `book/`      | dokumentacja w formie GitHub Wiki; osobne repozytorium Git                                                     |
+| `types/`     | definicje typów dla edytora jako `.d.ts.txt`; `init` zapisuje je w projekcie jako `.d.ts`                      |
+| `templates/` | pliki, które `init` kopiuje do nowego projektu; kod tylko jako `.txt` (JSR przerabia publikowane `.ts`/`.tsx`) |
+| `cli/`       | **ważne:** używanie silnika, interakcje z użytkownikiem, praca nad stroną (dev) itp.; nie działanie silnika    |
+| `elements/`  | elementy: opcjonalne **standardowe, uniwersalne** rozszerzenia HTML (nowe znaczniki);                          |
+| `core/`      | **ważne:** tylko to, bez czego silnik nie może się obejść; podzielone na foldery                               |
+| `mapping/`   | spis bibliotek z esm.sh (karty: wersja, wiersze `imports`, punkty wejścia, kto używa) — dane, nie importy      |
 
 ### `core/`
 
