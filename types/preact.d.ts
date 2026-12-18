@@ -1,4 +1,4 @@
-// Copyright (c) 2015-present Jason Miller. MIT license. Preact 11.2.0, preact-render-to-string 6.8.4.
+// Copyright (c) 2015-present Jason Miller. MIT license. Preact 11.3.0, preact-render-to-string 6.8.4.
 // Pełny tekst licencji: types/LICENSE-MIT.txt
 
 /// <reference lib="dom" />
@@ -770,6 +770,7 @@ declare module "preact" {
   interface ToggleEvent extends Event {
     readonly newState: string;
     readonly oldState: string;
+    readonly source: Element | null;
   }
 
   var ToggleEvent: {
@@ -780,6 +781,7 @@ declare module "preact" {
   interface ToggleEventInit extends EventInit {
     newState?: string;
     oldState?: string;
+    source?: Element | null;
   }
 
   interface CommandEvent extends Event {
@@ -813,6 +815,23 @@ declare module "preact" {
   interface SnapEventInit extends EventInit {
     snapTargetBlock?: Element | null;
     snapTargetInline?: Element | null;
+  }
+
+  /** [MDN Reference](https://developer.mozilla.org/en-US/docs/Web/API/ContentVisibilityAutoStateChangeEvent) */
+  interface ContentVisibilityAutoStateChangeEvent extends Event {
+    readonly skipped: boolean;
+  }
+
+  var ContentVisibilityAutoStateChangeEvent: {
+    prototype: ContentVisibilityAutoStateChangeEvent;
+    new (
+      type: string,
+      eventInitDict?: ContentVisibilityAutoStateChangeEventInit,
+    ): ContentVisibilityAutoStateChangeEvent;
+  };
+
+  interface ContentVisibilityAutoStateChangeEventInit extends EventInit {
+    skipped?: boolean;
   }
 
   type Booleanish = boolean | "true" | "false";
@@ -1268,6 +1287,10 @@ declare module "preact" {
     Target,
     FocusEvent
   >;
+  export type TargetedFormDataEvent<Target extends EventTarget> = TargetedEvent<
+    Target,
+    FormDataEvent
+  >;
   export type TargetedInputEvent<Target extends EventTarget> = TargetedEvent<
     Target,
     InputEvent
@@ -1288,6 +1311,11 @@ declare module "preact" {
     Target,
     SnapEvent
   >;
+  export type TargetedContentVisibilityAutoStateChangeEvent<
+    Target extends EventTarget,
+  > = TargetedEvent<Target, ContentVisibilityAutoStateChangeEvent>;
+  export type TargetedSecurityPolicyViolationEvent<Target extends EventTarget> =
+    TargetedEvent<Target, SecurityPolicyViolationEvent>;
   export type TargetedSubmitEvent<Target extends EventTarget> = TargetedEvent<
     Target,
     SubmitEvent
@@ -1333,6 +1361,9 @@ declare module "preact" {
     EventHandler<
       TargetedCompositionEvent<Target>
     >;
+  export type ContentVisibilityAutoStateChangeEventHandler<
+    Target extends EventTarget,
+  > = EventHandler<TargetedContentVisibilityAutoStateChangeEvent<Target>>;
   export type DragEventHandler<Target extends EventTarget> = EventHandler<
     TargetedDragEvent<Target>
   >;
@@ -1341,6 +1372,9 @@ declare module "preact" {
   >;
   export type FocusEventHandler<Target extends EventTarget> = EventHandler<
     TargetedFocusEvent<Target>
+  >;
+  export type FormDataEventHandler<Target extends EventTarget> = EventHandler<
+    TargetedFormDataEvent<Target>
   >;
   export type GenericEventHandler<Target extends EventTarget> = EventHandler<
     TargetedEvent<Target>
@@ -1357,6 +1391,8 @@ declare module "preact" {
   export type PointerEventHandler<Target extends EventTarget> = EventHandler<
     TargetedPointerEvent<Target>
   >;
+  export type SecurityPolicyViolationEventHandler<Target extends EventTarget> =
+    EventHandler<TargetedSecurityPolicyViolationEvent<Target>>;
   export type SnapEventHandler<Target extends EventTarget> = EventHandler<
     TargetedSnapEvent<Target>
   >;
@@ -1381,6 +1417,23 @@ declare module "preact" {
   export interface DOMAttributes<
     Target extends EventTarget,
   > extends PreactDOMAttributes {
+    onFullscreenChange?: GenericEventHandler<Target> | undefined;
+    onFullscreenChangeCapture?: GenericEventHandler<Target> | undefined;
+    onFullscreenError?: GenericEventHandler<Target> | undefined;
+    onFullscreenErrorCapture?: GenericEventHandler<Target> | undefined;
+    onContentVisibilityAutoStateChange?:
+      | ContentVisibilityAutoStateChangeEventHandler<Target>
+      | undefined;
+    onContentVisibilityAutoStateChangeCapture?:
+      | ContentVisibilityAutoStateChangeEventHandler<Target>
+      | undefined;
+    onSecurityPolicyViolation?:
+      | SecurityPolicyViolationEventHandler<Target>
+      | undefined;
+    onSecurityPolicyViolationCapture?:
+      | SecurityPolicyViolationEventHandler<Target>
+      | undefined;
+
     // Zdarzenia obrazów
     onLoad?: GenericEventHandler<Target> | undefined;
     onLoadCapture?: GenericEventHandler<Target> | undefined;
@@ -1405,11 +1458,19 @@ declare module "preact" {
 
     // Zdarzenia elementów popover
     onBeforeToggle?: ToggleEventHandler<Target> | undefined;
+    onBeforeToggleCapture?: ToggleEventHandler<Target> | undefined;
     onToggle?: ToggleEventHandler<Target> | undefined;
+    onToggleCapture?: ToggleEventHandler<Target> | undefined;
+
+    // Zdarzenia elementów ukrytych do znalezienia (hidden="until-found")
+    onBeforeMatch?: GenericEventHandler<Target> | undefined;
+    onBeforeMatchCapture?: GenericEventHandler<Target> | undefined;
 
     // Zdarzenia okien dialogowych
     onClose?: GenericEventHandler<Target> | undefined;
+    onCloseCapture?: GenericEventHandler<Target> | undefined;
     onCancel?: GenericEventHandler<Target> | undefined;
+    onCancelCapture?: GenericEventHandler<Target> | undefined;
 
     // Zdarzenia fokusu
     onFocus?: FocusEventHandler<Target> | undefined;
@@ -1436,8 +1497,8 @@ declare module "preact" {
     onInvalidCapture?: GenericEventHandler<Target> | undefined;
     onReset?: GenericEventHandler<Target> | undefined;
     onResetCapture?: GenericEventHandler<Target> | undefined;
-    onFormData?: GenericEventHandler<Target> | undefined;
-    onFormDataCapture?: GenericEventHandler<Target> | undefined;
+    onFormData?: FormDataEventHandler<Target> | undefined;
+    onFormDataCapture?: FormDataEventHandler<Target> | undefined;
 
     // Zdarzenia klawiatury
     onKeyDown?: KeyboardEventHandler<Target> | undefined;
@@ -1539,6 +1600,10 @@ declare module "preact" {
     // Zdarzenia zaznaczania
     onSelect?: GenericEventHandler<Target> | undefined;
     onSelectCapture?: GenericEventHandler<Target> | undefined;
+    onSelectStart?: GenericEventHandler<Target> | undefined;
+    onSelectStartCapture?: GenericEventHandler<Target> | undefined;
+    onSelectionChange?: GenericEventHandler<Target> | undefined;
+    onSelectionChangeCapture?: GenericEventHandler<Target> | undefined;
 
     // Zdarzenia dotyku
     onTouchCancel?: TouchEventHandler<Target> | undefined;
@@ -1571,6 +1636,8 @@ declare module "preact" {
     onGotPointerCaptureCapture?: PointerEventHandler<Target> | undefined;
     onLostPointerCapture?: PointerEventHandler<Target> | undefined;
     onLostPointerCaptureCapture?: PointerEventHandler<Target> | undefined;
+    onPointerRawUpdate?: PointerEventHandler<Target> | undefined;
+    onPointerRawUpdateCapture?: PointerEventHandler<Target> | undefined;
 
     // Zdarzenia przewijania
     onScroll?: GenericEventHandler<Target> | undefined;
@@ -1587,6 +1654,8 @@ declare module "preact" {
     onWheelCapture?: WheelEventHandler<Target> | undefined;
 
     // Zdarzenia animacji
+    onAnimationCancel?: AnimationEventHandler<Target> | undefined;
+    onAnimationCancelCapture?: AnimationEventHandler<Target> | undefined;
     onAnimationStart?: AnimationEventHandler<Target> | undefined;
     onAnimationStartCapture?: AnimationEventHandler<Target> | undefined;
     onAnimationEnd?: AnimationEventHandler<Target> | undefined;
@@ -1613,6 +1682,7 @@ declare module "preact" {
     onResizeCapture?: PictureInPictureEventHandler<Target>;
 
     onCommand?: CommandEventHandler<Target>;
+    onCommandCapture?: CommandEventHandler<Target>;
   }
 
   // Wszystkie atrybuty WAI-ARIA 1.1 z https://www.w3.org/TR/wai-aria-1.1/
@@ -2600,6 +2670,10 @@ declare module "preact" {
   export interface CanvasHTMLAttributes<
     T extends EventTarget = HTMLCanvasElement,
   > extends HTMLAttributes<T> {
+    onContextLost?: GenericEventHandler<T> | undefined;
+    onContextLostCapture?: GenericEventHandler<T> | undefined;
+    onContextRestored?: GenericEventHandler<T> | undefined;
+    onContextRestoredCapture?: GenericEventHandler<T> | undefined;
     height?: Signalish<number | string | undefined>;
     width?: Signalish<number | string | undefined>;
   }
@@ -2663,7 +2737,9 @@ declare module "preact" {
     T extends EventTarget = HTMLDialogElement,
   > extends HTMLAttributes<T> {
     onCancel?: GenericEventHandler<T> | undefined;
+    onCancelCapture?: GenericEventHandler<T> | undefined;
     onClose?: GenericEventHandler<T> | undefined;
+    onCloseCapture?: GenericEventHandler<T> | undefined;
     open?: Signalish<boolean | undefined>;
     closedby?: Signalish<"none" | "closerequest" | "any" | undefined>;
     closedBy?: Signalish<"none" | "closerequest" | "any" | undefined>;
@@ -2815,7 +2891,7 @@ declare module "preact" {
     width?: Signalish<number | string | undefined>;
   }
 
-  export type HTMLAttributeCrossOrigin = "anonymous" | "use-credentials";
+  export type HTMLAttributeCrossOrigin = "" | "anonymous" | "use-credentials";
 
   export interface PartialImgHTMLAttributes<
     T extends EventTarget,
@@ -2933,11 +3009,14 @@ declare module "preact" {
     T extends EventTarget,
   > extends HTMLAttributes<T> {
     accept?: Signalish<string | undefined>;
+    alpha?: Signalish<boolean | undefined>;
     alt?: Signalish<string | undefined>;
     autocomplete?: Signalish<string | undefined>;
     autoComplete?: Signalish<string | undefined>;
     capture?: Signalish<"user" | "environment" | undefined>; // https://www.w3.org/TR/html-media-capture/#the-capture-attribute
     checked?: Signalish<boolean | undefined>;
+    colorspace?: Signalish<"limited-srgb" | "display-p3" | undefined>;
+    colorSpace?: Signalish<"limited-srgb" | "display-p3" | undefined>;
     defaultChecked?: Signalish<boolean | undefined>;
     defaultValue?: Signalish<string | number | undefined>;
     disabled?: Signalish<boolean | undefined>;
@@ -2986,9 +3065,17 @@ declare module "preact" {
     onChange?: GenericEventHandler<T> | undefined;
   }
 
-  type WithSignalType<U> = U extends { type?: infer V }
-    ? U | (Omit<U, "type"> & { type: SignalLike<Exclude<V, undefined>> })
-    : never;
+  type WithSignalType<U> =
+    | (U extends { type?: infer V }
+      ? U | (Omit<U, "type"> & { type: SignalLike<Exclude<V, undefined>> })
+      : never)
+    // Sygnał o kilku możliwych typach może nie pasować do żadnego wariantu wyżej.
+    // Żadne `role` ani `list` nie pasuje do każdego typu, więc taki sygnał nie dostaje ich wcale.
+    | {
+      type: SignalLike<HTMLInputTypeAttribute>;
+      list?: never;
+      role?: never;
+    };
 
   export type InputAriaRoles = WithSignalType<
     | {
@@ -3539,6 +3626,8 @@ declare module "preact" {
   export interface SlotHTMLAttributes<
     T extends EventTarget = HTMLSlotElement,
   > extends HTMLAttributes<T> {
+    onSlotChange?: GenericEventHandler<T> | undefined;
+    onSlotChangeCapture?: GenericEventHandler<T> | undefined;
     name?: Signalish<string | undefined>;
     role?: never;
   }
@@ -3667,6 +3756,8 @@ declare module "preact" {
   export interface TrackHTMLAttributes<
     T extends EventTarget = HTMLTrackElement,
   > extends MediaHTMLAttributes<T> {
+    onCueChange?: GenericEventHandler<T> | undefined;
+    onCueChangeCapture?: GenericEventHandler<T> | undefined;
     default?: Signalish<boolean | undefined>;
     kind?: Signalish<string | undefined>;
     label?: Signalish<string | undefined>;
@@ -4200,7 +4291,7 @@ declare module "preact/hooks" {
    * @param inputs Jeśli podano, efekt uruchamia się tylko wtedy, gdy zmieni się któraś wartość z listy (porównanie `===`).
    */
   export function useImperativeHandle<T, R extends T>(
-    ref: Ref<T>,
+    ref: Ref<T> | undefined,
     create: () => R,
     inputs?: Inputs,
   ): void;

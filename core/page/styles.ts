@@ -23,6 +23,7 @@
  * zawsze nadpisze styl ramy, rama — fragmentu, fragment — komponentu, a komponent — bazę.
  */
 
+import { codeText } from "./code-text.ts";
 import guidebarCss from "../routes/guidebar.css" with { type: "text" };
 import pageCss from "./shell.css" with { type: "text" };
 import { getPart, isPart, type PartAddress } from "./parts.ts";
@@ -133,7 +134,8 @@ async function graph( input: URL ): Promise<Set<string>> {
 			visited.add( url );
 			continue;
 		}
-		const code = await readText( new URL( url ) );
+		const source = await readText( new URL( url ) );
+		const code = source === null ? null : codeText( source );
 		if ( code === null ) continue; // import znaleziony wyrażeniem w tekście — pomijamy
 		visited.add( url );
 		for ( const dep of await dependencies( code, url ) ) if ( !visited.has( dep ) ) queue.push( dep );
@@ -197,7 +199,7 @@ function barrelMap( barrel: string ): Promise<Map<string, string>> {
 }
 async function buildBarrelMap( barrel: string ): Promise<Map<string, string>> {
 	const exportsMap = new Map<string, string>();
-	for ( const [ , keyword, typeOnly, clause = "", spec = "" ] of ( await readText( new URL( barrel ) ) ?? "" ).matchAll( IMPORT_FROM ) ) {
+	for ( const [ , keyword, typeOnly, clause = "", spec = "" ] of codeText( await readText( new URL( barrel ) ) ?? "" ).matchAll( IMPORT_FROM ) ) {
 		if ( keyword !== "export" || typeOnly ) continue;
 		const file = localModule( spec, barrel );
 		if ( file === null ) continue;
@@ -211,7 +213,7 @@ async function buildBarrelMap( barrel: string ): Promise<Map<string, string>> {
 /** Nazwy eksportowane przez zwykły moduł (deklaracje i `export { … }`); `export *` nie przenosi `default`. */
 async function exportNames( file: string ): Promise<string[]> {
 	if ( isPart( file ) ) return Object.keys( await getPart( file )[1]() );
-	const code = await readText( new URL( file ) ) ?? "";
+	const code = codeText( await readText( new URL( file ) ) ?? "" );
 	const names = [ ...code.matchAll( EXPORT_DECLARATION ) ].map( ( [ , n = "" ] ) => n );
 	for ( const [ , list = "" ] of code.matchAll( EXPORT_LIST ) ) {
 		for ( const part of list.split( "," ) ) {

@@ -64,6 +64,8 @@ core/
              hydration.ts       hydrate: komponent, który ma ożyć w przeglądarce
              partial-hydration-runtime.ts   ożywia te komponenty w przeglądarce
              state.ts           sessionState: sygnał zapisany w sessionStorage
+             error-boundary.ts  granica błędów wokół każdego ożywianego komponentu
+             code-text.ts       tekst modułu bez komentarzy i szablonów `…` — do szukania importów
              parts.ts           części paczki i ich style; elementy zgłasza mod.ts
   pipes/     Tec.pipe, Tex.pipe nie są opcjonalne, są zawsze
              libraries.ts       highlight.js i KaTeX podane przez projekt

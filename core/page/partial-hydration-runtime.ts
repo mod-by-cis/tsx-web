@@ -4,6 +4,7 @@
 // ORCID: https://orcid.org/0009-0009-2907-3792
 // Repository: https://github.com/mod-by-cis/tsx-web
 
+import { errorBoundary } from "./error-boundary.ts";
 import { SLOT_ATTR } from "./hydration.ts";
 import { type ProvidedHljs, provideHljs } from "../pipes/libraries.ts";
 import { h, type ProvidedPreact, providePreact } from "../preact/bridge.ts";
@@ -12,14 +13,25 @@ import type { FunctionComponent } from "../preact/types.ts";
 /**
  * Ożywia fragmenty strony, a nie całą stronę: <div data-hydration="/web/…/X.hydration.tsx"> dostaje domyślny eksport tego modułu.
  * Preact (i highlight.js, gdy ożywiany komponent używa Tec) podaje moduł startowy przeglądarki — core/loader/partial-hydration-modules.ts.
+ * Każdy komponent ożywa osobno, w granicy błędów: błąd jednego (także przy wczytaniu modułu) nie zatrzymuje pozostałych.
  */
 export async function runHydration( preact: ProvidedPreact, hljs?: ProvidedHljs ): Promise<void> {
 	providePreact( preact );
 	provideHljs( hljs );
 	const components = document.querySelectorAll<HTMLElement>( "[data-hydration]" );
+	const ErrorBoundary = errorBoundary( preact );
 
-	await Promise.all( [ ...components ].map( async ( el ) => {
-		const mod: { default: FunctionComponent } = await import( `/${el.dataset.hydration?.slice( 1 )}` );
+	await Promise.allSettled( [ ...components ].map( async ( el ) => {
+		const src = el.dataset.hydration ?? "";
+		const serverHtml = el.innerHTML;
+		let mod: { default: FunctionComponent };
+		try {
+			mod = await import( `/${src.slice( 1 )}` );
+		} catch ( error ) {
+			el.dataset.hydrationError = String( error );
+			console.error( `tsx-web: nie udało się wczytać ${src}`, error );
+			return;
+		}
 		const props = JSON.parse( el.dataset.props ?? "{}" );
 		const slot = ownSlot( el );
 		if ( slot ) {
@@ -31,7 +43,7 @@ export async function runHydration( preact: ProvidedPreact, hljs?: ProvidedHljs 
 				dangerouslySetInnerHTML: { __html: slot.innerHTML },
 			} );
 		}
-		preact.hydrate( h( mod.default, props ), el );
+		preact.hydrate( h( ErrorBoundary, { src, serverHtml }, h( mod.default, props ) ), el );
 	} ) );
 }
 

@@ -23,6 +23,9 @@ export interface ProvidedPreact {
 	readonly h: AnyFunction;
 	readonly createContext: AnyFunction;
 	readonly hydrate: AnyFunction;
+	/** klasa komponentu — do granicy błędów (core/page/error-boundary.ts) */
+	// deno-lint-ignore no-explicit-any
+	readonly Component: new ( ...args: any[] ) => any;
 }
 
 let provided: ProvidedPreact | undefined;

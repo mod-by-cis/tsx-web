@@ -39,10 +39,16 @@ export function denoJson( localPath: string | null, { withoutNode, vendor }: Pic
 		imports: {
 			"@/": "./",
 			"@cis/tsx-web": `jsr:@cis/tsx-web@^${packageConfig.version}`,
-			preact: "https://esm.sh/preact@11.2.0",
-			"preact/": "https://esm.sh/preact@11.2.0/",
-			"preact-render-to-string": "https://esm.sh/preact-render-to-string@6.8.3",
-			"highlight.js/": "https://esm.sh/highlight.js@11.12.0/",
+			preact: "https://esm.sh/preact@11.3.0",
+			"preact/": "https://esm.sh/preact@11.3.0/",
+			// ?external= zostawia w kodzie biblioteki gołe "preact", "preact/hooks", "@preact/signals-core"…
+			// Rozwiązuje je ta sama mapa (tu i w przeglądarce), więc każda biblioteka jest w jednym egzemplarzu.
+			// Bez tego esm.sh dołącza własną kopię Preacta i hooki przestają działać (błąd „__H”).
+			"preact-render-to-string": "https://esm.sh/preact-render-to-string@6.8.4?external=preact",
+			"@preact/signals": "https://esm.sh/@preact/signals@2.12.0?external=preact,@preact/signals-core",
+			"@preact/signals/utils": "https://esm.sh/@preact/signals@2.12.0/utils?external=preact,@preact/signals-core,@preact/signals",
+			"@preact/signals-core": "https://esm.sh/@preact/signals-core@1.15.0",
+			"highlight.js/": "https://esm.sh/highlight.js@11.13.0/",
 			katex: "https://esm.sh/katex@0.19.1",
 			"katex/": "https://esm.sh/katex@0.19.1/",
 		},
@@ -84,7 +90,7 @@ lang = ${JSON.stringify( language )}
 title = ${JSON.stringify( title )}
 
 # biblioteki z deno.json dostępne w przeglądarce (w ożywianych komponentach)
-browser-imports = [ "preact", "preact/" ]
+browser-imports = [ "preact", "preact/", "@preact/signals", "@preact/signals/utils", "@preact/signals-core" ]
 
 # zamiana TS/TSX na JS dla przeglądarki:
 #   "@deno/loader with node:fs"  bez dodatkowych programów, ale używa modułów node: wbudowanych w Deno
