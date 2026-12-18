@@ -1,0 +1,48 @@
+# @project-metadata
+# Path: .github/workflows/publish.yml
+# Author: Jan Roman Cisowski
+# ORCID: https://orcid.org/0009-0009-2907-3792
+# Repository: https://github.com/mod-by-cis/tsx-web
+
+# Publikacja w JSR po wypchnięciu tagu wersji, np. 0.1.1 albo 0.2.0-rc.1.
+# Z GitHub Actions JSR dostaje dowód pochodzenia (provenance) i wpis w publicznym dzienniku przejrzystości.
+# Bez Node i npm: publikuje samo Deno (`deno publish`), a nie `npx jsr publish`.
+
+name: Publish
+
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+      - "[0-9]+.[0-9]+.[0-9]+-*"
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # potrzebne JSR do provenance
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # cała historia: sprawdzamy, czy tag leży na main
+
+      - name: Tag leży na gałęzi main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: Tag zgadza się z wersją w deno.json
+        run: |
+          version=$(jq -r .version deno.json)
+          test "$GITHUB_REF_NAME" = "$version" || { echo "tag $GITHUB_REF_NAME, a deno.json ma $version"; exit 1; }
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Sprawdzenie
+        run: |
+          deno fmt --check
+          deno lint
+
+      - name: Publikacja w JSR
+        run: deno publish

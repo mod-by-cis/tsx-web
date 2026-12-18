@@ -106,6 +106,8 @@ Szczegóły każdego polecenia: [Polecenia](https://github.com/mod-by-cis/tsx-we
 
 🎨 CSS każdej części trafia tylko na strony, które jej używają.
 
+🧭 Te części działają w Deno i w przeglądarce, w komponentach ożywianych. Wyjątki: `pipes/tex` i `routes/guidebar` działają tylko na serwerze.
+
 📚 Biblioteki z zestawu (Preact, sygnały, KaTeX, highlight.js) mają w `deno.json` także drugą nazwę z przedrostkiem `@cis/tsx-web/remap/`, np. `@cis/tsx-web/remap/preact/hooks`. Od
 razu widać, że pochodzą z zestawu TSX-WEB. Wersje ustala TSX-WEB, a silnik przy starcie sprawdza, czy się zgadzają.
 

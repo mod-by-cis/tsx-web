@@ -13,6 +13,7 @@ import type { ComponentChildren, VNode } from "../preact/types.ts";
 import { ErrorBoundary } from "../page/error-boundary.ts";
 import { getPart, isPart, type PartAddress } from "../page/parts.ts";
 import { projectRoot } from "../paths/project.ts";
+import { importFile } from "../paths/import-file.ts";
 
 /**
  * Strona /__parts w trybie dev (core/server/mode.ts): wszystkie części, których używają strony i ich ramy,
@@ -58,9 +59,7 @@ export async function collectParts( pages: readonly (readonly [ address: string,
 		}
 		const kind = PROJECT_KINDS.find( ( [ , file ] ) => file.test( url ) )?.[0] ?? "element";
 		const hasCss = ( await Deno.stat( new URL( url.replace( /\.tsx$/, ".css" ) ) ).catch( () => null ) )?.isFile === true;
-		// adres file:// zapisany wprost, jak w core/server/start.tsx: deno publish rozpoznaje taki import i go nie ostrzega
-		const file = new URL( url );
-		const module: { preview?: unknown } = await import( `file://${file.host}${file.pathname}` );
+		const module = await importFile<{ preview?: unknown }>( new URL( url ) );
 		const preview = typeof module.preview === "function" ? module.preview as () => ComponentChildren : undefined;
 		rows.push( [ kind, decodeURIComponent( url.slice( projectRoot().length ) ), addresses, hasCss, preview ] );
 	}

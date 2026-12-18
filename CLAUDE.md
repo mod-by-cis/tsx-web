@@ -25,7 +25,7 @@ autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 - Identyfikatory w kodzie (zmienne, stałe, funkcje, klasy, typy, przestrzenie nazw) są po angielsku, także te, które wpisuje użytkownik: `title` (dawniej `tytul`), `repeat`
   (`powtorz`), `texBlock` (`texBlok`), `<Tec block>` (`blok`).
 - Zadania projektu: `deno task start` (dawniej `czytaj`), `deno task dev` (`czytaj-pisz`), `deno task ghpages`. Zmienne środowiska: `RELOAD` (dawniej `PRZELADUJ`), `BASE` (`BAZA`).
-- Wersja paczki: `0.1.0`. `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.json`).
+- Wersja paczki: `0.1.1`. `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.json`).
 - Biblioteki z esm.sh ustala tsx-web: karty w `mapping/` (źródło: pole `exports` z package.json każdej paczki). `init` wpisuje z nich `imports` i `browser-imports`; każdy wiersz ma
   bliźniaka z przedrostkiem `@cis/tsx-web/remap/`. Paczka nie może eksportować niczego pod `./remap/`. Przy starcie `core/config/library-versions.ts` porównuje `deno.json` projektu
   z kartami: inny adres zatrzymuje start, brak wiersza daje ostrzeżenie.
@@ -82,6 +82,7 @@ core/
   config/    project.ts         czyta ConfigTSXWEB.toml; WARN_ONLY dla sekcji [dev]
              importmap.ts       adresy bibliotek dla przeglądarki
   paths/     project.ts         gdzie leży projekt
+             import-file.ts     importFile: moduły projektu przez `import( url.href )`, bez szablonu `file://${…}` (błąd 0.1.0 z JSR na Windows)
              package.ts         gdzie leży paczka
   loader/    select, typescript, with-node, without-node
              partial-hydration-modules.ts   przygotowuje ich kod dla przeglądarki
@@ -196,14 +197,13 @@ highlight.js i KaTeX na razie podaje projekt: `init` wpisuje je do każdego nowe
 
 Klucze są po angielsku, komentarze po polsku: `lang` (dawniej `jezyk`), `title` (`tytul`), `browser-imports` (`przegladarka`), `loader`.
 
-## W następnej wersji
+## Publikacja i zgodność (od 0.1.1)
 
-Ustalone 18 grudnia 2026, po wydaniu `0.1.0` (ocena JSR 94%). Brakujące punkty oceny JSR:
-
-- **Has provenance:** publikacja z GitHub Actions (`.github/workflows/publish.yml`, uruchamiany po wypchnięciu tagu) zamiast z komputera autora; daje wpis w publicznym dzienniku
-  przejrzystości
-- **At least two runtimes are marked as compatible:** drugie środowisko zaznaczone jako zgodne w ustawieniach pakietu na JSR. JSR zna tylko Deno, Node.js, Bun, Cloudflare Workers i
-  przeglądarki; Ende na tej liście nie ma. Które środowisko i jak je naprawdę obsłużyć, autor ustali przed tą wersją
+- **Publikacja:** `.github/workflows/publish.yml` publikuje w JSR po wypchnięciu tagu wersji (np. `0.1.1`, `0.2.0-rc.1`). Tag musi leżeć na `main` i równać się `version` z
+  `deno.json`. Publikuje `deno publish` (bez Node i npm); z GitHub Actions JSR dostaje provenance. Lokalnie już nie publikujemy.
+- **Środowiska w JSR:** Deno i przeglądarki. Punkty wejścia dla stron i komponentów ożywianych (`page/*`, `pipes/tec`, `routes/bindtitle`, `elements/*`) nie mają w grafie importów
+  API Deno ani `node:` i silnik wysyła je do przeglądarki. Tylko Deno: `mod.ts` (serwer i polecenia); tylko serwer: `pipes/tex`, `routes/guidebar`. Node.js, Bun i Cloudflare
+  Workers: nie, bo serwer używa API Deno. Nowy kod w tych punktach wejścia nie może sięgać do `Deno.*`.
 
 ## W puli dyskusji
 

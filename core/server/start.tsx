@@ -20,6 +20,7 @@ import { type ProvidedHljs, type ProvidedKatex, provideHljs, provideKatex } from
 import { PageShell } from "../page/shell.tsx";
 import { h, type ProvidedPreact, providePreact } from "../preact/bridge.ts";
 import { inProject, setProject } from "../paths/project.ts";
+import { importFile } from "../paths/import-file.ts";
 import { serveAssets } from "./assets.ts";
 import { ASSETS, HYDRATION_FILE, orphanCss, pageStyles, shellCss, usedModules } from "../page/styles.ts";
 import { findLayouts } from "../routes/layouts.ts";
@@ -137,11 +138,11 @@ export async function loadPages( startFile: string, { preact, hljs, katex }: Pro
 	// najpierw wszystkie moduły: nawigacja potrzebuje wpisów wszystkich stron, zanim przyjdzie pierwsze żądanie
 	const loadedPages: LoadedPage[] = [];
 	for ( const [ [ address, file ], [ layouts, used ] ] of pageFiles.map( ( s, i ) => [ s, graphs[i] ?? [ [], [] ] ] as const ) ) {
-		const pageModule: PageModule = await import( `file://${file.host}${file.pathname}` );
+		const pageModule = await importFile<PageModule>( file );
 		if ( typeof pageModule.default !== "function" ) throw new Error( `${file.pathname}: brak domyślnego eksportu komponentu strony` );
 		const layoutModules: (readonly [ URL, LayoutModule ])[] = [];
 		for ( const layout of layouts ) {
-			const m: LayoutModule = await import( `file://${layout.host}${layout.pathname}` );
+			const m = await importFile<LayoutModule>( layout );
 			if ( typeof m.default !== "function" ) throw new Error( `${layout.pathname}: brak domyślnego eksportu komponentu ramy` );
 			layoutModules.push( [ layout, m ] );
 		}
