@@ -196,6 +196,15 @@ highlight.js i KaTeX na razie podaje projekt: `init` wpisuje je do każdego nowe
 
 Klucze są po angielsku, komentarze po polsku: `lang` (dawniej `jezyk`), `title` (`tytul`), `browser-imports` (`przegladarka`), `loader`.
 
+## W następnej wersji
+
+Ustalone 18 grudnia 2026, po wydaniu `0.1.0` (ocena JSR 94%). Brakujące punkty oceny JSR:
+
+- **Has provenance:** publikacja z GitHub Actions (`.github/workflows/publish.yml`, uruchamiany po wypchnięciu tagu) zamiast z komputera autora; daje wpis w publicznym dzienniku
+  przejrzystości
+- **At least two runtimes are marked as compatible:** drugie środowisko zaznaczone jako zgodne w ustawieniach pakietu na JSR. JSR zna tylko Deno, Node.js, Bun, Cloudflare Workers i
+  przeglądarki; Ende na tej liście nie ma. Które środowisko i jak je naprawdę obsłużyć, autor ustali przed tą wersją
+
 ## W puli dyskusji
 
 Niezatwierdzone. Nie traktuj tego jak ustaleń.
