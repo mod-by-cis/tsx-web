@@ -10,9 +10,12 @@
 
 import { type Context, Hono } from "@hono/hono";
 import { Error404PageNotFound } from "../routes/not-found.tsx";
-import { readConfig } from "../config/project.ts";
-import { buildSiteGuide, type RoutesGuide } from "../routes/guidebar.tsx";
-import { importMap, katexStylesheet, readDenoConfig } from "../config/importmap.ts";
+import { type Config, readConfig, type WarnOnly } from "../config/project.ts";
+import { buildSiteGuide, type RoutesGuide, type SiteGuide } from "../routes/guidebar.tsx";
+import { checkLibraries } from "../config/library-versions.ts";
+import { isDevMode } from "./mode.ts";
+import { errorPage } from "../page/error-page.ts";
+import { type DenoConfig, importMap, katexStylesheet, readDenoConfig } from "../config/importmap.ts";
 import { type ProvidedHljs, type ProvidedKatex, provideHljs, provideKatex } from "../pipes/libraries.ts";
 import { PageShell } from "../page/shell.tsx";
 import { h, type ProvidedPreact, providePreact } from "../preact/bridge.ts";
@@ -20,7 +23,8 @@ import { inProject, setProject } from "../paths/project.ts";
 import { serveAssets } from "./assets.ts";
 import { ASSETS, HYDRATION_FILE, orphanCss, pageStyles, shellCss, usedModules } from "../page/styles.ts";
 import { findLayouts } from "../routes/layouts.ts";
-import { checkStateScope } from "../routes/state-scope.ts";
+import { collectParts, PARTS_PATH, PartsOverview } from "../routes/parts-overview.tsx";
+import { checkStateScope, findStates } from "../routes/state-scope.ts";
 import { prepareBrowserModules } from "../loader/partial-hydration-modules.ts";
 import type { ComponentChildren, FunctionComponent, VNode } from "../preact/types.ts";
 
@@ -39,6 +43,25 @@ export interface Provided {
 
 /** Działający silnik: odpowiada na zapytania i zna adresy wszystkich stron. */
 export type Engine = readonly [ answer: ( request: Request ) => Response | Promise<Response>, addresses: readonly string[] ];
+
+/** Strona wczytana przez silnik: adres, plik, moduł, ramy z modułami i graf importów strony z ramami. */
+type LoadedPage = readonly [ address: string, file: URL, pageModule: PageModule, layouts: readonly (readonly [ file: URL, pageModule: LayoutModule ])[], used: readonly string[] ];
+
+/** Wynik loadPages: ustawienia projektu, deno.json, ożywiane komponenty, strony, adresy, nawigacja i opis stron. */
+export type LoadedSite = readonly [
+	config: readonly [ language: string, defaultTitle: string, browserImports: readonly string[], loader: Config["loader"] ],
+	denoConfig: DenoConfig,
+	hydrated: readonly string[],
+	pages: readonly LoadedPage[],
+	addresses: readonly string[],
+	guide: SiteGuide,
+	routes: readonly RouteInfo[],
+	/** błędy zamienione na ostrzeżenia przez [dev] warn-only; poza trybem dev zawsze puste */
+	warnings: readonly string[],
+];
+
+/** Strona tak, jak ją widzi silnik: adres, własny `title` (albo brak), `guide`, ramy i pliki stanu od zewnętrznych (dla polecenia `routes`). */
+export type RouteInfo = readonly [ address: string, title: string | undefined, guide: RoutesGuide | undefined, layouts: readonly URL[], states: readonly URL[] ];
 
 /**
  * Moduł strony: domyślny eksport to komponent; opcjonalny `export const title = "…"` to <title>,
@@ -64,37 +87,45 @@ async function* findPages( directory: URL, address: string ): AsyncGenerator<rea
 }
 
 /**
- * Przygotowuje silnik dla projektu. Portu nie otwiera i nie wie nic o poleceniach; łączy to mod.ts.
- *
- * Strony to pliki web/routes/**\/index.tsx, a ich katalog to adres:
- *   web/routes/index.tsx                  → /
- *   web/routes/dokumentacja/index.tsx     → /dokumentacja   (i /dokumentacja/)
- *   web/routes/a/b/index.tsx              → /a/b
- * Nowy katalog z index.tsx = nowa strona; serwer skanuje przy starcie (--watch restartuje go po zmianie).
- * Folder zaczynający się od „_” nie jest adresem. W folderze trasy mogą leżeć też:
- *   _layout.tsx  rama tej strony i stron pod nią (core/routes/layouts.ts), z _layout.css w warstwie `layout`
- *   _state.ts    stan tej strony i stron pod nią (core/routes/state-scope.ts, core/page/state.ts)
- *
- * `headScript`: dodatkowy skrypt w <head> każdej strony, np. samoczynne przeładowanie przy testach.
+ * Wczytuje strony projektu tak, jak widzi je silnik: ustawia projekt i biblioteki, szuka stron i ich ram,
+ * sprawdza zasięg _state.ts, importuje moduły stron i ram i buduje nawigację. Błędy zatrzymują start.
+ * Kodu przeglądarki nie przygotowuje: to robi createEngine, a polecenie `routes` (cli/routes.ts) go nie potrzebuje.
+ * `checkVersions = false`: bez porównania bibliotek ze spisem, bo `doctor` (cli/doctor/) robi to sam, wcześniej.
  */
-export async function createEngine( startFile: string, { preact, renderToString, hljs, katex }: Provided, headScript?: string ): Promise<Engine> {
+export async function loadPages( startFile: string, { preact, hljs, katex }: Provided, checkVersions = true ): Promise<LoadedSite> {
 	// najpierw to, z czego korzystają moduły stron i części paczki
 	setProject( startFile );
 	providePreact( preact );
 	provideHljs( hljs );
 	provideKatex( katex );
+	// granice błędów (ErrorBoundary) także w renderToString; preact-render-to-string ma je domyślnie wyłączone
+	preact.options.errorBoundaries = true;
 
-	const { lang: language, title: defaultTitle, "browser-imports": browserImports, loader } = await readConfig();
+	const { lang: language, title: defaultTitle, "browser-imports": browserImports, loader, dev } = await readConfig();
+	// [dev] warn-only: w trybie dev te błędy nie zatrzymują startu, tylko trafiają do terminala i na pasek strony
+	const softened: readonly WarnOnly[] = isDevMode() ? dev["warn-only"] : [];
+	const warnings: string[] = [];
+	const warn = ( message: string ) => {
+		warnings.push( message );
+		console.warn( `tsx-web [dev] warn-only: ${message}` );
+	};
+	const check = ( kind: WarnOnly, run: () => void ) => {
+		try {
+			run();
+		} catch ( error ) {
+			if ( !softened.includes( kind ) ) throw error;
+			warn( ( error as Error ).message );
+		}
+	};
 	const [ denoConfigFile, denoImports ] = await readDenoConfig();
-
-	const app = new Hono();
+	if ( checkVersions ) check( "libraries", () => checkLibraries( [ denoConfigFile, denoImports ] ) );
 
 	const pageFiles = ( await Array.fromAsync( findPages( inProject( "web/routes/" ), "" ) ) ).toSorted( ( [ a ], [ b ] ) => a.localeCompare( b ) );
 	// ramy i graf importów każdej strony: z grafów bierzemy ożywiane komponenty i sprawdzamy zasięg _state.ts
 	const graphs = await Promise.all( pageFiles.map( async ( [ , file ] ) => {
 		const layouts = await findLayouts( file );
 		const used = await usedModules( [ file, ...layouts ] );
-		checkStateScope( file, used );
+		check( "state-scope", () => checkStateScope( file, used ) );
 		return [ layouts, used ] as const;
 	} ) );
 	const hydrated = [ ...new Set( graphs.flatMap( ( [ , used ] ) => used.filter( ( url ) => HYDRATION_FILE.test( url ) ) ) ) ].toSorted();
@@ -103,13 +134,8 @@ export async function createEngine( startFile: string, { preact, renderToString,
 			throw new Error( `${url}: ożywiany komponent nie może leżeć w ${ASSETS} — serwer podaje stamtąd pliki bez zamiany na JavaScript` );
 		}
 	}
-	const [ browserCode, withTec ] = await prepareBrowserModules( denoConfigFile, loader, hydrated );
-	// ożywiany komponent z Tec potrzebuje highlight.js także w przeglądarce
-	const browserImportMap = importMap( denoImports, withTec && !browserImports.includes( "highlight.js/" ) ? [ ...browserImports, "highlight.js/" ] : browserImports );
-
 	// najpierw wszystkie moduły: nawigacja potrzebuje wpisów wszystkich stron, zanim przyjdzie pierwsze żądanie
-	const loadedPages:
-		(readonly [ address: string, file: URL, pageModule: PageModule, layouts: readonly (readonly [ file: URL, pageModule: LayoutModule ])[], used: readonly string[] ])[] = [];
+	const loadedPages: LoadedPage[] = [];
 	for ( const [ [ address, file ], [ layouts, used ] ] of pageFiles.map( ( s, i ) => [ s, graphs[i] ?? [ [], [] ] ] as const ) ) {
 		const pageModule: PageModule = await import( `file://${file.host}${file.pathname}` );
 		if ( typeof pageModule.default !== "function" ) throw new Error( `${file.pathname}: brak domyślnego eksportu komponentu strony` );
@@ -125,12 +151,58 @@ export async function createEngine( startFile: string, { preact, renderToString,
 	const guide = buildSiteGuide(
 		loadedPages.flatMap( ( [ address, file, { guide } ] ) => guide === undefined ? [] : [ [ address, guide, file.pathname ] as const ] ),
 		pageAddresses,
+		softened.includes( "guide" ) ? warn : undefined,
 	);
+
+	const routes = await Promise.all(
+		loadedPages.map( async (
+			[ address, file, { title, guide }, layouts ],
+		): Promise<RouteInfo> => [ address, title, guide, layouts.map( ( [ url ] ) => url ), await findStates( file ) ] ),
+	);
+	return [ [ language, defaultTitle, browserImports, loader ], [ denoConfigFile, denoImports ], hydrated, loadedPages, pageAddresses, guide, routes, warnings ];
+}
+
+/**
+ * Przygotowuje silnik dla projektu. Portu nie otwiera i nie wie nic o poleceniach; łączy to mod.ts.
+ *
+ * Strony to pliki web/routes/**\/index.tsx, a ich katalog to adres:
+ *   web/routes/index.tsx                  → /
+ *   web/routes/dokumentacja/index.tsx     → /dokumentacja   (i /dokumentacja/)
+ *   web/routes/a/b/index.tsx              → /a/b
+ * Nowy katalog z index.tsx = nowa strona; serwer skanuje przy starcie (--watch restartuje go po zmianie).
+ * Folder zaczynający się od „_” nie jest adresem. W folderze trasy mogą leżeć też:
+ *   _layout.tsx  rama tej strony i stron pod nią (core/routes/layouts.ts), z _layout.css w warstwie `layout`
+ *   _state.ts    stan tej strony i stron pod nią (core/routes/state-scope.ts, core/page/state.ts)
+ *
+ * `headScript`: dodatkowy skrypt w <head> każdej strony, np. samoczynne przeładowanie przy testach.
+ */
+export async function createEngine( startFile: string, provided: Provided, headScript?: string ): Promise<Engine> {
+	const { renderToString } = provided;
+	const [ [ language, defaultTitle, browserImports, loader ], [ denoConfigFile, denoImports ], hydrated, loadedPages, pageAddresses, guide, , warnings ] = await loadPages(
+		startFile,
+		provided,
+	);
+	const app = new Hono();
+
+	const [ browserCode, withTec ] = await prepareBrowserModules( denoConfigFile, loader, hydrated );
+	// ożywiany komponent z Tec potrzebuje highlight.js także w przeglądarce
+	const browserImportMap = importMap( denoImports, withTec && !browserImports.includes( "highlight.js/" ) ? [ ...browserImports, "highlight.js/" ] : browserImports );
 
 	/** HTML strony: szkielet, nawigacja (zaznacza gałąź `address`) i treść. */
 	const page = ( title: string, body: VNode, css: string, address: string, katexCss?: string ) =>
 		"<!DOCTYPE html>" + renderToString(
-			<PageShell title={title} language={language} css={css} katexCss={katexCss} importMap={browserImportMap} guide={guide} address={address} headScript={headScript}>
+			<PageShell
+				title={title}
+				language={language}
+				css={css}
+				katexCss={katexCss}
+				importMap={browserImportMap}
+				guide={guide}
+				address={address}
+				headScript={headScript}
+				dev={isDevMode()}
+				warnings={warnings}
+			>
 				{body}
 			</PageShell>,
 		);
@@ -147,7 +219,17 @@ export async function createEngine( startFile: string, { preact, renderToString,
 		if ( address !== "/" ) app.get( `${address}/`, handler );
 	}
 
+	// dev: strona /__parts z częściami wszystkich stron i ich podglądem (core/routes/parts-overview.tsx)
+	if ( isDevMode() ) {
+		const parts = await collectParts( loadedPages.map( ( [ address, , , , used ] ) => [ address, used ] as const ) );
+		const allUsed = [ ...new Set( loadedPages.flatMap( ( [ , , , , used ] ) => used ) ) ].toSorted();
+		const [ partsCss, partsUsed ] = await pageStyles( allUsed, [] );
+		const partsKatex = partsUsed.includes( "@cis/tsx-web/pipes/tex" ) ? katexStylesheet( denoImports ) : undefined;
+		app.get( PARTS_PATH, ( c ) => c.html( page( "Części projektu", <PartsOverview rows={parts} />, partsCss, PARTS_PATH, partsKatex ) ) );
+	}
+
 	console.log( `pages: ${pageAddresses.join( " " )}` );
+	if ( isDevMode() ) console.log( `parts: ${PARTS_PATH}` );
 	for ( const css of await orphanCss() ) console.warn( `${css}: brak pliku .tsx o tej samej nazwie — ten CSS nie trafi na żadną stronę` );
 
 	// --- 404: wszystko, czego nie obsłużyły strony, kod przeglądarki ani web/assets/ → mapa stron ---
@@ -163,6 +245,12 @@ export async function createEngine( startFile: string, { preact, renderToString,
 			"content-type": "text/javascript; charset=utf-8",
 			"cache-control": "no-cache",
 		} );
+	} );
+
+	// błąd przy rysowaniu strony: w trybie dev strona błędu z adresem, poza nim zwykłe 500 (jak domyślnie w Hono)
+	app.onError( ( error, c ) => {
+		console.error( error );
+		return isDevMode() ? c.html( errorPage( error, headScript, c.req.path ), 500 ) : c.text( "Internal Server Error", 500 );
 	} );
 
 	// --- pliki projektu z web/assets/ ---

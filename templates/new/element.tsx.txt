@@ -1,0 +1,9 @@
+import type { ComponentChildren } from "@cis/tsx-web/remap/preact";
+
+/** Element: nowy znacznik HTML, rysowany na serwerze. */
+export function {{Name}}( { children }: { children?: ComponentChildren } ) {
+	return <div class="{{kebab}}">{children}</div>;
+}
+
+/** Podgląd na stronie /__parts w deno task dev. */
+export const preview = () => <{{Name}}>przykładowa treść</{{Name}}>;

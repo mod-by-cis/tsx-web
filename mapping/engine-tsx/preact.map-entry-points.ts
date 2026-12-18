@@ -1,45 +1,57 @@
-// mapping/engine-tsx/preact.map-entry-points.ts
+// @project-metadata
+// Path: mapping/engine-tsx/preact.map-entry-points.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
 /*
-PRZEGLĄD DRZEWA PLIKÓW I DEKLARACJI TYPÓW (UNPKG):
-- preact@11.3.0                 -> https://unpkg.com/preact@11.3.0/
-- preact-render-to-string@6.8.4 -> https://unpkg.com/preact-render-to-string@6.8.4/
+ * Preact i renderowanie na serwerze.
+ * Spis z pola `exports` w package.json: preact 11.3.0, preact-render-to-string 6.8.4.
+ * Pominięte, bo nie zadziałają w tsx-web:
+ *   preact-render-to-string/stream       strumieniowanie wymaga działającego serwera, a nie GitHub Pages
+ *   preact-render-to-string/stream-node  wymaga Node
+ *   preact/compat/server                 to samo strumieniowanie (renderToPipeableStream, renderToReadableStream)
+ *   preact/compat/server.browser         w package.json bez wejścia dla importu (tylko typy)
+ */
 
-ZAMIENIONA MAPA (IMPORT MAP):
-{
-  "preact": "https://esm.sh/preact@11.3.0",
-  "preact/": "https://esm.sh/preact@11.3.0/",
-  "preact-render-to-string": "https://esm.sh/preact-render-to-string@6.8.4"
-}
+import { library } from "../library.ts";
 
-SKŁAD ENTRY POINTS:
-- preact                     -> rdzeń biblioteki (h, createElement, render, hydrate, Component, Fragment, createRef, createContext, cloneElement, isValidElement, toChildArray, options) + typy (VNode, ComponentChildren, JSX itp.)
-- preact/hooks               -> hooki stanowe i cyklu życia (useState, useReducer, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useContext, useImperativeHandle, useDebugValue, useErrorBoundary, useId)
-- preact/compat              -> warstwa kompatybilności z React (forwardRef, memo, lazy, Suspense, createPortal, flushSync, StrictMode, Children, unmountComponentAtNode itp.)
-- preact/compat/client       -> API klienckie React 18+ (createRoot, hydrateRoot)
-- preact/compat/server       -> API serwerowe React (renderToString, renderToStaticMarkup)
-- preact/debug               -> ostrzeżenia deweloperskie i walidacja w konsoli (efekt uboczny przy imporcie)
-- preact/devtools            -> integracja z Preact DevTools (efekt uboczny przy imporcie)
-- preact/test-utils          -> narzędzia testowe (act, setupRerender, teardown)
-- preact/jsx-runtime         -> produkcyjny runtime JSX (jsx, jsxs, Fragment)
-- preact/jsx-dev-runtime     -> deweloperski runtime JSX (jsxDEV, Fragment)
-- preact-render-to-string    -> renderowanie VNode do HTML na serwerze (render, renderToString, renderToStaticMarkup)
-- preact-render-to-string/jsx -> renderowanie SSR z sformatowanym wyjściem JSX
-*/
-
-// preact
-export * as preact from "https://esm.sh/preact@11.3.0";
-
-// preact/
-export * as preactHooks from "https://esm.sh/preact@11.3.0/hooks";
-export * as preactCompat from "https://esm.sh/preact@11.3.0/compat";
-export * as preactCompatClient from "https://esm.sh/preact@11.3.0/compat/client";
-export * as preactCompatServer from "https://esm.sh/preact@11.3.0/compat/server";
-export * as preactDebug from "https://esm.sh/preact@11.3.0/debug";
-export * as preactDevtools from "https://esm.sh/preact@11.3.0/devtools";
-export * as preactTestUtils from "https://esm.sh/preact@11.3.0/test-utils";
-export * as preactJsxRuntime from "https://esm.sh/preact@11.3.0/jsx-runtime";
-export * as preactJsxDevRuntime from "https://esm.sh/preact@11.3.0/jsx-dev-runtime";
-
-// preact-render-to-string
-export * as preactRenderToString from "https://esm.sh/preact-render-to-string@6.8.4";
-export * as preactRenderToStringJsx from "https://esm.sh/preact-render-to-string@6.8.4/jsx";
+export const PREACT = library( [
+	[
+		[ "preact", "11.3.0" ],
+		[ "preact-render-to-string", "6.8.4" ],
+	],
+	[
+		[ "preact", "https://esm.sh/preact@11.3.0", true ],
+		[ "preact/", "https://esm.sh/preact@11.3.0/", true ],
+		// ?external=preact: ten sam Preact co wyżej, a nie własna kopia esm.sh (inaczej błąd „__H” w hookach)
+		[ "preact-render-to-string", "https://esm.sh/preact-render-to-string@6.8.4?external=preact", false ],
+		[ "preact-render-to-string/jsx", "https://esm.sh/preact-render-to-string@6.8.4/jsx?external=preact", false ],
+	],
+	[
+		[
+			"preact",
+			"rdzeń: h, createElement, render, hydrate, Component, Fragment, createContext, createRef, createPortal, cloneElement, isValidElement, toChildArray, options",
+			"engine",
+		],
+		[
+			"preact/hooks",
+			"hooki: useState, useReducer, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useContext, useImperativeHandle, useDebugValue, useErrorBoundary, useId",
+			"available",
+		],
+		[ "preact/jsx-runtime", "zamiana JSX na wywołania funkcji (jsx, jsxs, Fragment); używa jej każdy plik .tsx projektu", "engine" ],
+		[ "preact/jsx-dev-runtime", "to samo w trybie deweloperskim (jsxDEV)", "available" ],
+		[ "preact/compat", "zgodność z Reactem; leniwe komponenty: lazy i Suspense; także memo, forwardRef, PureComponent, Children, startTransition, use…", "planned" ],
+		[ "preact/compat/client", "API Reacta 18 dla przeglądarki: createRoot, hydrateRoot", "available" ],
+		[ "preact/compat/jsx-runtime", "runtime JSX dla bibliotek pisanych dla Reacta", "available" ],
+		[ "preact/compat/jsx-dev-runtime", "to samo w trybie deweloperskim", "available" ],
+		[ "preact/compat/compiler-runtime", "funkcja c dla kodu z kompilatora Reacta", "available" ],
+		[ "preact/compat/scheduler", "unstable_runWithPriority dla bibliotek Reacta, które go wymagają", "available" ],
+		[ "preact/compat/test-utils", "narzędzia testowe w wersji zgodnej z Reactem", "available" ],
+		[ "preact/debug", "ostrzeżenia w konsoli o błędach w komponentach; działa samym importem (resetPropWarnings)", "available" ],
+		[ "preact/devtools", "połączenie z rozszerzeniem Preact DevTools; działa samym importem (addHookName)", "available" ],
+		[ "preact/test-utils", "narzędzia testowe: act, setupRerender, teardown", "available" ],
+		[ "preact-render-to-string", "HTML z komponentów na serwerze: renderToString; renderToStringAsync czeka na lazy i Suspense", "engine" ],
+		[ "preact-render-to-string/jsx", "zapis drzewa komponentów jako tekst JSX: render, shallowRender", "available" ],
+	],
+] );

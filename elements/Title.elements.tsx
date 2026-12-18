@@ -7,13 +7,27 @@
 /** @jsxRuntime classic */
 /** @jsx h */
 
+/**
+ * Elementy TitleSection i TitleArticle: nagłówek z kotwicą razem z treścią w `<section>` albo `<article>`.
+ *
+ * ```tsx
+ * import { TitleSection } from "@cis/tsx-web/elements/title";
+ *
+ * <TitleSection title="Wzory" prefix="1">…</TitleSection>
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Nagłówki-Title | Nagłówki Title} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Headings-Title | Headings Title} (EN)
+ *
+ * @module
+ */
 import { cx } from "../core/page/class-names.ts";
 import { h } from "../core/preact/bridge.ts";
 import type { ComponentChildren, VNode } from "../core/preact/types.ts";
 import { Title, type TitleLevel, type TitleProps, type TitleSize } from "../core/routes/bindtitle.tsx";
 
 /** Nagłówek wspólny dla TitleSection i TitleArticle; pokazuje go Title. */
-interface Heading {
+export interface Heading {
+	/** treść pod nagłówkiem */
 	children: ComponentChildren;
 	/** Krótkie oznaczenie przed tekstem, np. "1.1" albo "a1". */
 	prefix?: string;
@@ -36,6 +50,7 @@ const heading = ( { prefix, title, titleSize, titleLevel, prefixClass, titleClas
 	return <Title {...props} />;
 };
 
+/** Właściwości `TitleSection`. */
 export interface TitleSectionProps extends Heading {
 	/** Dodatkowe klasy treści. */
 	sectionClass?: string;
@@ -67,6 +82,7 @@ export function TitleSection( props: TitleSectionProps ): VNode {
 	);
 }
 
+/** Właściwości `TitleArticle`. */
 export interface TitleArticleProps extends Heading {
 	/** Dodatkowe klasy treści. */
 	articleClass?: string;

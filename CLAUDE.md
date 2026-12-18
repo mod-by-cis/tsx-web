@@ -25,7 +25,11 @@ autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 - Identyfikatory w kodzie (zmienne, stałe, funkcje, klasy, typy, przestrzenie nazw) są po angielsku, także te, które wpisuje użytkownik: `title` (dawniej `tytul`), `repeat`
   (`powtorz`), `texBlock` (`texBlok`), `<Tec block>` (`blok`).
 - Zadania projektu: `deno task start` (dawniej `czytaj`), `deno task dev` (`czytaj-pisz`), `deno task ghpages`. Zmienne środowiska: `RELOAD` (dawniej `PRZELADUJ`), `BASE` (`BAZA`).
-- Wersja paczki: beta (`0.1.0-beta.1`).
+- Wersja paczki: kandydat do wydania (`0.1.0-rc.1`).
+- Biblioteki z esm.sh ustala tsx-web: karty w `mapping/` (źródło: pole `exports` z package.json każdej paczki). `init` wpisuje z nich `imports` i `browser-imports`; każdy wiersz ma
+  bliźniaka z przedrostkiem `@cis/tsx-web/remap/`. Paczka nie może eksportować niczego pod `./remap/`. Przy starcie `core/config/library-versions.ts` porównuje `deno.json` projektu
+  z kartami: inny adres zatrzymuje start, brak wiersza daje ostrzeżenie.
+- Biblioteki z esm.sh mają dopisek `?external=…`, żeby każda (zwłaszcza Preact) była w jednym egzemplarzu.
 - Najpierw wyjaśnij, co i dlaczego chcesz zmienić. Dopiero potem zmieniaj.
 - Wpisuj tu tylko to, co ustalił autor. Własnych pomysłów nie dopisuj.
 - Gdy nie wiadomo, gdzie coś ma leżeć, zapytaj. Nie zgaduj.
@@ -44,19 +48,23 @@ autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 | `cli/`       | **ważne:** używanie silnika, interakcje z użytkownikiem, praca nad stroną (dev) itp.; nie działanie silnika |
 | `elements/`  | elementy: opcjonalne **standardowe, uniwersalne** rozszerzenia HTML (nowe znaczniki);                       |
 | `core/`      | **ważne:** tylko to, bez czego silnik nie może się obejść; podzielone na foldery                            |
+| `mapping/`   | spis bibliotek z esm.sh (karty: wersja, wiersze `imports`, punkty wejścia, kto używa) — dane, nie importy   |
 
 ### `core/`
 
 ```
 core/
-  server/    start.tsx          uruchamia serwer
+  server/    mode.ts            tryb dev (setDevMode z mod.ts, z RELOAD); start, ghpages, routes, doctor zawsze ściśle
+             start.tsx          loadPages wczytuje strony, ramy i nawigację (checkVersions=false dla doctor); createEngine na tym buduje serwer
              assets.ts          podaje obrazy, czcionki, style
   routes/    guidebar.tsx       nawigacja
              anchors.ts         kotwice nagłówków
              bindtitle.tsx      sam Title
              not-found.tsx      strona 404 z mapą stron
+             parts-overview.tsx strona /__parts (tylko dev): części z grafów stron i podgląd z eksportu `preview`
+             branch-files.ts    pliki o danej nazwie w folderze strony i nad nim (dla _layout.tsx i _state.ts)
              layouts.ts         szuka ram _layout.tsx strony
-             state-scope.ts     pilnuje, by strona używała tylko _state.ts ze swojej gałęzi
+             state-scope.ts     _state.ts obejmujące stronę; pilnuje, by strona używała tylko stanu ze swojej gałęzi
   page/      shell.tsx          szkielet strony HTML
              styles.ts          zbiera CSS strony
              sticky-bars.ts     mierzy przyklejone paski
@@ -64,12 +72,14 @@ core/
              hydration.ts       hydrate: komponent, który ma ożyć w przeglądarce
              partial-hydration-runtime.ts   ożywia te komponenty w przeglądarce
              state.ts           sessionState: sygnał zapisany w sessionStorage
-             error-boundary.ts  granica błędów wokół każdego ożywianego komponentu
+             error-boundary.ts  hydrationBoundary wokół każdego ożywianego komponentu; ErrorBoundary dla stron (@cis/tsx-web/page/error-boundary)
+             dev-notices.ts     tryb dev na stronie: żółty pasek [dev] warn-only, czerwony panel błędów ożywiania
+             error-page.ts      strona błędu trybu dev (start, rysowanie); zwykły napis + CSS powłoki
              code-text.ts       tekst modułu bez komentarzy i szablonów `…` — do szukania importów
              parts.ts           części paczki i ich style; elementy zgłasza mod.ts
   pipes/     Tec.pipe, Tex.pipe nie są opcjonalne, są zawsze
              libraries.ts       highlight.js i KaTeX podane przez projekt
-  config/    project.ts         czyta ConfigTSXWEB.toml
+  config/    project.ts         czyta ConfigTSXWEB.toml; WARN_ONLY dla sekcji [dev]
              importmap.ts       adresy bibliotek dla przeglądarki
   paths/     project.ts         gdzie leży projekt
              package.ts         gdzie leży paczka
@@ -95,6 +105,15 @@ cli/
              register.ts        spis działających serwerów (dawniej processes.ts)
              sign-in.ts         wpisuje serwer do spisu
   outdated.ts                   które biblioteki projektu mają nowszą wersję
+  libs.ts                       libs: spis bibliotek z mapping/ z opisami i liniami importu
+  new/       new.ts             new <rodzaj> <ścieżka> [--no-css]: nowy plik z szablonu templates/new/; pusty .css domyślnie
+  routes.ts                     routes: odpala `deno run -A start.ts routes`; mod.ts wtedy woła loadPages i printRoutes zamiast serwera
+  doctor/    doctor.ts          doctor: kroki 1–2 (pliki, biblioteki), potem odpala `deno run -A start.ts doctor <błędy> <uwagi>`
+             site-checks.ts     kroki 3–6 w procesie projektu: strony, komponenty ożywiane, osierocone .css, typy
+             report.ts          wiersze ok/uwaga/błąd, liczniki, podsumowanie i kod wyjścia
+  types/     type-files.ts      TYPE_FILES, readTypeFile, compareTypes (init, fix-types, doctor krok 6)
+             fix.ts             fix-types: + brak, ~ inny (stary do __to_delete/types/), = taki sam
+  remap/     check.ts, fix.ts   check-remap i fix-remap: deno.json projektu a spis w mapping/
   export.ts                     zapis strony do dist/ (ghpages)
   bilingual.ts                  komunikaty EN i PL (dawniej core/common/messages.ts)
 ```
@@ -137,8 +156,17 @@ Części leżą, gdzie chce użytkownik: w dowolnym miejscu katalogu projektu, p
 
 - `**/*.hydration.{css|tsx}` — ożywiany komponent (dawniej `site/client/`); warstwa `element`
 - `**/*.element.{css|tsx}`, `**/*.elements.{css|tsx}` — elementy, czyli rozszerzenia HTML (dawniej `site/widget/**/*.widget(s)`); warstwa `element`
-- `**/*.pipe.{css|tsx}`, `**/*.pipes.{css|tsx}` — dawniej `site/screen/**/*.render(s)`; warstwa `element`
+- `**/*.pipe.{css|tsx}`, `**/*.pipes.{css|tsx}` — rury (dawniej `site/screen/**/*.render(s)`); warstwa `element`
 - `**/*.fragment.{css|tsx}`, `**/*.fragments.{css|tsx}` — zastępują dawne `site/layout/**/*.section(s)`; warstwa `fragment`
+
+Rura (pipe) to rodzaj makra: pozwala uzyskać coś, pisząc coś innego, albo opisując to w jakimś języku (np. wzór w LaTeX, który rysuje KaTeX). Zapisuje się ją wyłącznie jako szablon
+z tagiem (tagged template, ECMAScript), a nie jako dowolny komponent. Ma jedną z dwóch postaci:
+
+- `` tag`treść` `` — bez parametrów, np. `` tec`const x = 1;` ``, `` tex`a^2 + b^2` ``
+- `` tag( parametry… )`treść` `` — z parametrami, np. `` tec( "ts" )`const x = 1;` ``, `` tecs( { lang: "ts" } )`…` ``
+
+Treść między odwrotnymi apostrofami jest w dowolnym wybranym języku (TypeScript, LaTeX…), a rura zamienia ją na węzeł JSX. Plik `.pipe.tsx` może obok rury eksportować komponent,
+który ją rysuje (`Tec`, `Tex`), ale wejściem rury jest zawsze szablon z tagiem. Komponent, który przyjmuje tylko właściwości i dzieci, to element (`.element.tsx`), a nie rura.
 
 Kolejność CSS, od najsłabszego do najsilniejszego (przy sporze wygrywa dalszy):
 

@@ -8,6 +8,22 @@
 /** @jsx h */
 /** @jsxFrag Fragment */
 
+/**
+ * Element Table: siatka CSS do układania części strony, z obszarami `Box`, `Row` i `Col`.
+ *
+ * ```tsx
+ * import { Box, repeat, Table } from "@cis/tsx-web/elements/table";
+ *
+ * <Table cols={repeat( 2, "max" )} rows={[ "auto" ]}>
+ * 	<Box>lewa</Box>
+ * 	<Box>prawa</Box>
+ * </Table>
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Tabela-Table | Tabela Table} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Table-element | Table element} (EN)
+ *
+ * @module
+ */
 import { cx } from "../core/page/class-names.ts";
 import { h } from "../core/preact/bridge.ts";
 import type { ComponentChildren, VNode } from "../core/preact/types.ts";
@@ -59,7 +75,7 @@ export type Fill = `fill${number}`;
 export type ColumnSize = Exclude<RowSize, Fill> | "max" | `${number}fr`;
 
 /** Co najmniej jeden element. */
-type NonEmpty<T> = readonly [ T, ...T[] ];
+export type NonEmpty<T> = readonly [ T, ...T[] ];
 
 /**
  * `n` jednakowych rozmiarów — do cols i rows:
@@ -75,6 +91,7 @@ export function repeat<const R extends ColumnSize | RowSize>( n: number, size: R
 	return [ size, ...Array.from( { length: n - 1 }, () => size ) ];
 }
 
+/** Właściwości `Table`. */
 export interface TableProps {
 	/** kolumny siatki: ich liczba i rozmiary */
 	cols: NonEmpty<ColumnSize>;
@@ -90,9 +107,11 @@ export interface TableProps {
 	gapY?: CssLength;
 	/** dodatkowe klasy okna (.tabela) */
 	class?: string;
+	/** obszary siatki: Box, Row, Col */
 	children?: ComponentChildren;
 }
 
+/** Siatka CSS do układania części strony; obszary w niej to Box, Row i Col. */
 export function Table( { cols, rows, width = "100%", height, gapX, gapY, class: className, children }: TableProps ): VNode {
 	const grid = [
 		`width: ${width}`,
@@ -143,7 +162,7 @@ export type Rotation = 0 | 90 | -90;
 export type HeaderDisplay = Alignment | readonly [ alignment: Alignment, rotation: Rotation ];
 
 /** Nagłówek obszaru: albo bez nagłówka, albo headerShow + headerLabel (oba wymagane). */
-type TableHeader =
+export type TableHeader =
 	| { headerShow?: never; headerLabel?: never; headerDisplay?: never; headerClass?: never }
 	| {
 		/** po której stronie obszaru stoi nagłówek */
@@ -156,9 +175,11 @@ type TableHeader =
 		headerClass?: string;
 	};
 
-interface CommonProps {
+/** Właściwości wspólne dla Box, Row i Col. */
+export interface CommonProps {
 	/** dodatkowe klasy obszaru (.tabela-box) */
 	class?: string;
+	/** treść obszaru */
 	children?: ComponentChildren;
 }
 
@@ -177,16 +198,19 @@ export type RowProps = CommonProps & TableHeader & { row: CellRange };
 /** Cała kolumna (albo kilka: col={[1, 2]}) na pełną wysokość siatki. */
 export type ColProps = CommonProps & TableHeader & { col: CellRange };
 
+/** Obszar siatki od komórki `start` do `end`. */
 export function Box( props: BoxProps ): VNode {
 	const { start, end = start } = props;
 	if ( start === undefined || end === undefined ) return area( props, undefined );
 	return area( props, `grid-column: ${lines( [ start[0], end[0] ] )}; grid-row: ${lines( [ start[1], end[1] ] )}` );
 }
 
+/** Cały wiersz siatki (albo kilka). */
 export function Row( props: RowProps ): VNode {
 	return area( props, `grid-column: 1 / -1; grid-row: ${lines( props.row )}` );
 }
 
+/** Cała kolumna siatki (albo kilka). */
 export function Col( props: ColProps ): VNode {
 	return area( props, `grid-row: 1 / -1; grid-column: ${lines( props.col )}` );
 }

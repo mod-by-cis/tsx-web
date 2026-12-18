@@ -4,6 +4,25 @@
 // ORCID: https://orcid.org/0009-0009-2907-3792
 // Repository: https://github.com/mod-by-cis/tsx-web
 
+/**
+ * Ożywianie (hydration): komponent narysowany na serwerze, który ożywa w przeglądarce i reaguje na użytkownika.
+ *
+ * Plik komponentu musi mieć końcówkę `.hydration.tsx` i leżeć w projekcie poza `web/assets/`.
+ *
+ * ```tsx
+ * import { useState } from "@cis/tsx-web/remap/preact/hooks";
+ * import { hydrate } from "@cis/tsx-web/page/hydration";
+ *
+ * export default hydrate( import.meta.url, function Licznik() {
+ * 	const [ n, setN ] = useState( 0 );
+ * 	return <button type="button" onClick={() => setN( n + 1 )}>{n}</button>;
+ * } );
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Ożywianie-Hydration | Ożywianie Hydration} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Hydration | Hydration} (EN)
+ *
+ * @module
+ */
 import { h } from "../preact/bridge.ts";
 import { projectRoot } from "../paths/project.ts";
 import type { ComponentChildren, FunctionComponent } from "../preact/types.ts";
@@ -32,6 +51,10 @@ export function hydrate<P extends object>(
 	moduleUrl: string,
 	Component: FunctionComponent<P>,
 ): FunctionComponent<P>;
+/**
+ * Wersja z `prepare`: na serwerze zamienia dane wejściowe W na dane komponentu P, zanim powstanie JSON
+ * (dla funkcji i JSX w atrybutach, których JSON nie uniesie).
+ */
 export function hydrate<W extends object, P extends object>(
 	moduleUrl: string,
 	Component: FunctionComponent<P>,

@@ -16,7 +16,7 @@
  * Nic z tego nie jest widoczne przez sieć.
  */
 
-/** Opis jednego serwera. `testing`: port dobrany sam (`readText-pisz`); inaczej adres stały. */
+/** Opis jednego serwera. `testing`: port dobrany sam (`deno task dev`); inaczej adres stały. */
 export interface ServerEntry {
 	readonly pid: number;
 	readonly port: number;

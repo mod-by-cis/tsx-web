@@ -7,7 +7,7 @@
 /**
  * TSX-WEB — framework do tworzenia stron internetowych w HTML, CSS, TypeScript i Preact, bez etapu budowania.
  *
- * Nowy projekt: `deno run -A --reload jsr:@cis/tsx-web init name-projektu`
+ * Nowy projekt: `deno run -A --reload jsr:@cis/tsx-web@0.1.0-rc.1 init nazwa-projektu`
  *
  * Plik startowy projektu:
  *
@@ -21,22 +21,33 @@
  * export default await start( import.meta.url, { preact, renderToString, hljs, katex } );
  * ```
  *
+ * Dokumentacja: {@link https://github.com/mod-by-cis/tsx-web/wiki | wiki tsx-web} — po polsku i po angielsku.
+ * Jak zacząć: {@link https://github.com/mod-by-cis/tsx-web/wiki/Nowy-projekt | Nowy projekt} (PL),
+ * {@link https://github.com/mod-by-cis/tsx-web/wiki/New-project | New project} (EN).
+ *
  * @module
  */
 import { exportPages } from "./cli/export.ts";
 import { pickFreePort } from "./cli/dev/port.ts";
+import { printRoutes, ROUTES_ARG } from "./cli/routes.ts";
+import { DOCTOR_ARG } from "./cli/doctor/report.ts";
+import { runSiteChecks } from "./cli/doctor/site-checks.ts";
 import { RELOAD, RELOAD_SCRIPT, RELOAD_STREAM_PATH, reloadStream } from "./cli/dev/reload.ts";
 import { onOpen } from "./cli/servers/sign-in.ts";
 import { registerParts } from "./core/page/parts.ts";
-import { createEngine, type Provided } from "./core/server/start.tsx";
+import { createEngine, type Engine, loadPages, type Provided } from "./core/server/start.tsx";
+import { isDevMode, setDevMode } from "./core/server/mode.ts";
+import { errorPage } from "./core/page/error-page.ts";
 import { ELEMENTS } from "./elements/parts.ts";
 
 export type { Provided } from "./core/server/start.tsx";
-export type { ProvidedPreact } from "./core/preact/bridge.ts";
+export type { AnyFunction, ProvidedPreact } from "./core/preact/bridge.ts";
+export type { ComponentChild, ComponentChildren, Context, FunctionComponent, VNode } from "./core/preact/types.ts";
 export type { ProvidedHljs, ProvidedKatex } from "./core/pipes/libraries.ts";
 
 /** Serwer strony: domyślny eksport pliku startowego, dla `deno serve`. */
 export interface Server {
+	/** odpowiedź na żądanie przeglądarki */
 	readonly fetch: ( request: Request ) => Response | Promise<Response>;
 	/** wywoływane przez `deno serve` po otwarciu portu */
 	readonly onListen: ( address: Deno.Addr ) => void;
@@ -48,10 +59,30 @@ export interface Server {
  *
  *   deno serve -A start.ts         → serwer
  *   deno run -A start.ts ghpages   → eksport statyczny do dist/ (cli/export.ts)
+ *   deno run -A start.ts routes    → mapa stron w terminalu (cli/routes.ts)
+ *   deno run -A start.ts doctor    → kroki 3–6 polecenia doctor (cli/doctor/)
  */
 export async function start( startFile: string, provided: Provided ): Promise<Server> {
 	registerParts( ELEMENTS );
-	const [ answer, addresses ] = await createEngine( startFile, provided, RELOAD ? RELOAD_SCRIPT : undefined );
+	if ( Deno.args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, Deno.args.slice( 1 ) );
+	if ( Deno.args[0] === ROUTES_ARG ) {
+		const [ [ , defaultTitle ], , , , , , routes ] = await loadPages( startFile, provided );
+		printRoutes( routes, defaultTitle );
+		Deno.exit( 0 );
+	}
+	// tryb dev tylko dla serwera z `deno task dev`; eksport i polecenia zawsze ściśle (core/server/mode.ts)
+	setDevMode( RELOAD && Deno.args[0] !== "ghpages" );
+	let engine: Engine;
+	try {
+		engine = await createEngine( startFile, provided, RELOAD ? RELOAD_SCRIPT : undefined );
+	} catch ( error ) {
+		if ( !isDevMode() ) throw error;
+		// dev: serwer zostaje włączony i na każdy adres pokazuje błąd; po poprawce --watch go restartuje, a strona przeładowuje się sama
+		console.error( error );
+		const html = errorPage( error, RELOAD_SCRIPT );
+		engine = [ () => new Response( html, { status: 500, headers: { "content-type": "text/html; charset=utf-8" } } ), [] ];
+	}
+	const [ answer, addresses ] = engine;
 	if ( Deno.args[0] === "ghpages" ) {
 		await exportPages( ( path ) => answer( new Request( new URL( path, "http://localhost" ) ) ), addresses );
 		Deno.exit( 0 );

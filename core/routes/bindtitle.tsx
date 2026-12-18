@@ -8,6 +8,19 @@
 /** @jsx h */
 /** @jsxFrag Fragment */
 
+/**
+ * Nagłówek z kotwicą (`Title`): po najechaniu pokazuje „#”, który prowadzi dokładnie do niego.
+ *
+ * ```tsx
+ * import { Title } from "@cis/tsx-web/routes/bindtitle";
+ *
+ * <Title prefix="1.1" level="h3">Wzory</Title>
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Nagłówki-Title | Nagłówki Title} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Headings-Title | Headings Title} (EN)
+ *
+ * @module
+ */
 import { cx } from "../page/class-names.ts";
 import { Fragment, h } from "../preact/bridge.ts";
 import type { ComponentChildren, VNode } from "../preact/types.ts";
@@ -19,7 +32,9 @@ export type TitleSize = `${number}${"rem" | "em" | "px"}`;
 /** Poziom nagłówka; taki znacznik powstaje na stronie. */
 export type TitleLevel = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 
+/** Właściwości `Title`. */
 export interface TitleProps {
+	/** tekst nagłówka */
 	children: ComponentChildren;
 	/** Krótkie oznaczenie przed tekstem, np. "1.1" albo "a1". */
 	prefix?: string | undefined;

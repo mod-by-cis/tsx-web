@@ -1,30 +1,34 @@
-// mapping/engine-tsx/preact-state.map-entry-points.ts
+// @project-metadata
+// Path: mapping/engine-tsx/preact-state.map-entry-points.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
 /*
-PRZEGLĄD DRZEWA PLIKÓW I DEKLARACJI TYPÓW (UNPKG):
-- @preact/signals@2.12.0        -> https://unpkg.com/@preact/signals@2.12.0/
-- @preact/signals@2.11.4        -> https://unpkg.com/@preact/signals@2.11.4/
-- @preact/signals-core@1.15.0   -> https://unpkg.com/@preact/signals-core@1.15.0/
+ * Sygnały: wartości, które same powiadamiają o zmianie.
+ * Spis z pola `exports` w package.json: @preact/signals 2.12.0, @preact/signals-core 1.15.0.
+ */
 
-ZAMIENIONA MAPA (IMPORT MAP):
-{
-  "@preact/signals": "https://esm.sh/@preact/signals@2.12.0",
-  "@preact/signals/": "https://esm.sh/@preact/signals@2.11.4/",
-  "@preact/signals-core": "https://esm.sh/@preact/signals-core@1.15.0",
-  "@preact/signals-core/": "https://esm.sh/@preact/signals-core@1.15.0/"
-}
+import { library } from "../library.ts";
 
-SKŁAD ENTRY POINTS:
-- @preact/signals            -> integracja sygnałów z Preact (signal, computed, effect, batch, untracked, useSignal, useComputed, useSignalEffect) + typy (Signal, ReadonlySignal)
-- @preact/signals/utils      -> pomocnicze komponenty i hooki do pracy z sygnałami (np. Show, For, useLiveSignal, useSignalRef) [wersja 2.11.4 wg oryginalnej mapy]
-- @preact/signals-core       -> czysty, niezależny od frameworka silnik reaktywności (signal, computed, effect, batch, untracked, Signal)
-- @preact/signals-core/      -> brak dodatkowych publicznych podścieżek; całość API mieści się w głównym module
-*/
-
-// @preact/signals
-export * as preactSignals from "https://esm.sh/@preact/signals@2.12.0";
-
-// @preact/signals/
-export * as preactSignalsUtils from "https://esm.sh/@preact/signals@2.11.4/utils";
-
-// @preact/signals-core
-export * as preactSignalsCore from "https://esm.sh/@preact/signals-core@1.15.0";
+export const PREACT_SIGNALS = library( [
+	[
+		[ "@preact/signals", "2.12.0" ],
+		[ "@preact/signals-core", "1.15.0" ],
+	],
+	[
+		// ?external=…: gołe "preact" i "@preact/signals-core" w kodzie biblioteki rozwiązuje ta sama mapa — jeden egzemplarz
+		[ "@preact/signals", "https://esm.sh/@preact/signals@2.12.0?external=preact,@preact/signals-core", true ],
+		[ "@preact/signals/utils", "https://esm.sh/@preact/signals@2.12.0/utils?external=preact,@preact/signals-core,@preact/signals", true ],
+		[ "@preact/signals-core", "https://esm.sh/@preact/signals-core@1.15.0", true ],
+	],
+	[
+		[
+			"@preact/signals",
+			"sygnały w komponentach Preacta: signal, computed, effect, batch, untracked, action, asyncComputed, createModel; hooki useSignal, useComputed, useAsyncComputed, useSignalEffect, useModel; update",
+			"available",
+		],
+		[ "@preact/signals/utils", "komponenty i hooki pomocnicze: Show, For, useLiveSignal, useSignalRef", "available" ],
+		[ "@preact/signals-core", "sam silnik sygnałów, bez Preacta: signal, computed, effect, batch, untracked, action, createModel", "available" ],
+	],
+] );

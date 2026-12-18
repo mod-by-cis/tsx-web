@@ -11,11 +11,13 @@
 
 /** To, czego Tec potrzebuje z "highlight.js/lib/common". */
 export interface ProvidedHljs {
+	/** koloruje kod; `value` to HTML z klasami hljs */
 	highlight( code: string, options: { language: string; ignoreIllegals?: boolean } ): { value: string };
 }
 
 /** To, czego Tex potrzebuje z "katex". */
 export interface ProvidedKatex {
+	/** rysuje wzór LaTeX jako HTML */
 	renderToString( formula: string, options?: { displayMode?: boolean; throwOnError?: boolean } ): string;
 }
 

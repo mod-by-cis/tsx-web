@@ -11,6 +11,9 @@
  *   title = "LEKTURA"                         ← <title> strony, która nie eksportuje własnego `title`
  *   browser-imports = [ "preact", "preact/" ] ← biblioteki z deno.json dostępne w ożywianych komponentach
  *   loader = "@deno/loader with node:fs"      ← albo "loader without node": całkowicie bez Node (core/loader/select.ts)
+ *
+ *   [dev]                                     ← tylko w deno task dev (core/server/mode.ts)
+ *   warn-only = [ "guide" ]                   ← sprawdzenia, które zamiast zatrzymać start dają ostrzeżenie
  */
 import { parse } from "@std/toml";
 import { isLoaderName, LOADER_NAMES, type LoaderName } from "../loader/select.ts";
@@ -18,14 +21,29 @@ import { inProject } from "../paths/project.ts";
 
 export const CONFIG_FILE = "ConfigTSXWEB.toml";
 
+/**
+ * Sprawdzenia, które w `dev` można zamienić na ostrzeżenia:
+ *   guide        zła pozycja albo numer w `guide`, ta sama pozycja w dwóch stronach — strony nie ma w nawigacji
+ *   state-scope  _state.ts spoza gałęzi strony — strona go użyje
+ *   libraries    inny adres biblioteki niż w spisie tsx-web
+ * Błędów, przy których strony nie da się narysować (np. brak domyślnego eksportu), wyłączyć się nie da.
+ */
+export const WARN_ONLY = [ "guide", "state-scope", "libraries" ] as const;
+
+export type WarnOnly = typeof WARN_ONLY[number];
+
+const isWarnOnly = ( value: unknown ): value is WarnOnly => WARN_ONLY.some( ( w ) => w === value );
+
 export interface Config {
 	readonly lang: string;
 	readonly title: string;
 	readonly "browser-imports": readonly string[];
 	readonly loader: LoaderName;
+	/** sekcja [dev]: działa tylko w deno task dev */
+	readonly dev: { readonly "warn-only": readonly WarnOnly[] };
 }
 
-const DEFAULT_CONFIG: Config = { lang: "pl", title: "tsx-web", "browser-imports": [ "preact", "preact/" ], loader: "@deno/loader with node:fs" };
+const DEFAULT_CONFIG: Config = { lang: "pl", title: "tsx-web", "browser-imports": [ "preact", "preact/" ], loader: "@deno/loader with node:fs", dev: { "warn-only": [] } };
 
 /** Klucz → [czy wartość jest dobra, jaka ma być]. */
 const VALIDATORS = {
@@ -33,6 +51,12 @@ const VALIDATORS = {
 	title: [ ( w ) => typeof w === "string", "napisem" ],
 	"browser-imports": [ ( w ) => Array.isArray( w ) && w.every( ( x ) => typeof x === "string" ), "listą napisów" ],
 	loader: [ isLoaderName, `jednym z: ${LOADER_NAMES.map( ( n ) => `"${n}"` ).join( ", " )}` ],
+	dev: [
+		( w ) =>
+			typeof w === "object" && w !== null && !Array.isArray( w ) && Object.keys( w ).every( ( k ) => k === "warn-only" )
+			&& ( !( "warn-only" in w ) || Array.isArray( w["warn-only"] ) && w["warn-only"].every( isWarnOnly ) ),
+		`sekcją [dev] z jednym kluczem warn-only = [ … ] z wartościami: ${WARN_ONLY.map( ( n ) => `"${n}"` ).join( ", " )}`,
+	],
 } as const satisfies Readonly<Record<keyof Config, readonly [ isValid: ( value: unknown ) => boolean, expected: string ]>>;
 
 const isConfigKey = ( key: string ): key is keyof Config => Object.hasOwn( DEFAULT_CONFIG, key );
@@ -52,5 +76,6 @@ export async function readConfig(): Promise<Config> {
 		const [ isValid, expected ] = VALIDATORS[key];
 		if ( !isValid( value ) ) throw new Error( `${CONFIG_FILE}: „${key}” musi być ${expected}` );
 	}
-	return { ...DEFAULT_CONFIG, ...entries };
+	const config = { ...DEFAULT_CONFIG, ...entries } as Config;
+	return { ...config, dev: { ...DEFAULT_CONFIG.dev, ...config.dev } };
 }

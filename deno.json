@@ -1,11 +1,12 @@
 {
 	"name": "@cis/tsx-web",
-	"version": "0.1.0-beta.1",
+	"version": "0.1.0-rc.1",
 	"license": "MPL-2.0",
 	"exports": {
 		".": "./mod.ts",
 		"./page/hydration": "./core/page/hydration.ts",
 		"./page/state": "./core/page/state.ts",
+		"./page/error-boundary": "./core/page/error-boundary.ts",
 		"./routes/guidebar": "./core/routes/guidebar.tsx",
 		"./routes/bindtitle": "./core/routes/bindtitle.tsx",
 		"./pipes/tec": "./core/pipes/Tec.pipe.tsx",

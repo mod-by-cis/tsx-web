@@ -4,7 +4,8 @@
 // ORCID: https://orcid.org/0009-0009-2907-3792
 // Repository: https://github.com/mod-by-cis/tsx-web
 
-import { errorBoundary } from "./error-boundary.ts";
+import { hydrationBoundary } from "./error-boundary.ts";
+import { showBrowserError } from "./dev-notices.ts";
 import { SLOT_ATTR } from "./hydration.ts";
 import { type ProvidedHljs, provideHljs } from "../pipes/libraries.ts";
 import { h, type ProvidedPreact, providePreact } from "../preact/bridge.ts";
@@ -19,7 +20,7 @@ export async function runHydration( preact: ProvidedPreact, hljs?: ProvidedHljs 
 	providePreact( preact );
 	provideHljs( hljs );
 	const components = document.querySelectorAll<HTMLElement>( "[data-hydration]" );
-	const ErrorBoundary = errorBoundary( preact );
+	const HydrationBoundary = hydrationBoundary( preact );
 
 	await Promise.allSettled( [ ...components ].map( async ( el ) => {
 		const src = el.dataset.hydration ?? "";
@@ -30,6 +31,7 @@ export async function runHydration( preact: ProvidedPreact, hljs?: ProvidedHljs 
 		} catch ( error ) {
 			el.dataset.hydrationError = String( error );
 			console.error( `tsx-web: nie udało się wczytać ${src}`, error );
+			showBrowserError( src, error );
 			return;
 		}
 		const props = JSON.parse( el.dataset.props ?? "{}" );
@@ -43,7 +45,7 @@ export async function runHydration( preact: ProvidedPreact, hljs?: ProvidedHljs 
 				dangerouslySetInnerHTML: { __html: slot.innerHTML },
 			} );
 		}
-		preact.hydrate( h( ErrorBoundary, { src, serverHtml }, h( mod.default, props ) ), el );
+		preact.hydrate( h( HydrationBoundary, { src, serverHtml }, h( mod.default, props ) ), el );
 	} ) );
 }
 

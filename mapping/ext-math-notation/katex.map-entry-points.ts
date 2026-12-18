@@ -1,28 +1,31 @@
-// mapping/ext-math-notation/katex.map-entry-points.ts
+// @project-metadata
+// Path: mapping/ext-math-notation/katex.map-entry-points.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
 /*
-PRZEGLĄD DRZEWA PLIKÓW I DEKLARACJI TYPÓW (UNPKG):
-- katex@0.19.1 -> https://unpkg.com/katex@0.19.1/
+ * KaTeX: wzory matematyczne (Tex).
+ * Spis z pola `exports` w package.json: katex 0.19.1. Wpis "./*" udostępnia każdy plik paczki, m.in. dist/katex.min.css.
+ */
 
-ZAMIENIONA MAPA (IMPORT MAP):
-{
-  "katex": "https://esm.sh/katex@0.19.1",
-  "katex/": "https://esm.sh/katex@0.19.1/"
-}
+import { library } from "../library.ts";
 
-SKŁAD ENTRY POINTS:
-- katex                             -> rdzeń biblioteki (render, renderToString, ParseError, version) + typy (KatexOptions, TrustContext itp.)
-- katex/contrib/auto-render         -> automatyczne wykrywanie i renderowanie wyrażeń matematycznych w drzewie DOM (renderMathInElement)
-- katex/contrib/mhchem              -> rozszerzenie dla równań i wzorów chemicznych (\ce, \pu)
-- katex/contrib/copy-tex            -> poprawne kopiowanie wzorów jako źródło LaTeX ze schowka
-- katex/contrib/mathtex-script-type -> renderowanie tagów <script type="math/tex">
-- katex/dist/katex.min.css          -> arkusz stylów CSS (zasób statyczny, nie jest modułem JS/TS)
-*/
-
-// katex
-export * as katex from "https://esm.sh/katex@0.19.1";
-
-// katex/ (oficjalne rozszerzenia JS/TS w contrib/)
-export * as katexAutoRender from "https://esm.sh/katex@0.19.1/contrib/auto-render";
-export * as katexMhchem from "https://esm.sh/katex@0.19.1/contrib/mhchem";
-export * as katexCopyTex from "https://esm.sh/katex@0.19.1/contrib/copy-tex";
-export * as katexMathtexScriptType from "https://esm.sh/katex@0.19.1/contrib/mathtex-script-type";
+export const KATEX = library( [
+	[
+		[ "katex", "0.19.1" ],
+	],
+	[
+		[ "katex", "https://esm.sh/katex@0.19.1", false ],
+		[ "katex/", "https://esm.sh/katex@0.19.1/", false ],
+	],
+	[
+		[ "katex", "wzór z zapisu TeX: renderToString, render, ParseError, version", "engine" ],
+		[ "katex/dist/katex.min.css", "arkusz stylów wzorów; silnik dołącza go do stron, które używają Tex", "engine" ],
+		[ "katex/contrib/auto-render", "szuka wzorów w tekście strony między ogranicznikami i rysuje je (renderMathInElement)", "available" ],
+		[ "katex/contrib/mhchem", "wzory chemiczne: polecenia \\ce i \\pu", "available" ],
+		[ "katex/contrib/copy-tex", "kopiowanie wzoru ze strony daje jego zapis TeX", "available" ],
+		[ "katex/contrib/mathtex-script-type", 'rysuje zawartość znaczników <script type="math/tex">', "available" ],
+		[ "katex/contrib/render-a11y-string", "opis wzoru słowami, dla czytników ekranu", "available" ],
+	],
+] );

@@ -8,6 +8,21 @@
 /** @jsx h */
 /** @jsxFrag Fragment */
 
+/**
+ * Rura Tex: wzory w LaTeX, rysowane przez KaTeX na serwerze.
+ *
+ * Rura to szablon z tagiem: `` tex`…` `` w linii albo `` texBlock`…` `` w osobnym bloku.
+ *
+ * ```tsx
+ * import { tex, texBlock } from "@cis/tsx-web/pipes/tex";
+ *
+ * <p>Pole koła: {tex`\pi r^2`}</p>
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Wzory-Tex | Wzory Tex} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Formulae-Tex | Formulae Tex} (EN)
+ *
+ * @module
+ */
 import { providedKatex } from "./libraries.ts";
 import { h } from "../preact/bridge.ts";
 import type { VNode } from "../preact/types.ts";

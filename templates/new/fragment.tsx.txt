@@ -1,0 +1,9 @@
+import type { ComponentChildren } from "@cis/tsx-web/remap/preact";
+
+/** Fragment: gotowa część strony. */
+export function {{Name}}( { children }: { children?: ComponentChildren } ) {
+	return <section class="{{kebab}}">{children}</section>;
+}
+
+/** Podgląd na stronie /__parts w deno task dev. */
+export const preview = () => <{{Name}}>przykładowa treść</{{Name}}>;

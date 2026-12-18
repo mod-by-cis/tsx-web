@@ -1,26 +1,28 @@
-// mapping/ext-syntax-highlighting/highlight.map-entry-points.ts
+// @project-metadata
+// Path: mapping/ext-syntax-highlighting/highlight.map-entry-points.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
 /*
-PRZEGLĄD DRZEWA PLIKÓW I DEKLARACJI TYPÓW (UNPKG):
-- highlight.js@11.13.0 -> https://unpkg.com/highlight.js@11.13.0/
+ * highlight.js: kolorowanie kodu (Tec).
+ * Spis z pola `exports` w package.json: highlight.js 11.13.0 (w repozytorium to pole tworzy skrypt tools/build_node.js).
+ * W przeglądarce silnik dodaje "highlight.js/" sam, gdy ożywiany komponent używa Tec.
+ */
 
-ZAMIENIONA MAPA (IMPORT MAP):
-{
-  "highlight.js/": "https://esm.sh/highlight.js@11.13.0/"
-}
+import { library } from "../library.ts";
 
-SKŁAD ENTRY POINTS:
-- highlight.js/lib/core               -> lekki rdzeń bez wbudowanych języków (wymaga ręcznej rejestracji przez hljs.registerLanguage)
-- highlight.js/lib/common             -> rdzeń z zestawem najpopularniejszych języków (~35 języków: JS, TS, HTML, CSS, JSON, Python, Bash itp.)
-- highlight.js/lib/languages/<lang>   -> pojedyncze gramatyki języków do selektywnego importu (ponad 190 plików w lib/languages/)
-- highlight.js/styles/<theme>.css     -> motywy kolorystyczne CSS (zasoby statyczne, nie są modułami JS/TS)
-*/
-
-// highlight.js/ (główne punkty wejścia)
-export * as hljsCore from "https://esm.sh/highlight.js@11.13.0/lib/core";
-export * as hljsCommon from "https://esm.sh/highlight.js@11.13.0/lib/common";
-
-// Przykładowe pojedyncze języki z highlight.js/lib/languages/ (dodawaj wg potrzeb):
-// export { default as hljsLangTypescript } from "https://esm.sh/highlight.js@11.13.0/lib/languages/typescript";
-// export { default as hljsLangJavascript } from "https://esm.sh/highlight.js@11.13.0/lib/languages/javascript";
-// export { default as hljsLangJson } from "https://esm.sh/highlight.js@11.13.0/lib/languages/json";
-// export { default as hljsLangBash } from "https://esm.sh/highlight.js@11.13.0/lib/languages/bash";
+export const HIGHLIGHT_JS = library( [
+	[
+		[ "highlight.js", "11.13.0" ],
+	],
+	[
+		[ "highlight.js/", "https://esm.sh/highlight.js@11.13.0/", false ],
+	],
+	[
+		[ "highlight.js/lib/common", "rdzeń z najczęstszymi językami; projekt podaje go silnikowi w start.ts", "engine" ],
+		[ "highlight.js/lib/core", "sam rdzeń, bez języków: każdy dodaje się przez registerLanguage", "available" ],
+		[ "highlight.js/lib/languages/<język>", "jeden język, np. highlight.js/lib/languages/rust; 194 do wyboru", "available" ],
+		[ "highlight.js/styles/<motyw>.css", "kolory kodu, np. highlight.js/styles/github.css; Tec ma własne", "available" ],
+	],
+] );

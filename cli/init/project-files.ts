@@ -8,6 +8,7 @@
 import packageConfig from "../../deno.json" with { type: "json" };
 import type { LoaderName } from "../../core/loader/select.ts";
 import type { InitSettings } from "./questions.ts";
+import { browserImports, importLines } from "../../mapping/import-lines.ts";
 import PRE_COMMIT from "../../templates/githooks-pre-commit.sh" with { type: "text" };
 import NO_NPM from "../../templates/githooks-no-npm.sh" with { type: "text" };
 
@@ -39,18 +40,8 @@ export function denoJson( localPath: string | null, { withoutNode, vendor }: Pic
 		imports: {
 			"@/": "./",
 			"@cis/tsx-web": `jsr:@cis/tsx-web@^${packageConfig.version}`,
-			preact: "https://esm.sh/preact@11.3.0",
-			"preact/": "https://esm.sh/preact@11.3.0/",
-			// ?external= zostawia w kodzie biblioteki gołe "preact", "preact/hooks", "@preact/signals-core"…
-			// Rozwiązuje je ta sama mapa (tu i w przeglądarce), więc każda biblioteka jest w jednym egzemplarzu.
-			// Bez tego esm.sh dołącza własną kopię Preacta i hooki przestają działać (błąd „__H”).
-			"preact-render-to-string": "https://esm.sh/preact-render-to-string@6.8.4?external=preact",
-			"@preact/signals": "https://esm.sh/@preact/signals@2.12.0?external=preact,@preact/signals-core",
-			"@preact/signals/utils": "https://esm.sh/@preact/signals@2.12.0/utils?external=preact,@preact/signals-core,@preact/signals",
-			"@preact/signals-core": "https://esm.sh/@preact/signals-core@1.15.0",
-			"highlight.js/": "https://esm.sh/highlight.js@11.13.0/",
-			katex: "https://esm.sh/katex@0.19.1",
-			"katex/": "https://esm.sh/katex@0.19.1/",
+			// biblioteki i ich bliźniaki @cis/tsx-web/remap/… — z kart spisu w mapping/
+			...Object.fromEntries( importLines().map( ( [ name, url ] ) => [ name, url ] ) ),
 		},
 		compilerOptions: {
 			strict: true,
@@ -90,7 +81,7 @@ lang = ${JSON.stringify( language )}
 title = ${JSON.stringify( title )}
 
 # biblioteki z deno.json dostępne w przeglądarce (w ożywianych komponentach)
-browser-imports = [ "preact", "preact/", "@preact/signals", "@preact/signals/utils", "@preact/signals-core" ]
+browser-imports = [ ${browserImports().map( ( name ) => JSON.stringify( name ) ).join( ", " )} ]
 
 # zamiana TS/TSX na JS dla przeglądarki:
 #   "@deno/loader with node:fs"  bez dodatkowych programów, ale używa modułów node: wbudowanych w Deno
@@ -98,5 +89,10 @@ browser-imports = [ "preact", "preact/", "@preact/signals", "@preact/signals/uti
 #                                z rozszerzenia VS Code TypeScriptTeam.native-preview, z PATH (tsgo)
 #                                albo z pełnej ścieżki w zmiennej TSGO
 loader = ${JSON.stringify( loader )}
+
+# tylko w deno task dev: sprawdzenia, które zamiast zatrzymać serwer dają ostrzeżenie
+# (start, ghpages i doctor dalej się na nich zatrzymują): "guide", "state-scope", "libraries"
+[dev]
+warn-only = []
 `;
 }

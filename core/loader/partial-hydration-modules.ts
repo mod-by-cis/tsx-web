@@ -21,7 +21,7 @@ export type BrowserModules = readonly [ code: ( path: string ) => string | null,
 
 /**
  * Wszystko, o co może poprosić przeglądarka: core/page/partial-hydration-runtime.ts paczki, ożywiane komponenty (`entries`:
- * pliki *.hydration.tsx z grafów importów stron, core/server/start.tsx) i pliki, które importują — także części paczki. Transpilowane raz, przy starcie; `deno task readText-pisz`
+ * pliki *.hydration.tsx z grafów importów stron, core/server/start.tsx) i pliki, które importują — także części paczki. Transpilowane raz, przy starcie; `deno task dev`
  * uruchamia serwer ponownie po zmianie. Pliki spoza tego grafu (strony, silnik) nigdy nie są podawane.
  */
 export async function prepareBrowserModules( configFile: URL, loaderName: LoaderName, entries: readonly string[] ): Promise<BrowserModules> {

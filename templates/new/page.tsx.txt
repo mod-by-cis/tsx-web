@@ -1,0 +1,7 @@
+export default function {{Name}}() {
+	return (
+		<main>
+			<h1>{{label}}</h1>
+		</main>
+	);
+}

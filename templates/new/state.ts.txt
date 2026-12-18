@@ -1,0 +1,5 @@
+import { signal } from "@cis/tsx-web/remap/@preact/signals";
+import { sessionState } from "@cis/tsx-web/page/state";
+
+/** Wspólne dla strony z tego folderu i stron pod nią; wartość przetrwa przejście na inną stronę. */
+export const counter = sessionState( import.meta.url, "counter", signal( 0 ) );

@@ -15,17 +15,23 @@
  */
 import type { ComponentChildren, Context, FunctionComponent, VNode } from "./types.ts";
 
+/** Dowolna funkcja: silnik przekazuje ją dalej, nie zagląda w jej typ. */
 // deno-lint-ignore no-explicit-any
-type AnyFunction = ( ...args: any[] ) => any;
+export type AnyFunction = ( ...args: any[] ) => any;
 
 /** To, czego silnik potrzebuje z modułu "preact" (wystarczy `import * as preact from "preact"`). */
 export interface ProvidedPreact {
+	/** tworzy węzeł JSX: `h( znacznik, właściwości, …dzieci )` */
 	readonly h: AnyFunction;
+	/** tworzy kontekst (np. dla kotwic nagłówków) */
 	readonly createContext: AnyFunction;
+	/** ożywia HTML z serwera w przeglądarce */
 	readonly hydrate: AnyFunction;
 	/** klasa komponentu — do granicy błędów (core/page/error-boundary.ts) */
 	// deno-lint-ignore no-explicit-any
 	readonly Component: new ( ...args: any[] ) => any;
+	/** ustawienia Preacta; silnik włącza `errorBoundaries`, żeby granice błędów działały też w renderToString */
+	readonly options: { errorBoundaries?: boolean };
 }
 
 let provided: ProvidedPreact | undefined;

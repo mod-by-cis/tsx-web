@@ -12,10 +12,13 @@
 
 /** Węzeł JSX — wynik `h( … )`. */
 export interface VNode {
+	/** znacznik albo komponent */
 	// deno-lint-ignore no-explicit-any
 	type: any;
+	/** właściwości, razem z `children` */
 	// deno-lint-ignore no-explicit-any
 	props: any;
+	/** klucz na liście rodzeństwa */
 	// deno-lint-ignore no-explicit-any
 	key: any;
 }
@@ -29,11 +32,14 @@ export type ComponentChildren = ComponentChild[] | ComponentChild;
 export interface FunctionComponent<P = object> {
 	// deno-lint-ignore no-explicit-any
 	( props: P & { readonly children?: ComponentChildren; readonly key?: any }, context?: any ): ComponentChildren;
+	/** nazwa w narzędziach programisty */
 	displayName?: string;
 }
 
 /** Kontekst Preact: dostawca wartości i jej odbiorca. */
 export interface Context<T> {
+	/** podaje wartość komponentom w środku */
 	Provider: FunctionComponent<{ value: T }>;
+	/** odbiera wartość od najbliższego Provider */
 	Consumer: FunctionComponent<{ children: ( value: T ) => ComponentChildren }>;
 }

@@ -5,7 +5,7 @@
 // Repository: https://github.com/mod-by-cis/tsx-web
 
 /**
- * Części paczki, które strona importuje wprost: rozszerzenia składni (pipes), Title, ożywianie, stan i elementy.
+ * Części paczki, które strona importuje wprost: rozszerzenia składni (pipes), Title, ożywianie, stan, osłona błędów i elementy.
  * CSS części trafia na stronę tylko wtedy, gdy strona jej używa (core/page/styles.ts).
  *
  * Elementów silnik nie zna: są opcjonalne, więc zgłasza je mod.ts (`registerParts`).
@@ -26,6 +26,7 @@ export type Part = readonly [ css: readonly string[], module: () => Promise<obje
 const PARTS = new Map<PartAddress, Part>( [
 	[ "@cis/tsx-web/page/hydration", [ [], () => import( "./hydration.ts" ), "core/page/hydration.ts" ] ],
 	[ "@cis/tsx-web/page/state", [ [], () => import( "./state.ts" ), "core/page/state.ts" ] ],
+	[ "@cis/tsx-web/page/error-boundary", [ [], () => import( "./error-boundary.ts" ), "core/page/error-boundary.ts" ] ],
 	[ "@cis/tsx-web/routes/bindtitle", [ [ bindtitleCss ], () => import( "../routes/bindtitle.tsx" ), "core/routes/bindtitle.tsx" ] ],
 	[ "@cis/tsx-web/pipes/tec", [ [ tecCss ], () => import( "../pipes/Tec.pipe.tsx" ), "core/pipes/Tec.pipe.tsx" ] ],
 	[ "@cis/tsx-web/pipes/tex", [ [ texCss ], () => import( "../pipes/Tex.pipe.tsx" ), null ] ],

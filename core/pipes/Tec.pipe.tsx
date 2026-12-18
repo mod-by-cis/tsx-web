@@ -8,6 +8,21 @@
 /** @jsx h */
 /** @jsxFrag Fragment */
 
+/**
+ * Rura Tec: kod pokazany dosłownie, z kolorami składni albo bez.
+ *
+ * Rura to szablon z tagiem: `` tec`…` `` albo `` tec( "ts" )`…` ``; bloki wielolinijkowe: `` tecs( "ts" )`…` ``.
+ *
+ * ```tsx
+ * import { tec, tecs } from "@cis/tsx-web/pipes/tec";
+ *
+ * <p>Zmienna {tec( "ts" )`const x = 1;`}</p>
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Kod-Tec | Kod Tec} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Code-Tec | Code Tec} (EN)
+ *
+ * @module
+ */
 import { cx } from "../page/class-names.ts";
 import { providedHljs } from "./libraries.ts";
 import { h } from "../preact/bridge.ts";
@@ -63,12 +78,15 @@ export type TecLanguage =
 /** Szerokość bloku dla `widthTrim`, np. "50%", "40rem", "80ch". */
 export type Width = `${number}${"%" | "rem" | "em" | "ch" | "px"}`;
 
-interface TecCommon {
+/** Wspólne właściwości `Tec`. */
+export interface TecCommon {
+	/** kod do pokazania dosłownie */
 	children: string;
 	/** język do kolorowania składni, np. "typescript" albo "ts"; bez niego — zwykły tekst */
 	lang?: TecLanguage;
 }
 
+/** Właściwości `Tec`: kod w linii albo blok, z szerokością tylko dla bloku. */
 export type TecProps =
 	& TecCommon
 	& (
@@ -84,6 +102,7 @@ export type TecProps =
 		| { block?: false; widthTrim?: never }
 	);
 
+/** Kod pokazany dosłownie: w linii (<code>) albo w bloku (<pre>), z kolorami, gdy podasz `lang`. */
 export function Tec( { children, block = false, lang, widthTrim }: TecProps ): VNode {
 	const language = lang === undefined ? undefined : `language-${lang}`;
 	const code = ( className: string | undefined ) =>
@@ -95,20 +114,25 @@ export function Tec( { children, block = false, lang, widthTrim }: TecProps ): V
 	return <pre class="tec tec-blok tec-przyciety" style={`--tec-szerokosc: ${widthTrim}`}>{code(undefined)}</pre>;
 }
 
-type TemplateTag = ( s: TemplateStringsArray, ...w: unknown[] ) => VNode;
+/** Funkcja-tag szablonu: `` tag`…` `` daje węzeł JSX. */
+export type TemplateTag = ( s: TemplateStringsArray, ...w: unknown[] ) => VNode;
 
 /** Kod w linii: {tec`…`} albo z kolorami {tec("ts")`…`}. */
 export function tec( lang: TecLanguage ): TemplateTag;
+/** Kod w linii bez kolorów: {tec`…`}. */
 export function tec( s: TemplateStringsArray, ...w: unknown[] ): VNode;
 export function tec( a: TecLanguage | TemplateStringsArray, ...w: unknown[] ): VNode | TemplateTag {
 	if ( typeof a === "string" ) return ( s, ...w2 ) => <Tec lang={a}>{verbatim( s, w2 )}</Tec>;
 	return <Tec>{verbatim( a, w )}</Tec>;
 }
+/** Wynik `tec`: węzeł JSX albo tag, gdy podano język. */
 export type OutTec = VNode | TemplateTag;
 
 /** Opcje bloku dla {tecs({ … })`…`}: język i szerokość. */
 export interface TecsOptions {
+	/** język do kolorowania składni */
 	lang?: TecLanguage;
+	/** szerokość bloku, np. "50%" */
 	widthTrim?: Width;
 }
 
@@ -117,6 +141,7 @@ export interface TecsOptions {
  * — bez pierwszej/ostatniej pustej linii i bez wspólnego wcięcia.
  */
 export function tecs( options: TecLanguage | TecsOptions ): TemplateTag;
+/** Kod wielolinijkowy bez kolorów: {tecs`…`}. */
 export function tecs( s: TemplateStringsArray, ...w: unknown[] ): VNode;
 export function tecs( a: TecLanguage | TecsOptions | TemplateStringsArray, ...w: unknown[] ): VNode | TemplateTag {
 	if ( isTemplate( a ) ) return <Tec block>{dedent( verbatim( a, w ) )}</Tec>;

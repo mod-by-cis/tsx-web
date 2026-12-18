@@ -1,0 +1,18 @@
+import { useState } from "@cis/tsx-web/remap/preact/hooks";
+import { hydrate } from "@cis/tsx-web/page/hydration";
+
+/** Ożywa w przeglądarce: reaguje na kliknięcia. */
+function {{Name}}() {
+	const [ count, setCount ] = useState( 0 );
+	return (
+		<button type="button" class="{{kebab}}" onClick={() => setCount( count + 1 )}>
+			{{label}}: {count}
+		</button>
+	);
+}
+
+const {{Name}}Hydrated = hydrate( import.meta.url, {{Name}} );
+export default {{Name}}Hydrated;
+
+/** Podgląd na stronie /__parts w deno task dev. */
+export const preview = () => <{{Name}}Hydrated />;

@@ -4,12 +4,30 @@
 // ORCID: https://orcid.org/0009-0009-2907-3792
 // Repository: https://github.com/mod-by-cis/tsx-web
 
+/**
+ * Stan gałęzi stron: sygnał, którego wartość przetrwa przejście na inną stronę (sessionStorage).
+ *
+ * Używa się go w pliku `web/routes/…/_state.ts`; obejmuje stronę w tym folderze i strony pod nią.
+ *
+ * ```tsx
+ * import { signal } from "@cis/tsx-web/remap/@preact/signals";
+ * import { sessionState } from "@cis/tsx-web/page/state";
+ *
+ * export const counter = sessionState( import.meta.url, "counter", signal( 0 ) );
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Pliki-projektu | Pliki projektu} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Project-files | Project files} (EN)
+ *
+ * @module
+ */
 /** Wartość, którą da się zapisać jako JSON. */
 export type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
 
 /** To, czego potrzeba z sygnału @preact/signals: wartość i powiadamianie o jej zmianie. */
 export interface StoredSignal<T extends Json> {
+	/** bieżąca wartość */
 	value: T;
+	/** woła `fn` przy każdej zmianie; zwraca funkcję, która to kończy */
 	subscribe( fn: ( value: T ) => void ): () => void;
 }
 

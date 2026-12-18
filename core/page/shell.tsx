@@ -14,6 +14,7 @@ import type { ImportMap } from "../config/importmap.ts";
 import { STICKY_BARS } from "./sticky-bars.ts";
 import { BROWSER_START } from "../paths/package.ts";
 import { h } from "../preact/bridge.ts";
+import { DEV_ATTR, DevWarnings } from "./dev-notices.ts";
 import type { ComponentChildren, VNode } from "../preact/types.ts";
 
 export interface PageShellProps {
@@ -28,13 +29,16 @@ export interface PageShellProps {
 	address: string;
 	/** dodatkowy skrypt, np. samoczynne przeładowanie przy testach */
 	headScript?: string | undefined;
+	/** tryb dev (core/server/mode.ts): atrybut na <html> i pasek ostrzeżeń z [dev] warn-only */
+	dev?: boolean;
+	warnings?: readonly string[];
 	children?: ComponentChildren;
 }
 
-export function PageShell( { title, language, css, katexCss, importMap, guide, address, headScript, children }: PageShellProps ): VNode {
+export function PageShell( { title, language, css, katexCss, importMap, guide, address, headScript, dev = false, warnings = [], children }: PageShellProps ): VNode {
 	const { Provider } = Anchors();
 	return (
-		<html lang={language}>
+		<html lang={language} {...( dev ? { [DEV_ATTR]: "" } : {} )}>
 			<head>
 				<meta charset="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -54,6 +58,7 @@ export function PageShell( { title, language, css, katexCss, importMap, guide, a
 			</head>
 			{/* świeży zbiór kotwic na każde renderowanie strony: unikalne id nagłówków */}
 			<body>
+				{dev && <DevWarnings warnings={warnings} />}
 				{/* nawigacja z eksportów `guide` stron (core/routes/guidebar.tsx); `address` otwiera gałąź bieżącej strony */}
 				<GuidebarShell guide={guide} address={address} />
 				<Provider value={new Set()}>{children}</Provider>

@@ -1,0 +1,6 @@
+import type { ComponentChildren } from "@cis/tsx-web/remap/preact";
+
+/** Rama strony z tego folderu i stron pod nią; strona przychodzi jako `children`. */
+export default function Layout( { children }: { children?: ComponentChildren } ) {
+	return <div class="{{kebab}}">{children}</div>;
+}

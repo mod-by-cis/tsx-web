@@ -5,7 +5,7 @@
 // Repository: https://github.com/mod-by-cis/tsx-web
 
 /**
- * Wolny port dla testów (`deno task readText-pisz`): 8000, a gdy jest zajęty — pierwszy wolny po nim.
+ * Wolny port dla testów (`deno task dev`): 8000, a gdy jest zajęty — pierwszy wolny po nim.
  *
  * Tylko dla testów. W produkcji adres jest ustalony z góry, więc zajęty port ma zatrzymać serwer
  * błędem, a nie przenieść go po cichu pod inny adres.

@@ -8,6 +8,21 @@
 /** @jsx h */
 /** @jsxFrag Fragment */
 
+/**
+ * Nawigacja (guidebar): miejsce strony w pasku nawigacji, sprawdzane przez kompilator.
+ *
+ * Strona eksportuje `guide`; silnik buduje z tych eksportów nawigację każdej strony.
+ *
+ * ```tsx
+ * import { RoutesGuide } from "@cis/tsx-web/routes/guidebar";
+ *
+ * export const guide = RoutesGuide( { pos: "A1", name: "Wzory", tag: "1.1" } );
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Nawigacja-RoutesGuide | Nawigacja RoutesGuide} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Navigation-RoutesGuide | Navigation RoutesGuide} (EN)
+ *
+ * @module
+ */
 import { Fragment, h } from "../preact/bridge.ts";
 import type { VNode } from "../preact/types.ts";
 
@@ -29,7 +44,8 @@ import type { VNode } from "../preact/types.ts";
 
 // ——— typy: pozycja i numer sprawdzane przez kompilator ———
 
-type Upper =
+/** Wielka litera A–Z. */
+export type Upper =
 	| "A"
 	| "B"
 	| "C"
@@ -56,11 +72,13 @@ type Upper =
 	| "X"
 	| "Y"
 	| "Z";
-type Lower = Lowercase<Upper>;
-type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
+/** Mała litera a–z. */
+export type Lower = Lowercase<Upper>;
+/** Cyfra 0–9. */
+export type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
 
 /** Reszta pozycji po pierwszej wielkiej literze; `T` — rodzaj bieżącego ciągu: W (wielkie), C (cyfry), M (małe). */
-type PositionRest<S extends string, T extends "W" | "C" | "M"> = S extends "" ? true
+export type PositionRest<S extends string, T extends "W" | "C" | "M"> = S extends "" ? true
 	: S extends `${infer Z}${infer R}` ? Z extends Upper ? T extends "W" ? PositionRest<R, "W"> : false
 		: Z extends Digit ? PositionRest<R, "C">
 		: Z extends Lower ? T extends "W" ? false : PositionRest<R, "M">
@@ -69,10 +87,11 @@ type PositionRest<S extends string, T extends "W" | "C" | "M"> = S extends "" ? 
 
 /** `S`, jeśli to poprawna pozycja; inaczej opis błędu, który kompilator pokaże przy `pos`. */
 export type Position<S extends string> = S extends `${Upper}${infer R}` ? PositionRest<R, "W"> extends true ? S : PositionError : PositionError;
-type PositionError = "❌ pos: wielkie litery, potem na zmianę cyfry i małe litery, np. A, B1, A1a2a3";
+/** Komunikat błędu `pos`, który kompilator pokazuje zamiast typu. */
+export type PositionError = "❌ pos: wielkie litery, potem na zmianę cyfry i małe litery, np. A, B1, A1a2a3";
 
 /** Reszta numeru; `T` — K (po kropce albo na początku: musi być cyfra), D (po cyfrze). */
-type TagNumberRest<S extends string, T extends "K" | "D"> = S extends "" ? T extends "D" ? true : false
+export type TagNumberRest<S extends string, T extends "K" | "D"> = S extends "" ? T extends "D" ? true : false
 	: S extends `${infer Z}${infer R}` ? Z extends Digit ? TagNumberRest<R, "D"> : Z extends "." ? T extends "D" ? TagNumberRest<R, "K"> : false : false
 	: false;
 
@@ -81,8 +100,11 @@ export type TagNumber<S extends string> = TagNumberRest<S, "K"> extends true ? S
 
 /** Miejsce strony w nawigacji (to, co eksportuje index.tsx jako `guide`). */
 export interface RoutesGuide {
+	/** miejsce w nawigacji: wielkie litery, potem na zmianę cyfry i małe litery, np. "A", "B1", "A1a2" */
 	readonly pos: string;
+	/** napis w nawigacji; domyślnie adres strony */
 	readonly name?: string;
+	/** numer rozdziału przed napisem, np. "1.5" */
 	readonly tag?: string;
 }
 
@@ -97,16 +119,22 @@ export function RoutesGuide<const P extends string, const T extends string = nev
 // ——— drzewo nawigacji (raz, przy starcie serwera) ———
 
 /** Węzeł nawigacji: pozycja, strona [adres, napis] (grupa bez strony jej nie ma) i dzieci w kolejności pozycji. */
-interface GuideNode {
+export interface GuideNode {
+	/** pozycja węzła, np. "A1" */
 	readonly pos: string;
+	/** strona na tej pozycji: [adres, napis]; grupa bez własnej strony jej nie ma */
 	page?: readonly [ address: string, label: string ];
+	/** węzły o jeden poziom głębiej */
 	readonly children: GuideNode[];
 }
 
 /** Nawigacja całego serwisu: korzeń, węzeł każdej strony z `guide` i adresy wszystkich stron (do rozpoznania 404). */
 export interface SiteGuide {
+	/** korzeń drzewa (pozycja "") */
 	readonly root: GuideNode;
+	/** węzeł strony według jej adresu */
 	readonly byAddress: ReadonlyMap<string, GuideNode>;
+	/** adresy wszystkich stron, także tych bez `guide` */
 	readonly pages: ReadonlySet<string>;
 }
 
@@ -126,10 +154,12 @@ function compare( a: GuideNode, b: GuideNode ): number {
 /**
  * Drzewo nawigacji z wpisów [adres, guide, plik] stron. Błędy zatrzymują serwer przy starcie:
  * zła pozycja albo numer (gdy ktoś ominął `RoutesGuide`) i dwie strony na tej samej pozycji.
+ * Z `warn` (w dev, gdy `warn-only` ma "guide") błąd nie zatrzymuje startu: trafia do `warn`, a strony nie ma w nawigacji.
  */
 export function buildSiteGuide(
 	entries: readonly (readonly [ address: string, guide: RoutesGuide, file: string ])[],
 	allAddresses: readonly string[],
+	warn?: ( message: string ) => void,
 ): SiteGuide {
 	const root: GuideNode = { pos: "", children: [] };
 	const nodes = new Map<string, GuideNode>( [ [ "", root ] ] );
@@ -146,10 +176,19 @@ export function buildSiteGuide(
 		return created;
 	};
 	for ( const [ address, { pos, name, tag }, file ] of entries ) {
-		if ( !POSITION_PATTERN.test( pos ) ) throw new Error( `${file}: guide.pos "${pos}" — wielkie litery, potem na zmianę cyfry i małe litery, np. A, B1, A1a2a3` );
-		if ( tag !== undefined && !TAG_PATTERN.test( tag ) ) throw new Error( `${file}: guide.tag "${tag}" — cyfry rozdzielone kropkami, np. 1.5` );
 		const previous = files.get( pos );
-		if ( previous !== undefined ) throw new Error( `guide.pos "${pos}" jest w dwóch stronach: ${previous} i ${file}` );
+		const problem = !POSITION_PATTERN.test( pos )
+			? `${file}: guide.pos "${pos}" — wielkie litery, potem na zmianę cyfry i małe litery, np. A, B1, A1a2a3`
+			: tag !== undefined && !TAG_PATTERN.test( tag )
+			? `${file}: guide.tag "${tag}" — cyfry rozdzielone kropkami, np. 1.5`
+			: previous !== undefined
+			? `guide.pos "${pos}" jest w dwóch stronach: ${previous} i ${file}`
+			: undefined;
+		if ( problem !== undefined ) {
+			if ( warn === undefined ) throw new Error( problem );
+			warn( problem );
+			continue;
+		}
 		files.set( pos, file );
 		const w = nodeAt( pos );
 		const labelText = name ?? address;
@@ -173,7 +212,9 @@ function withChildren( w: GuideNode, depth: number ): (readonly [ nodeAt: GuideN
 	return w.children.length === 0 ? [] : [ [ w, depth ], ...w.children.flatMap( ( d ) => withChildren( d, depth + 1 ) ) ];
 }
 
+/** Dane paska nawigacji. */
 export interface GuidebarShellProps {
+	/** nawigacja całego serwisu */
 	guide: SiteGuide;
 	/** adres bieżącego żądania: strona otwiera swoją gałąź; adres spoza stron (404) zaznacza „?” */
 	address: string;

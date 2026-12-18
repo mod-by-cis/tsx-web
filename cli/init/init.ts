@@ -10,6 +10,7 @@ import { setUpGit } from "./git.ts";
 import { localPackage } from "./local-package.ts";
 import { formatBilingual } from "../bilingual.ts";
 import { askSettings } from "./questions.ts";
+import { readTypeFile, TYPE_FILES } from "../types/type-files.ts";
 import { parse } from "@std/jsonc";
 import index from "../../templates/index.tsx" with { type: "text" };
 import style from "../../templates/styles.css" with { type: "text" };
@@ -17,15 +18,6 @@ import extensions from "../../templates/vscode-extensions.jsonc" with { type: "t
 import tsconfig from "../../templates/tsconfig.json" with { type: "text" };
 import gitattributes from "../../templates/gitattributes.txt" with { type: "text" };
 import gitignore from "../../templates/gitignore.txt" with { type: "text" };
-
-/** Deklaracje dla edytora. Deno i Ende deklarują to samo, więc projekt dostaje tylko plik programu, w którym działa `init`. */
-const TYPE_FILES = [ "Ende" in globalThis ? "ende.d.ts" : "deno.d.ts", "preact.d.ts", "preact-signals.d.ts", "LICENSE-MIT.txt" ] as const;
-
-/**
- * Plik z types/ w paczce. Czytany dopiero, gdy jest potrzebny, a nie importem: import wciągnąłby te
- * deklaracje do sprawdzania typów paczki, gdzie kłócą się z typami wbudowanymi w Deno.
- */
-const readTypeFile = async ( file: typeof TYPE_FILES[number] ): Promise<string> => await ( await fetch( new URL( `../../types/${file}`, import.meta.url ) ) ).text();
 
 /**
  * `init name` — nowy projekt w nowym folderze; `init` — dodanie do projektu w bieżącym folderze.
