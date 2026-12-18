@@ -1,6 +1,6 @@
 {
 	"name": "@cis/tsx-web",
-	"version": "0.1.0-rc.1",
+	"version": "0.1.0",
 	"license": "MPL-2.0",
 	"exports": {
 		".": "./mod.ts",
@@ -17,6 +17,7 @@
 	"publish": {
 		"exclude": [
 			"!types/",
+			"CLAUDE.md",
 			".gitattributes",
 			".githooks/"
 		]

@@ -58,7 +58,9 @@ export async function collectParts( pages: readonly (readonly [ address: string,
 		}
 		const kind = PROJECT_KINDS.find( ( [ , file ] ) => file.test( url ) )?.[0] ?? "element";
 		const hasCss = ( await Deno.stat( new URL( url.replace( /\.tsx$/, ".css" ) ) ).catch( () => null ) )?.isFile === true;
-		const module: { preview?: unknown } = await import( url );
+		// adres file:// zapisany wprost, jak w core/server/start.tsx: deno publish rozpoznaje taki import i go nie ostrzega
+		const file = new URL( url );
+		const module: { preview?: unknown } = await import( `file://${file.host}${file.pathname}` );
 		const preview = typeof module.preview === "function" ? module.preview as () => ComponentChildren : undefined;
 		rows.push( [ kind, decodeURIComponent( url.slice( projectRoot().length ) ), addresses, hasCss, preview ] );
 	}

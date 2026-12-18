@@ -7,7 +7,7 @@
 /**
  * TSX-WEB — framework do tworzenia stron internetowych w HTML, CSS, TypeScript i Preact, bez etapu budowania.
  *
- * Nowy projekt: `deno run -A --reload jsr:@cis/tsx-web@0.1.0-rc.1 init nazwa-projektu`
+ * Nowy projekt: `deno run -A --reload jsr:@cis/tsx-web init nazwa-projektu`
  *
  * Plik startowy projektu:
  *

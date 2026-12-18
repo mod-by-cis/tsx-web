@@ -6,186 +6,136 @@
   Repository: https://github.com/mod-by-cis/tsx-web
 -->
 
-# TSX-WEB
+# 🌐 TSX-WEB
 
-**TSX-WEB to framework do tworzenia stron internetowych w HTML, CSS, TypeScript i Preact, bez etapu budowania.**
+[![JSR](https://jsr.io/badges/@cis/tsx-web)](https://jsr.io/@cis/tsx-web)
 
-Piszesz, zapisujesz plik i od razu widzisz stronę w przeglądarce.
+**Strony internetowe w HTML, CSS, TypeScript i Preact. Bez etapu budowania.**
 
-Dokumentacja: [po polsku](https://github.com/mod-by-cis/tsx-web/wiki/Czym-jest-TSX-WEB) · [in English](https://github.com/mod-by-cis/tsx-web/wiki/What-is-TSX-WEB)
+✍️ Piszesz. 💾 Zapisujesz. 👀 Od razu widzisz stronę w przeglądarce.
 
-Od pustego folderu do gotowej strony: [Pierwsza strona krok po kroku](https://github.com/mod-by-cis/tsx-web/wiki/Pierwsza-strona) ·
-[First site, step by step](https://github.com/mod-by-cis/tsx-web/wiki/First-site). Przykłady z `<canvas>`, three.js i SVG:
-[Przykłady ożywiania](https://github.com/mod-by-cis/tsx-web/wiki/Przykłady-ożywiania).
+## 📚 Dokumentacja
 
-## Dla kogo
+|                  | Po polsku                                                                             | In English                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 🏠 Wiki          | [Czym jest TSX-WEB](https://github.com/mod-by-cis/tsx-web/wiki/Czym-jest-TSX-WEB)     | [What is TSX-WEB](https://github.com/mod-by-cis/tsx-web/wiki/What-is-TSX-WEB)       |
+| 👣 Krok po kroku | [Pierwsza strona](https://github.com/mod-by-cis/tsx-web/wiki/Pierwsza-strona)         | [First site](https://github.com/mod-by-cis/tsx-web/wiki/First-site)                 |
+| 🎨 Przykłady     | [Przykłady ożywiania](https://github.com/mod-by-cis/tsx-web/wiki/Przykłady-ożywiania) | [Hydration examples](https://github.com/mod-by-cis/tsx-web/wiki/Hydration-examples) |
+| 🧰 Polecenia     | [Polecenia](https://github.com/mod-by-cis/tsx-web/wiki/Polecenia)                     | [Commands](https://github.com/mod-by-cis/tsx-web/wiki/Commands)                     |
+| 🎯 Cele          | [Cele](https://github.com/mod-by-cis/tsx-web/wiki/Cele)                               | [Goals](https://github.com/mod-by-cis/tsx-web/wiki/Goals)                           |
 
-1. Chcesz coś przedstawić: projekt, dokumentację, pomysł, narzędzie.
-2. Wybierasz do tego HTML, CSS, TypeScript i Preact.
-3. Nie chcesz ustawiać programów budujących. Strona ma działać od razu po wyjęciu z pudełka, więc wybierasz TSX-WEB.
-4. Na końcu wybierasz, w czym go uruchomisz:
-   - **Deno** — działa już teraz
-   - **Ende** — w przygotowaniu
-   - **własne środowisko TSX-WEB (WebAssembly)** — cel projektu, docelowo domyślne
+## ✨ Co dostajesz
 
-Framework jest w paczce. W projekcie masz tylko swoją stronę, ustawienia i krótki plik startowy.
+- 🚀 **Nowoczesny zestaw:** TypeScript i TSX z podpowiedziami w edytorze, a na stronie lekki [Preact](https://preactjs.com) i jego sygnały.
+- 📦 **Projekt jedną komendą:** `init` tworzy gotowy do pracy projekt: ustawienia, pierwszą stronę, git i strażnika przed commitem.
+- ⚡ **Bez budowania:** TSX-WEB sam zamienia TypeScript na JavaScript dla przeglądarki. Zapisujesz plik, a strona przeładowuje się sama.
+- 📁 **Folder to adres:** `web/routes/koty/index.tsx` to strona `/koty`. Ramy `_layout.tsx` i stan `_state.ts` obejmują całą gałąź stron.
+- 🏝️ **Ożywianie tylko tam, gdzie trzeba:** serwer rysuje całą stronę, a w przeglądarce ożywają tylko pliki `.hydration.tsx`. Także z `<canvas>`, three.js i SVG.
+- 🧪 **Rury do kodu i wzorów:** `` tec( "ts" )`const x = 1;` `` pokazuje kod w kolorach, a `` tex`\pi r^2` `` rysuje wzór.
+- 🩺 **Błędy widać od razu:** w trybie pisania błąd pokazuje się na stronie, `doctor` sprawdza projekt bez serwera, a `ErrorBoundary` zamyka błąd w jednym miejscu.
+- 🌍 **Gotowe na GitHub Pages:** `deno task ghpages` zapisuje stronę jako zwykłe pliki.
+- 🚫 **Bez Node i npm:** działa w Deno; Ende i własne środowisko w WebAssembly są w przygotowaniu.
 
-Dokąd zmierza projekt: [Cele](https://github.com/mod-by-cis/tsx-web/wiki/Cele).
-
-## Nowy projekt
-
-```sh
-deno run -A --reload jsr:@cis/tsx-web@0.1.0-rc.1 init nazwa-projektu
-```
-
-`init` pyta o ustawienia i tworzy pliki. Bez nazwy dodaje `tsx-web` do projektu w bieżącym folderze. Niczego nie nadpisuje, a wpisy brakujące w istniejącym `deno.json` wypisuje do
-skopiowania.
-
-`init` uruchomione z dysku, np. `deno run -A ../tsx-web/mod.ts init proba`, wpisuje do `deno.json` także `links` ze ścieżką do tej lokalnej paczki. Projekt działa wtedy bez
-publikacji w JSR.
-
-## Polecenia w projekcie
-
-- `deno task dev` — serwer do testów: przeładowuje stronę po zmianie pliku, a gdy port 8000 jest zajęty, bierze następny wolny. Błędy pokazuje na stronie: przy starcie i przy
-  rysowaniu stronę błędu ze śladem stosu, błąd ożywiania w panelu w rogu, ostrzeżenia z `[dev] warn-only` na żółtym pasku
-- `deno task start` — serwer pod stałym adresem: port 8000 albo inny, podany w `deno.json`, np. `deno serve -A --port=80 start.ts`. Zajęty port to błąd
-- `deno task ghpages` — eksport statyczny do `dist/`; dla strony pod podadresem ustaw `BASE=/nazwa-repozytorium/`
-
-## Nowsze wersje bibliotek
+## 🚀 Start
 
 ```sh
-deno run -A jsr:@cis/tsx-web outdated
+deno run -A --reload jsr:@cis/tsx-web init moja-strona
+cd moja-strona
+deno task dev
 ```
 
-Pokazuje, które biblioteki z `deno.json` mają nowszą wersję, także te z `esm.sh`. Niczego nie zmienia. Inny folder podajesz na końcu: `outdated nazwa-projektu`.
+`init` zadaje dziesięć pytań; na każde wystarczy Enter. Bez nazwy dodaje TSX-WEB do projektu w bieżącym folderze i niczego nie nadpisuje.
 
-## Co mogę zaimportować
+💡 `init` uruchomione z dysku, np. `deno run -A ../tsx-web/mod.ts init proba`, wpisuje do `deno.json` także `links` do tej lokalnej paczki. Projekt działa wtedy bez JSR.
 
-```sh
-deno run -A jsr:@cis/tsx-web libs
-deno run -A jsr:@cis/tsx-web libs signals
+## 🗂️ Jak wygląda projekt
+
+```
+moja-strona/
+  deno.json            polecenia i adresy bibliotek
+  ConfigTSXWEB.toml    ustawienia strony
+  start.ts             plik startowy
+  web/
+    routes/            strony: folder to adres
+    assets/            pliki podawane bez zmian, np. styles.css
+  code/                Twoje części: elementy, fragmenty, rury, komponenty ożywiane
 ```
 
-Wypisuje biblioteki z zestawu tsx-web: co z nich można zaimportować, z opisem, kto tego używa (`engine`, `planned`, `available`) i gotową linią importu. Ze słowem pokazuje tylko te
-punkty wejścia, w których nazwie albo opisie ono występuje.
+Części możesz trzymać w dowolnym folderze poza `web/assets/`. Silnik rozpoznaje je po końcówce nazwy: `.element.tsx`, `.fragment.tsx`, `.pipe.tsx`, `.hydration.tsx`. Więcej:
+[Pliki projektu](https://github.com/mod-by-cis/tsx-web/wiki/Pliki-projektu).
 
-## Nowe pliki
+## 🧰 Polecenia
 
-```sh
-deno run -A jsr:@cis/tsx-web new page koty/czarne
-deno run -A jsr:@cis/tsx-web new hydration web/routes/koty/Licznik
-deno run -A jsr:@cis/tsx-web new element code/Karta
-deno run -A jsr:@cis/tsx-web new fragment code/Stopka
-deno run -A jsr:@cis/tsx-web new layout koty
-deno run -A jsr:@cis/tsx-web new state koty
-```
+W projekcie:
 
-Tworzy plik z dobrą końcówką i szkieletem kodu, w folderze projektu. `page`, `layout` i `state` dostają folder trasy w `web/routes/` (`.` to sama `web/routes/`); `hydration`,
-`element` i `fragment` dostają ścieżkę pliku bez końcówki, z nazwą wielką literą. Obok powstaje pusty plik `.css`; `--no-css` go pomija. Istniejących plików nie nadpisuje. Szablony
-`element`, `fragment` i `hydration` mają eksport `preview`: przykład użycia, który w `deno task dev` pokazuje strona `/__parts` (wszystkie części stron, z podglądem).
+| Polecenie              | Co robi                                                                                      |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| 🔁 `deno task dev`     | serwer do pisania: przeładowanie po zapisie, błędy na stronie, `/__parts` z podglądem części |
+| 🌐 `deno task start`   | serwer pod stałym adresem                                                                    |
+| 📤 `deno task ghpages` | zwykłe pliki w `dist/`; dla podadresu ustaw `BASE=/nazwa-repozytorium/`                      |
 
-## Mapa stron
+Z paczki, `deno run -A jsr:@cis/tsx-web …`:
 
-```sh
-deno run -A jsr:@cis/tsx-web routes
-```
+| Polecenie                                   | Co robi                                                                             |
+| ------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 📦 `init [nazwa]`                           | nowy projekt albo dodanie do istniejącego                                           |
+| ✏️ `new <rodzaj> <ścieżka>`                 | nowy plik z szablonu: `page`, `layout`, `state`, `element`, `fragment`, `hydration` |
+| 🗺️ `routes`                                 | mapa stron w terminalu                                                              |
+| 🩺 `doctor`                                 | wszystkie sprawdzenia bez uruchamiania serwera                                      |
+| 📚 `libs [słowo]`                           | co można zaimportować z bibliotek zestawu, z gotową linią importu                   |
+| 🔍 `check-remap`, 🔧 `fix-remap`            | porównanie `deno.json` ze spisem bibliotek, poprawka                                |
+| 🧩 `fix-types`                              | odświeżenie `types/` dla edytora                                                    |
+| 📈 `outdated`                               | biblioteki, które mają nowsze wersje                                                |
+| 📋 `list`, ⏹️ `stop <port>` albo `stop all` | działające serwery TSX-WEB, zatrzymanie                                             |
 
-W folderze projektu wypisuje wszystkie strony: adres, tytuł (w nawiasie domyślny z `ConfigTSXWEB.toml`), miejsce w nawigacji (`guide`), ramy `_layout.tsx` i pliki `_state.ts`,
-które obejmują stronę. Wczytuje strony tak jak serwer, ale portu nie otwiera.
+Szczegóły każdego polecenia: [Polecenia](https://github.com/mod-by-cis/tsx-web/wiki/Polecenia).
 
-## Sprawdzenie projektu
+## 🧩 Co można importować
 
-```sh
-deno run -A jsr:@cis/tsx-web doctor
-```
+| Adres                              | Co daje                                                            |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `@cis/tsx-web/routes/guidebar`     | `RoutesGuide`: miejsce strony w nawigacji                          |
+| `@cis/tsx-web/routes/bindtitle`    | `Title`: nagłówek z kotwicą                                        |
+| `@cis/tsx-web/page/hydration`      | `hydrate`: komponent, który ożywa w przeglądarce                   |
+| `@cis/tsx-web/page/state`          | `sessionState`: sygnał, który przetrwa przejście na inną stronę    |
+| `@cis/tsx-web/page/error-boundary` | `ErrorBoundary`: błąd w środku nie psuje reszty strony             |
+| `@cis/tsx-web/pipes/tec`           | `tec`, `tecs`: kod z kolorami                                      |
+| `@cis/tsx-web/pipes/tex`           | `tex`, `texBlock`: wzory                                           |
+| `@cis/tsx-web/elements/table`      | `Table`, `Box`, `Row`, `Col`, `repeat`: siatka do układania strony |
+| `@cis/tsx-web/elements/title`      | `TitleSection`, `TitleArticle`: nagłówek razem z treścią           |
 
-W folderze projektu robi wszystkie sprawdzenia bez uruchamiania serwera: pliki projektu (`deno.json`, `start.ts`, `ConfigTSXWEB.toml`), biblioteki w porównaniu ze spisem tsx-web,
-strony (ramy, `guide`, zasięg `_state.ts`), komponenty ożywiane (czy loader zamienia je na JavaScript) osierocone pliki `.css` i `types/` w porównaniu z paczką. Przy każdym kroku
-pisze `ok`, `uwaga` albo `błąd`. Gdy jest błąd, kończy się kodem 1, więc nadaje się do hooka git.
+🎨 CSS każdej części trafia tylko na strony, które jej używają.
 
-## Typy dla edytora
+📚 Biblioteki z zestawu (Preact, sygnały, KaTeX, highlight.js) mają w `deno.json` także drugą nazwę z przedrostkiem `@cis/tsx-web/remap/`, np. `@cis/tsx-web/remap/preact/hooks`. Od
+razu widać, że pochodzą z zestawu TSX-WEB. Wersje ustala TSX-WEB, a silnik przy starcie sprawdza, czy się zgadzają.
 
-```sh
-deno run -A jsr:@cis/tsx-web fix-types
-```
+## 🧪 Rury (pipes)
 
-Odświeża `types/` w projekcie plikami typów z paczki (tymi samymi, które daje `init`). Brakujący plik tworzy (`+`), inny niż w paczce zastępuje (`~`), a starą wersję przenosi do
-`__to_delete/types/`; taki sam pomija (`=`). Zachowuje końce wierszy starego pliku. Innych plików w `types/` ani `tsconfig.json` nie dotyka.
+Rura to rodzaj makra: dostajesz coś, pisząc coś innego albo opisując to w jakimś języku. Wzór w LaTeX staje się narysowanym wzorem, a kod programu blokiem w kolorach.
 
-## Zgodność ze spisem tsx-web
+Rura to zawsze szablon z tagiem (tagged template):
 
-```sh
-deno run -A jsr:@cis/tsx-web check-remap
-deno run -A jsr:@cis/tsx-web fix-remap
-```
+| Postać                            | Przykład                                                   |
+| --------------------------------- | ---------------------------------------------------------- |
+| `` tag`treść` ``                  | `` tec`const x = 1;` ``, `` tex`a^2 + b^2` ``              |
+| `` tag( parametry… )`treść` ``    | `` tec( "ts" )`const x = 1;` ``                            |
+| każda z nich, ze wstawkami `${…}` | `` tec( "ts" )`const x = ${2 + 3};` `` daje `const x = 5;` |
 
-`check-remap` porównuje `deno.json` ze spisem bibliotek tsx-web (`mapping/`) i wypisuje brakujące albo inne wiersze; niczego nie zmienia. `fix-remap` je dopisuje i poprawia, a w
-`ConfigTSXWEB.toml` dopisuje brakujące nazwy do `browser-imports`. Inne wiersze, np. własne biblioteki, zostają. Inny folder podajesz na końcu.
+Wstawka `${…}` to zwykły JavaScript: liczy się przed rurą, a wynik wchodzi do treści jako tekst. Komponent z samymi właściwościami to element, nie rura.
 
-## Działające serwery
+## ⚙️ ConfigTSXWEB.toml
 
-```sh
-deno run -A jsr:@cis/tsx-web list
-deno run -A jsr:@cis/tsx-web stop 8001
-deno run -A jsr:@cis/tsx-web stop all
-```
+| Klucz               | Co ustawia                                                                        |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `lang`              | język strony                                                                      |
+| `title`             | tytuł strony, która nie eksportuje własnego `title`                               |
+| `browser-imports`   | biblioteki z `deno.json` dostępne w przeglądarce                                  |
+| `loader`            | `"@deno/loader with node:fs"` albo `"loader without node"` (wymaga TypeScriptu 7) |
+| `[dev]` `warn-only` | tylko w `deno task dev`: błędy, które mają być ostrzeżeniem, np. `"guide"`        |
 
-`list` wypisuje działające serwery tsx-web, `stop` zatrzymuje jeden (według portu) albo wszystkie. Innych programów `stop` nie rusza, nawet gdy zajmują podany port.
+Wszystkie klucze i ich wartości: [Ustawienia](https://github.com/mod-by-cis/tsx-web/wiki/Ustawienia-ConfigTSXWEB).
 
-## Plik startowy
-
-```ts
-import { start } from "@cis/tsx-web";
-import hljs from "highlight.js/lib/common";
-import katex from "katex";
-import * as preact from "preact";
-import { renderToString } from "preact-render-to-string";
-
-export default await start( import.meta.url, { preact, renderToString, hljs, katex } );
-```
-
-Biblioteki z `esm.sh` pobiera projekt i podaje je silnikowi, bo JSR nie pozwala paczkom importować z `https://`.
-
-## ConfigTSXWEB.toml
-
-- `lang` — język strony
-- `title` — tytuł strony, która nie eksportuje własnego `title`
-- `browser-imports` — biblioteki z `deno.json` dostępne w ożywianych komponentach
-- `loader` — czym zamieniać TS/TSX na JS dla przeglądarki:
-  - `"@deno/loader with node:fs"` — bez dodatkowych programów, ale używa modułów `node:` wbudowanych w Deno
-  - `"loader without node"` — całkowicie bez Node, dla Deno i Ende; wymaga natywnego TypeScriptu 7, szukanego kolejno:
-    1. w zmiennej `TSGO` (pełna ścieżka do `tsc` albo `tsgo`)
-    2. w rozszerzeniu VS Code [TypeScript (Native Preview)](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview); `init` może je polecić w
-       `.vscode/extensions.json`
-    3. jako `tsgo` w `PATH`
-- `[dev]` `warn-only = [ … ]` — tylko w `deno task dev`: sprawdzenia, które zamiast zatrzymać serwer dają ostrzeżenie: `"guide"`, `"state-scope"`, `"libraries"`. `start`, `ghpages`
-  i `doctor` dalej się na nich zatrzymują
-
-## Co można importować
-
-- `@cis/tsx-web/routes/guidebar` — `RoutesGuide`: miejsce strony w nawigacji (guidebar)
-- `@cis/tsx-web/routes/bindtitle` — `Title`: nagłówek z kotwicą
-- `@cis/tsx-web/page/hydration` — `hydrate`: komponent, który ożywa w przeglądarce i reaguje na użytkownika
-- `@cis/tsx-web/page/state` — `sessionState`: sygnał zapisany w `sessionStorage`, do pliku `_state.ts`
-- `@cis/tsx-web/page/error-boundary` — `ErrorBoundary`: osłona miejsca strony; błąd w środku nie psuje reszty (w `dev` czerwona ramka z komunikatem)
-- `@cis/tsx-web/pipes/tec` — `tec`, `tecs`: kod z kolorami
-- `@cis/tsx-web/pipes/tex` — `tex`, `texBlock`: wzory
-
-Rura (pipe) to rodzaj makra: dostajesz coś, pisząc coś innego albo opisując to w jakimś języku (np. wzór w LaTeX, który rysuje KaTeX). Zapisuje się ją zawsze jako szablon z tagiem
-(tagged template): `` tag`treść` `` albo `` tag( parametry… )`treść` ``, np. `` tec`const x = 1;` ``, `` tec( "ts" )`const x = 1;` ``, `` tex`a^2` ``. Treść jest w dowolnym
-wybranym języku, a rura zamienia ją na fragment strony. Komponent z samymi właściwościami to element, nie rura.
-
-Opcjonalne elementy, czyli nowe znaczniki HTML:
-
-- `@cis/tsx-web/elements/table` — `Table`, `Box`, `Row`, `Col`, `repeat`
-- `@cis/tsx-web/elements/title` — `TitleSection`, `TitleArticle`
-
-CSS tych części trafia tylko na strony, które ich używają.
-
-Biblioteki z zestawu tsx-web (spis w `mapping/`) `init` wpisuje do `deno.json` także z przedrostkiem `@cis/tsx-web/remap/`, np. `@cis/tsx-web/remap/preact/hooks`,
-`@cis/tsx-web/remap/@preact/signals`. Wersje ustala tsx-web; przy starcie silnik sprawdza, czy `deno.json` się z nimi zgadza.
-
-## Praca nad paczką
+## 🛠️ Praca nad paczką
 
 Raz po sklonowaniu repozytorium włącz strażnika, który przed każdym commitem sprawdza `deno fmt` i `deno lint`:
 
@@ -193,20 +143,17 @@ Raz po sklonowaniu repozytorium włącz strażnika, który przed każdym commite
 git config core.hooksPath .githooks
 ```
 
-## Skąd nazwa
+Dokumentacja jest w osobnym repozytorium wiki: `git clone https://github.com/mod-by-cis/tsx-web.wiki.git book`.
+
+## 📝 Definicje typów
+
+Pliki z `types/` pozwalają edytorowi podpowiadać funkcje Deno, Ende, Preacta i sygnałów, z opisami po polsku. `init` je kopiuje, a `fix-types` odświeża. Autorami tych definicji są
+twórcy Deno, Ende i Preacta, licencja [MIT](./types/LICENSE-MIT.txt). Więcej: [Definicje typów](https://github.com/mod-by-cis/tsx-web/wiki/Definicje-typów).
+
+## 🏷️ Skąd nazwa
 
 Piszesz w plikach **TSX**, a **web** to zarazem strona internetowa i **Web**Assembly.
 
-## Definicje typów
+## 📜 Licencja
 
-Dzięki plikom z `types/` edytor podpowiada, jakie funkcje istnieją i co przyjmują, z opisami po polsku. Więcej:
-[Definicje typów](https://github.com/mod-by-cis/tsx-web/wiki/Definicje-typów).
-
-- `deno.d.ts` — Deno
-- `ende.d.ts` — Ende
-- `preact.d.ts` — Preact, hooki, JSX i `preact-render-to-string`
-- `preact-signals.d.ts` — `@preact/signals-core`, `@preact/signals` i `@preact/signals/utils`
-
-`deno.d.ts` i `ende.d.ts` deklarują to samo, więc w projekcie może być tylko jeden z nich. `init` wybiera go według programu, w którym działa.
-
-Autorami tych definicji są twórcy Deno, Ende i Preacta. Licencja: [MIT](./types/LICENSE-MIT.txt).
+[MPL-2.0](./LICENSE)

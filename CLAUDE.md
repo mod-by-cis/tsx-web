@@ -25,7 +25,7 @@ autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 - Identyfikatory w kodzie (zmienne, stałe, funkcje, klasy, typy, przestrzenie nazw) są po angielsku, także te, które wpisuje użytkownik: `title` (dawniej `tytul`), `repeat`
   (`powtorz`), `texBlock` (`texBlok`), `<Tec block>` (`blok`).
 - Zadania projektu: `deno task start` (dawniej `czytaj`), `deno task dev` (`czytaj-pisz`), `deno task ghpages`. Zmienne środowiska: `RELOAD` (dawniej `PRZELADUJ`), `BASE` (`BAZA`).
-- Wersja paczki: kandydat do wydania (`0.1.0-rc.1`).
+- Wersja paczki: `0.1.0`. `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.json`).
 - Biblioteki z esm.sh ustala tsx-web: karty w `mapping/` (źródło: pole `exports` z package.json każdej paczki). `init` wpisuje z nich `imports` i `browser-imports`; każdy wiersz ma
   bliźniaka z przedrostkiem `@cis/tsx-web/remap/`. Paczka nie może eksportować niczego pod `./remap/`. Przy starcie `core/config/library-versions.ts` porównuje `deno.json` projektu
   z kartami: inny adres zatrzymuje start, brak wiersza daje ostrzeżenie.
@@ -164,6 +164,8 @@ z tagiem (tagged template, ECMAScript), a nie jako dowolny komponent. Ma jedną 
 
 - `` tag`treść` `` — bez parametrów, np. `` tec`const x = 1;` ``, `` tex`a^2 + b^2` ``
 - `` tag( parametry… )`treść` `` — z parametrami, np. `` tec( "ts" )`const x = 1;` ``, `` tecs( { lang: "ts" } )`…` ``
+- w obu postaciach treść może mieć wstawki `${…}`: zwykły JavaScript, liczony przed rurą, a wynik wchodzi do treści jako tekst, np. `` tec( "ts" )`const x = ${2 + 3};` `` →
+  `const x = 5;`
 
 Treść między odwrotnymi apostrofami jest w dowolnym wybranym języku (TypeScript, LaTeX…), a rura zamienia ją na węzeł JSX. Plik `.pipe.tsx` może obok rury eksportować komponent,
 który ją rysuje (`Tec`, `Tex`), ale wejściem rury jest zawsze szablon z tagiem. Komponent, który przyjmuje tylko właściwości i dzieci, to element (`.element.tsx`), a nie rura.

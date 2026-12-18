@@ -6,7 +6,6 @@
 
 import { init } from "./init/init.ts";
 import { formatBilingual } from "./bilingual.ts";
-import packageConfig from "../deno.json" with { type: "json" };
 import { printLibs } from "./libs.ts";
 import { createNew, isNewKind } from "./new/new.ts";
 import { runRoutes } from "./routes.ts";
@@ -35,9 +34,9 @@ export async function runCommand( [ name, ...rest ]: readonly string[] ): Promis
 	if ( name === "check-remap" && rest.length <= 1 ) return await checkRemap( rest[0] );
 	if ( name === "fix-remap" && rest.length <= 1 ) return await fixRemap( rest[0] );
 	console.error( formatBilingual( [ "New project in a new folder:", "Nowy projekt w nowym folderze:" ] ) );
-	console.error( `    deno run -A --reload jsr:@cis/tsx-web@${packageConfig.version} init project-name\n` );
+	console.error( `    deno run -A --reload jsr:@cis/tsx-web init project-name\n` );
 	console.error( formatBilingual( [ "Add to the project in the current folder:", "Dodanie do projektu w bieżącym folderze:" ] ) );
-	console.error( `    deno run -A --reload jsr:@cis/tsx-web@${packageConfig.version} init\n` );
+	console.error( `    deno run -A --reload jsr:@cis/tsx-web init\n` );
 	console.error( formatBilingual( [ "Libraries with newer versions:", "Biblioteki, które mają nowsze wersje:" ] ) );
 	console.error( "    deno run -A jsr:@cis/tsx-web outdated [folder]\n" );
 	console.error( formatBilingual( [ "Libraries in the tsx-web set, what to import from them:", "Biblioteki z zestawu tsx-web, co z nich zaimportować:" ] ) );
