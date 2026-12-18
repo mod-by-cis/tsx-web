@@ -205,6 +205,17 @@ Klucze są po angielsku, komentarze po polsku: `lang` (dawniej `jezyk`), `title`
   API Deno ani `node:` i silnik wysyła je do przeglądarki. Tylko Deno: `mod.ts` (serwer i polecenia); tylko serwer: `pipes/tex`, `routes/guidebar`. Node.js, Bun i Cloudflare
   Workers: nie, bo serwer używa API Deno. Nowy kod w tych punktach wejścia nie może sięgać do `Deno.*`.
 
+## Plany (ustalone przez autora, 18–19 grudnia 2026)
+
+Szczegóły i otwarte pytania: `roadmap.md`.
+
+- **🟦 Plan pierwszy, serce (zostaje):** Deno + VS Code z `tsgo`, projekt w TypeScript 7.1 z Preact 11.3, biblioteki z JSR, esm.sh albo lokalne; `@cis/tsx-web` uruchamia stronę,
+  eksport na GitHub Pages. Później: Ende zamiast Deno, inne miejsca publikacji, praca tylko lokalnie.
+- **🟩 Plan drugi, tsx-web jako PWA:** strona na GitHub Pages (`https://mod-by-cis.github.io/tsx-web`), instalowana jako PWA, działa bez Deno i bez internetu. Edytor, „START” bez
+  budowania i bez serwera, eksport i import projektu, wspólny Vendor bibliotek dla wszystkich projektów. Rdzeń w Rust → WASM; JS stron wykonuje przeglądarka.
+- **Edytor PWA:** egui + Rust → WASM. Wynik po „START” otwiera się w osobnej karcie.
+- **Zasada wyboru dróg:** najpierw cel (brak długu technologicznego, niezależność), potem szybkość. Własny wbudowany silnik JS (np. V8 przez `deno_core`) jest sprzeczny z celem.
+
 ## W puli dyskusji
 
 Niezatwierdzone. Nie traktuj tego jak ustaleń.

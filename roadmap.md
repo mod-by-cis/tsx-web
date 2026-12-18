@@ -22,6 +22,40 @@ Oznaczenia:
 - ✅ 🚫 Node: zakaz. Żadnych modułów `node:`, npm ani narzędzi Node.
 - ✅ Wybór loadera zniknie, gdy nasz loader bez Node będzie niezawodny.
 
+## 🧭 Dwa plany
+
+### 🟦 Plan pierwszy: serce (mamy dziś)
+
+✅ Ktoś ma na komputerze Deno i VS Code z rozszerzeniem TypeScript (`tsgo`). W swoim projekcie pisze w TypeScript 7.1, używa Preact 11.3 i innych bibliotek z JSR, esm.sh albo
+lokalnych. Uruchamia `@cis/tsx-web` i ma swoje dzieło. Może je wrzucić na GitHub Pages.
+
+✅ Ta koncepcja zostaje. Później: Ende zamiast Deno, inne miejsca niż GitHub Pages, albo tylko lokalnie (to już mamy).
+
+### 🟩 Plan drugi: tsx-web jako PWA
+
+✅ W repozytorium tsx-web robimy stronę na GitHub Pages (`https://mod-by-cis.github.io/tsx-web`), np. jako drugi moduł `web.ts` albo `pwa-web.ts` (❓ nazwa).
+
+- Człowiek wchodzi na stronę i instaluje PWA.
+- Ma edytor: pisze kod, klika „START” i strona działa. Bez budowania, bez serwera.
+- Eksport i import projektu: z PWA do VS Code i odwrotnie. Zapisuje, zamyka, otwiera inny projekt.
+- Nie potrzebuje Deno ani Ende. Wszystko dzieje się w przeglądarce: rdzeń w Rust → WASM.
+- Działa bez internetu. Opcja **Vendor**: potrzebne biblioteki pobiera się raz i są **wspólne dla wszystkich projektów** (nie jak w Node, gdzie każdy projekt pobiera to samo
+  osobno).
+- Pisze w TypeScript 7.1 z Preact 11.3 + Signals, Hydration 2.0, HTML i CSS, tak jak dziś w tsx-web.
+- Może dodawać własne mapy importów z esm.sh (może też z JSR).
+
+✅ **Decyzja (19 grudnia 2026): edytor PWA w egui + Rust → WASM.** Autor sprawdził w swoich projektach (ekliptyka, _4gen, egui-knex), że pisanie na telefonie działa, razem z
+podpowiedziami klawiatury, i że da się zrobić klawisze Ctrl i Alt, których telefon nie ma.
+
+Jak pracuje pan X:
+
+1. Na dowolnym urządzeniu pisze w edytorze PWA @cis/tsx-web.
+2. Klika „START” i ogląda wynik w osobnej karcie.
+3. Pakuje projekt do jednego pliku i wysyła go, np. na pendrive albo na dysk w chmurze.
+4. Pan W otwiera ten plik u siebie: w tej samej PWA albo w planie 🟦 (VS Code + Deno).
+
+Szczegóły techniczne planu drugiego: sekcja 5.
+
 ## 1️⃣ Nowy projekt: dwa wybory
 
 Przy `init` wybieramy dwie niezależne rzeczy.
@@ -96,30 +130,90 @@ Dziś (`core/page/partial-hydration-runtime.ts`): wszystkie wyspy ożywają nara
 
 ❓ Kto wykona JavaScript (komponenty Preacta, `_state.ts`) na serwerze, gdy nie będzie Deno?
 
-O szybkości decyduje JIT: silnik zamienia gorący kod JS w kod maszynowy w trakcie pracy. Silnik JS skompilowany do WASM nie może tego zrobić, więc działa jako interpreter.
+✅ **Zasada:** każdą drogę oceniamy najpierw względem celu (brak długu technologicznego, niezależność), dopiero potem względem szybkości. Szybkość to środek, nie cel.
 
-### Z JIT
+Po co silnik JS poza przeglądarką: wyspy działają w silniku przeglądarki, ale SSR (HTML strony przed wysłaniem) i eksport `ghpages` dzieją się tam, gdzie nie ma przeglądarki: na
+komputerze z serwerem albo w GitHub Actions.
 
-| Droga                                                 | Kto wykonuje JS                         | ✅ Mocne strony                                                                                         | ⚠️ Słabe strony                                                                                                                           |
-| ----------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **A. Deno lub Ende jako gospodarz, WASM robi resztę** | V8                                      | kod Preacta bez zmian; można zaczynać krok po kroku od dzisiejszego silnika                             | nadal potrzebny Deno lub Ende; Ende to fork Deno, więc nie daje pełnej niezależności; potrzebny pośrednik między WASM a JS                |
-| **C. SSR w przeglądarce (Service Worker)**            | silnik przeglądarki                     | nic do instalowania; pasuje do `/web`                                                                   | nie ma serwera: działa tylko w otwartej przeglądarce, roboty i `curl` nic nie dostaną bez eksportu statycznego; JSPI dopiero od Safari 27 |
-| **D1. Własny program w Rust z wbudowanym V8**         | V8 (crate `v8`, tego samego używa Deno) | jeden plik wykonywalny, bez Deno; może robić `dev`, `doctor`, `ghpages`, tryb wifi (wzór: `cargo-x-do`) | V8 to duża biblioteka C++: duży plik, trudniejsze budowanie; trzeba utrzymywać wersje dla Windows, macOS i Linux; najwięcej pracy         |
+❓ Z JIT czy bez JIT: otwarte. JIT zamienia gorący kod JS w kod maszynowy w trakcie pracy, więc przyspiesza długą pracę. Ma też koszty:
 
-### Bez JIT
+- **złożoność i błędy bezpieczeństwa:** w JIT-ach V8, SpiderMonkey i JavaScriptCore regularnie znajduje się podatności;
+- **zakazy:** iOS nie pozwala tworzyć kodu w czasie działania poza wbudowanym silnikiem WWW; wiele platform WASM też tego zabrania;
+- **rozgrzewka:** JIT potrzebuje czasu na start, dokłada rozmiar i pamięć (z tego powodu Hermes długo nie miał JIT).
 
-| Droga                                           | Kto wykonuje JS                             | ✅ Mocne strony                                                                               | ⚠️ Słabe strony                                                                                                                                                 |
-| ----------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **B. Silnik JS wkompilowany w WASM**            | interpreter JS w `.wasm` (np. QuickJS, Boa) | jeden plik `.wasm` działa w każdym środowisku WASM (np. wasmtime); pełna niezależność od Deno | wolniej niż z JIT; większy plik `.wasm`; zgodność ze standardem JS trzeba sprawdzić dla każdego silnika; `fetch`, `URL` i inne Web API trzeba dostarczyć samemu |
-| **D2. Własny program w Rust z QuickJS lub Boa** | interpreter JS w programie                  | jeden plik wykonywalny, bez Deno; mniejszy i prostszy do zbudowania niż z V8                  | wolniej niż z JIT; trzeba utrzymywać wersje dla Windows, macOS i Linux                                                                                          |
+📌 Koszt JIT zależy od tego, kto go utrzymuje. JIT przeglądarki (`/web`, droga C) utrzymują jej twórcy, więc nie jest naszym długiem. Dług powstaje, gdy sami wbudowujemy silnik z
+JIT (D1).
 
-Drogi się nie wykluczają: ten sam rdzeń w WASM może mieć różnych gospodarzy.
+### Dlaczego nie „Deno przycięty do WASM”
+
+- Deno i Ende są w Rust, ale JS wykonuje w nich V8, napisany w C++. Rust tylko go obsługuje (crate `v8`, czyli rusty_v8).
+- Silnik JS zamknięty w WASM nie może tworzyć kodu maszynowego w locie. Działa wtedy jako interpreter, czyli bez JIT.
+- Przycięcie Deno do tego, co nam potrzebne, ma sens **poza WASM**: jako własny mały program (droga D1). Deno udostępnia do tego crate `deno_core`.
+
+### Drogi z JIT
+
+| Droga                                                 | Kto wykonuje JS                     | ✅ Mocne strony                                                                                                                                                                      | ⚠️ Słabe strony                                                                                                                                                                                         |
+| ----------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. Deno lub Ende jako gospodarz, WASM robi resztę** | V8                                  | kod Preacta bez zmian; można zaczynać krok po kroku od dzisiejszego silnika                                                                                                          | nadal potrzebny cały Deno lub Ende; potrzebny pośrednik między WASM a JS                                                                                                                                |
+| **C. SSR w przeglądarce (Service Worker)**            | silnik przeglądarki                 | nic do instalowania; pasuje do `/web`                                                                                                                                                | nie ma serwera: działa tylko w otwartej przeglądarce, roboty i `curl` nic nie dostaną bez eksportu statycznego; JSPI dopiero od Safari 27                                                               |
+| **D1. ❌ Własny program w Rust na `deno_core`**       | V8 (przez `deno_core` i crate `v8`) | tylko to, co nam potrzebne: bez Node, npm i reszty Deno; jeden plik wykonywalny; może robić `dev`, `doctor`, `ghpages`, tryb wifi (wzór: `cargo-x-do`); V8 uruchomi też nasz `.wasm` | V8 to duża biblioteka C++, choć Deno też go zawiera, więc to nie jest koszt ponad dziś; trzeba utrzymywać wersje dla Windows, macOS i Linux; `fetch`, pliki i inne API trzeba dopisać samemu jako „ops” |
+
+❌ **D1 jest sprzeczne z celem.** Wnosi z powrotem V8, czyli to samo serce, które mają Node i Deno, od których odchodzimy, oraz wielką bibliotekę C++ do budowania i utrzymywania.
+
+Ten sam rdzeń w WASM (loader, trasy, CSS) może mieć różnych gospodarzy: A teraz, C dla `/web`.
+
+### Silniki z JIT do wbudowania (❌ sprzeczne z celem)
+
+Zapis tego, co sprawdziliśmy. Każdy z tych silników, wbudowany przez nas, to obcy, złożony kod do utrzymania, czyli dług technologiczny. W `/web` silnikiem jest przeglądarka i
+niczego nie wbudowujemy.
+
+- **V8 (Google):** C++. Z Rusta przez gotowe crate'y od zespołu Deno: `v8` i `deno_core`.
+- **JavaScriptCore / Nitro (Apple):** C++. Używa go Bun. Powiązania z Rustem: do sprawdzenia.
+- **SpiderMonkey (Mozilla):** C++. Kilka poziomów JIT, najwyższy to WarpMonkey. Powiązania z Rustem: do sprawdzenia.
+- **Hermes V1 (Meta):** C++. 🔎 Kod kompilowany z góry do kodu bajtowego, do tego opcjonalny, celowo prosty bazowy JIT dla gorących funkcji. W repozytorium jest AsmJit. Robiony pod
+  React Native. Domyślny w React Native od wersji 0.84.
+- **LibJS (Ladybird):** Rust i C++, pisany od zera. 🔎 Od października 2026 JIT na Linuksie i macOS (x86-64, AArch64); na Windows jeszcze nie. Interpreter napisany we własnym
+  języku flap. Własny silnik WASM z interpreterem i JIT. Ladybird ma pierwszą wersję alfa z listopada 2026. Gotowego crate'a dla Rusta: do sprawdzenia.
+- **QuickJS-NG + JIT (crate `quickjs-jit`):** C, powiązania w Rust. 🔎 JIT-owa odmiana `rquickjs` od firmy Longbridge: bazowy i optymalizujący JIT z powrotem do interpretera. JIT
+  jest eksperymentalny, a wersje paczek muszą się zgadzać co do poprawki.
+
+🔎 Uzupełnienia:
+
+- Nowy silnik WASM Ladybird obsługuje wyjątki i GC (newsletter z 31 października 2026).
+- Hermes z Rustem: `rusty_hermes` (powiązania przez C FFI w stylu rusty_v8, tylko Linux i macOS, bez wydań); `jsi-rs` służy do pisania modułów JSI dla React Native w Rust, autor go
+  nie utrzymuje (od 2022) i ostrzega, że jest „dość niebezpieczny”.
+
+⚠️ Niesprawdzone (z ChatGPT): szybkość startu QuickJS „poniżej 1 ms”.
+
+### Drogi bez JIT
+
+- **B.** silnik JS wkompilowany w WASM (np. QuickJS, Boa);
+- **D2.** własny program w Rust z QuickJS lub Boa.
+
+Zalety: mniejsze, prostsze, działają też tam, gdzie JIT jest zakazany (WASM, iOS). Wada: przy długiej pracy wolniejsze niż JIT. Istnieją też kompilacje z góry: weval dla
+SpiderMonkey w WASM daje 3–5× względem zwykłego interpretera; Hermes potrafi kompilować JS z góry do kodu natywnego.
 
 ## 5️⃣ `/web`: tsx-web bez Deno
 
-Wpis jest już w `CLAUDE.md` (pula dyskusji).
+✅ **Cel:** strona leży statycznie (np. GitHub Pages), użytkownik instaluje ją na telefonie jako PWA i używa jak pełnej aplikacji z serwerem. Bez instalowania Deno ani niczego poza
+PWA.
 
-❓ Całe środowisko pracy w przeglądarce czy podgląd nad lokalnym serwerem? 🔎 JSPI (WASM czeka na `fetch`) działa w Chrome 137+, Firefox 153+ i Safari 27.
+Jądro:
+
+- **Service Worker** jako serwer w przeglądarce: przechwytuje adresy stron i odpowiada gotowym HTML (SSR).
+- **Rdzeń tsx-web w `.wasm`:** loader (TSX → JS), trasy, zbieranie CSS.
+- **JS stron** (Preact, `_state.ts`) wykonuje silnik przeglądarki, z JIT. Własnego silnika JS nie dokładamy.
+- **Baza danych:** wybiera twórca projektu, który używa tsx-web. Stos ma mu pozwolić podpiąć dowolną.
+
+Deno zostaje do pracy nad stroną na komputerze.
+
+💭 **Dostęp do plików** (szczegóły i testy przy realizacji):
+
+- **A. Folder z dysku:** PWA czyta i zapisuje prawdziwe pliki projektu, te same co w VS Code.
+- **B. Projekt w pamięci PWA (OPFS):** import i eksport jednego pliku `.zip`.
+- PWA sama sprawdza, co przeglądarka potrafi, i pokazuje A albo B.
+
+🔎 JSPI (WASM czeka na `fetch`) działa w Chrome 137+, Firefox 153+ i Safari 27.
 
 ## 6️⃣ Folder `prompt/`
 
@@ -149,6 +243,19 @@ Wpis jest już w `CLAUDE.md` (pula dyskusji).
 - Wasm 3.0: https://webassembly.org/news/2025-09-17-wasm-3.0/
 - JSPI w przeglądarkach: https://caniuse.com/mdn-webassembly_jspi
 - `cargo-x-do`: https://docs.rs/crate/cargo-x-do/latest
+- `deno_core`: https://docs.rs/crate/deno_core/latest
+- rusty_v8 i `deno_core`: https://deno.com/blog/open-source
+- silnik JS w WASM to dziś interpreter: https://cfallin.org/blog/2024/08/27/aot-js/
+- LibJS, JIT i flap: https://buttondown.com/ladybird/archive/this-month-in-ladybird-october-2026/
+- Hermes V1: https://raw.githubusercontent.com/meta/hermes/static_h/README.md
+- React Native 0.84, Hermes V1 domyślnie: https://reactnative.dev/blog/2026/02/11/react-native-0.84
+- `quickjs-jit`: https://docs.rs/crate/quickjs-jit/latest
+- koszty JIT (podatności, iOS): https://arxiv.org/html/2411.10559v1
+- WASM bez tworzenia kodu w locie, weval: https://cfallin.org/blog/2024/08/28/weval/
+- Hermes, dlaczego bez JIT: https://engineering.fb.com/2019/07/12/android/hermes/
+- Ladybird, październik 2026 (WASM z GC): https://ladybird.org/newsletter/2026-10-31/
+- `rusty_hermes`: https://github.com/rust-hermes/rusty_hermes
+- `jsi-rs`: https://github.com/laptou/jsi-rs
 
 ## ⚠️ Niesprawdzone
 
