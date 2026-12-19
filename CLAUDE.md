@@ -220,6 +220,21 @@ Klucze są po angielsku, komentarze po polsku: `lang` (dawniej `jezyk`), `title`
   Wynik: zakładka Actions w GitHubie. Gdy publikacja się nie uda, tag można usunąć (`git tag -d 0.1.3-beta.1; git push origin :refs/tags/0.1.3-beta.1`), poprawić i wypchnąć
   ponownie. Wersji, która już weszła do JSR, nie da się opublikować drugi raz: wtedy kolejny numer (`-beta.2`).
 
+- **Gałąź `dist` (zbudowany tsx-web dla esm.sh):** gałąź osierocona, jak `gh-pages`: bez wspólnej historii z `main`, więc GitHub nie proponuje scalania. Założenie, raz (PowerShell,
+  w katalogu `tsxr`; wymaga git ≥ 2.42; folder roboczy `..\tsxr-dist` obok repo, `main` zostaje nietknięty):
+
+  ```powershell
+  git worktree add --orphan -b dist ..\tsxr-dist   # nowa pusta gałąź w osobnym folderze
+  cd ..\tsxr-dist
+  git commit --allow-empty -m "dist: start"
+  git push -u origin dist
+  cd ..\tsxr
+  ```
+
+  Starszy git (sprawdź: `git --version`): zamiast pierwszego wiersza `git worktree add --detach ..\tsxr-dist`, potem w `..\tsxr-dist`: `git switch --orphan dist`.
+
+  Adres w esm.sh: `https://esm.sh/gh/mod-by-cis/tsx-web@dist`.
+
 ## Plany (ustalone przez autora, 18–19 grudnia 2026)
 
 Szczegóły i otwarte pytania: `roadmap.md`.
