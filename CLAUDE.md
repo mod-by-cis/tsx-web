@@ -206,19 +206,19 @@ Klucze są po angielsku, komentarze po polsku: `lang` (dawniej `jezyk`), `title`
   Workers: nie, bo serwer używa API Deno. Nowy kod w tych punktach wejścia nie może sięgać do `Deno.*`.
 - **Wersje próbne:** `-beta.N` — kod i testy między wydaniami; `-rc.N` — kandydat do wydania. Nad dokumentacją (README, wiki, opisy `@module`, `types/*.d.ts.txt`) Claude pracuje
   dopiero w wersji `-rc`, chyba że autor wyraźnie poprosi wcześniej.
-- **Ściąga: wydanie z tagiem** (PowerShell, w katalogu `tsxr`; `X` = wersja z `deno.json`, np. `0.1.3-beta.1`):
+- **Ściąga: wydanie z tagiem** (PowerShell, w katalogu `tsxr`; numer wersji taki jak `version` w `deno.json`):
 
   ```powershell
-  deno fmt --check; deno lint          # to samo sprawdza publish.yml
+  deno fmt --check; deno lint                       # to samo sprawdza publish.yml
   git add -A
-  git commit -m "X"
-  git push origin main                 # najpierw commit: tag musi leżeć na main
-  git tag X
-  git push origin X                    # to uruchamia publikację w JSR
+  git commit -m "0.1.3-beta.1"
+  git push origin main                              # najpierw commit: tag musi leżeć na main
+  git tag -a 0.1.3-beta.1 -m "0.1.3-beta.1"         # tag z opisem: autor, data, wiadomość
+  git push origin 0.1.3-beta.1                      # to uruchamia publikację w JSR
   ```
 
-  Wynik: zakładka Actions w GitHubie. Gdy publikacja się nie uda, tag można usunąć (`git tag -d X; git push origin :refs/tags/X`), poprawić i wypchnąć ponownie. Wersji, która już
-  weszła do JSR, nie da się opublikować drugi raz: wtedy kolejny numer (`-beta.2`).
+  Wynik: zakładka Actions w GitHubie. Gdy publikacja się nie uda, tag można usunąć (`git tag -d 0.1.3-beta.1; git push origin :refs/tags/0.1.3-beta.1`), poprawić i wypchnąć
+  ponownie. Wersji, która już weszła do JSR, nie da się opublikować drugi raz: wtedy kolejny numer (`-beta.2`).
 
 ## Plany (ustalone przez autora, 18–19 grudnia 2026)
 
