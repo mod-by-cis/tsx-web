@@ -15,7 +15,8 @@
 		"./elements/table": "./elements/Table.element.tsx",
 		"./elements/section": "./elements/Section.elements.tsx",
 		"./elements/p": "./elements/Paragraph.elements.tsx",
-		"./elements/href-list": "./elements/HrefList.elements.tsx"
+		"./elements/href-list": "./elements/HrefList.elements.tsx",
+		"./elements/cockpit": "./elements/Cockpit.elements.tsx"
 	},
 	"publish": {
 		"exclude": [

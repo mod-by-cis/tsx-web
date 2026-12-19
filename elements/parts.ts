@@ -11,6 +11,7 @@ import tableCss from "./Table.element.css" with { type: "text" };
 import sectionCss from "./Section.elements.css" with { type: "text" };
 import paragraphCss from "./Paragraph.elements.css" with { type: "text" };
 import hrefListCss from "./HrefList.elements.css" with { type: "text" };
+import cockpitCss from "./Cockpit.elements.css" with { type: "text" };
 
 export const ELEMENTS: readonly (readonly [ PartAddress, Part ])[] = [
 	[
@@ -44,6 +45,14 @@ export const ELEMENTS: readonly (readonly [ PartAddress, Part ])[] = [
 			[ hrefListCss ],
 			() => import( "./HrefList.elements.tsx" ),
 			"elements/HrefList.elements.tsx",
+		],
+	],
+	[
+		"@cis/tsx-web/elements/cockpit",
+		[
+			[ cockpitCss ],
+			() => import( "./Cockpit.elements.tsx" ),
+			"elements/Cockpit.elements.tsx",
 		],
 	],
 ];
