@@ -32,12 +32,21 @@
 	min-height: 0;
 }
 
-.cockpit-frame-horizontal-spans .cockpit-frame {
+/* axisMode: korzeń */
+.cockpit-axis-RowCol .cockpit-frame {
+	flex-direction: row;
+}
+
+.cockpit-axis-RowColReversed .cockpit-frame {
+	flex-direction: row-reverse;
+}
+
+.cockpit-axis-ColRow .cockpit-frame {
 	flex-direction: column;
 }
 
-.cockpit-frame-vertical-spans .cockpit-frame {
-	flex-direction: row;
+.cockpit-axis-ColRowReversed .cockpit-frame {
+	flex-direction: column-reverse;
 }
 
 .cockpit-main,
@@ -55,17 +64,6 @@
 
 .cockpit-vertical {
 	flex-direction: column;
-}
-
-/* axisMode: odwrócenie pary stron — w środku albo w ramce, zależnie od frameMode */
-.cockpit-axis-RowColReversed .cockpit-main,
-.cockpit-frame-vertical-spans.cockpit-axis-RowColReversed .cockpit-frame {
-	flex-direction: row-reverse;
-}
-
-.cockpit-axis-ColRowReversed .cockpit-vertical,
-.cockpit-frame-horizontal-spans.cockpit-axis-ColRowReversed .cockpit-frame {
-	flex-direction: column-reverse;
 }
 
 .cockpit-body {
@@ -117,4 +115,79 @@
 
 .cockpit-modal {
 	pointer-events: auto;
+}
+
+/* overlay: szuflady nad ciałem, przy swojej krawędzi Cockpitu */
+.cockpit-overlay-always .cockpit-drawer {
+	position: absolute;
+	z-index: 10;
+	background: Canvas;
+	max-width: 100%;
+	max-height: 100%;
+}
+
+.cockpit-overlay-always .cockpit-drawer-left {
+	top: 0;
+	bottom: 0;
+	left: 0;
+}
+
+.cockpit-overlay-always .cockpit-drawer-right {
+	top: 0;
+	right: 0;
+	bottom: 0;
+}
+
+.cockpit-overlay-always .cockpit-drawer-top {
+	top: 0;
+	right: 0;
+	left: 0;
+}
+
+.cockpit-overlay-always .cockpit-drawer-bottom {
+	right: 0;
+	bottom: 0;
+	left: 0;
+}
+
+.cockpit-overlay-always .cockpit-resize {
+	display: none;
+}
+
+@media (max-width: 1023px) {
+	.cockpit-overlay-narrow .cockpit-drawer {
+		position: absolute;
+		z-index: 10;
+		background: Canvas;
+		max-width: 100%;
+		max-height: 100%;
+	}
+
+	.cockpit-overlay-narrow .cockpit-drawer-left {
+		top: 0;
+		bottom: 0;
+		left: 0;
+	}
+
+	.cockpit-overlay-narrow .cockpit-drawer-right {
+		top: 0;
+		right: 0;
+		bottom: 0;
+	}
+
+	.cockpit-overlay-narrow .cockpit-drawer-top {
+		top: 0;
+		right: 0;
+		left: 0;
+	}
+
+	.cockpit-overlay-narrow .cockpit-drawer-bottom {
+		right: 0;
+		bottom: 0;
+		left: 0;
+	}
+
+	.cockpit-overlay-narrow .cockpit-resize {
+		display: none;
+	}
 }

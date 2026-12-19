@@ -18,10 +18,11 @@
  * import { Cockpit } from "@cis/tsx-web/elements/cockpit";
  *
  * <Cockpit
+ * 	axisMode="RowCol"
  * 	fill
+ * 	defaultKeepMounted
  * 	body={<canvas />}
- * 	left={[ { id: "ustawienia", open: panelOtwarty, size: `${szerokosc}px`, content: <Ustawienia /> } ]}
- * 	resize={{ left: { enabled: true } }}
+ * 	left={[ { id: "ustawienia", open: panelOtwarty, size: `${szerokosc}px`, resize: { enabled: true }, content: <Ustawienia /> } ]}
  * 	onResize={( _strona, _szuflada, px ) => setSzerokosc( px )}
  * />
  * ```
@@ -36,15 +37,10 @@ import type { ComponentChildren, VNode } from "../core/preact/types.ts";
 export type CockpitSide = "top" | "bottom" | "left" | "right";
 
 /**
- * Która para szuflad sięga przez całą krawędź:
- * "horizontal-spans" — górna i dolna na całą szerokość, boczne między nimi;
- * "vertical-spans" — boczne na całą wysokość, górna i dolna między nimi.
- */
-export type CockpitFrameMode = "horizontal-spans" | "vertical-spans";
-
-/**
- * Kolejność stron: "RowCol" i "ColRow" — zwykła;
- * "RowColReversed" — lewa i prawa zamieniają się miejscami; "ColRowReversed" — górna i dolna.
+ * Układ: pierwsza część nazwy to korzeń, druga — środek.
+ * "RowCol" — na korzeniu Row: lewa i prawa na całą wysokość, w środku Col: górna, ciało, dolna;
+ * "ColRow" — na korzeniu Col: górna i dolna na całą szerokość, w środku Row: lewa, ciało, prawa;
+ * "…Reversed" — para na korzeniu zamienia się stronami ("RowColReversed": lewa ↔ prawa, "ColRowReversed": górna ↔ dolna).
  */
 export type CockpitAxisMode = "ColRow" | "RowCol" | "ColRowReversed" | "RowColReversed";
 
@@ -53,6 +49,15 @@ export type CockpitResizePlacement = "before" | "after";
 
 /** Kolejność szuflad z jednej strony: jak podano, odwrotnie albo według `order`. */
 export type CockpitDrawerOrder = "as-given" | "reverse" | "stack";
+
+/**
+ * Gdzie stoją szuflady:
+ * "never" — obok ciała, ściskają je;
+ * "narrow" — nad ciałem tylko na wąskim ekranie (poniżej 1024 px), na szerokim obok;
+ * "always" — zawsze nad ciałem.
+ * Nad ciałem uchwyty zmiany rozmiaru są ukryte.
+ */
+export type CockpitOverlay = "never" | "narrow" | "always";
 
 /** Jedna szuflada. */
 export interface CockpitDrawer {
@@ -66,6 +71,8 @@ export interface CockpitDrawer {
 	keepMounted?: boolean | undefined;
 	/** szerokość (boczne) albo wysokość (górna, dolna), np. "18rem", "320px" */
 	size?: string | undefined;
+	/** uchwyt zmiany rozmiaru tej szuflady; gdy brak — ustawienie strony z `CockpitProps.resize` */
+	resize?: CockpitResizeConfig | undefined;
 	/** miejsce w kolejności przy `drawerOrder: "stack"` */
 	order?: number | undefined;
 	/** dodatkowe klasy szuflady */
@@ -109,14 +116,12 @@ export interface CockpitDrawerRef {
 export interface CockpitProps {
 	/** ciało: główna zawartość, np. canvas albo svg */
 	body: ComponentChildren;
-	/** która para szuflad sięga przez całą krawędź; domyślnie "horizontal-spans" */
-	frameMode?: CockpitFrameMode | undefined;
-	/** kolejność stron; domyślnie "RowCol" */
-	axisMode?: CockpitAxisMode | undefined;
-	/** wypełnia rodzica (100% szerokości i wysokości); domyślnie false */
-	fill?: boolean | undefined;
-	/** czy zamknięte szuflady zostają w dokumencie; domyślnie true */
-	defaultKeepMounted?: boolean | undefined;
+	/** układ: co na korzeniu, co w środku, czy para na korzeniu jest odwrócona */
+	axisMode: CockpitAxisMode;
+	/** wypełnia rodzica (100% szerokości i wysokości) */
+	fill: boolean;
+	/** czy zamknięte szuflady zostają w dokumencie (ukryte), żeby ich zawartość zachowała stan */
+	defaultKeepMounted: boolean;
 	/** górna strona */
 	top?: CockpitSlot | undefined;
 	/** dolna strona */
@@ -125,8 +130,10 @@ export interface CockpitProps {
 	left?: CockpitSlot | undefined;
 	/** prawa strona */
 	right?: CockpitSlot | undefined;
-	/** uchwyty zmiany rozmiaru dla wybranych stron */
+	/** uchwyty zmiany rozmiaru dla wybranych stron; szuflada może to zmienić własnym `resize` */
 	resize?: Partial<Record<CockpitSide, CockpitResizeConfig>> | undefined;
+	/** szuflady obok ciała czy nad nim; domyślnie "never" */
+	overlay?: CockpitOverlay | undefined;
 	/** kolejność szuflad z jednej strony; domyślnie "as-given" */
 	drawerOrder?: CockpitDrawerOrder | undefined;
 	/** modale */
@@ -220,9 +227,8 @@ function renderSide(
 	onResize: ResizeHandler,
 ): VNode[] {
 	if ( slot === undefined ) return [];
-	const resizeEnabled = resizeCfg?.enabled === true;
-	const placement = resizeCfg?.placement ?? defaultResizePlacement( side );
-	const withHandle = ( aside: VNode, handle: VNode ): VNode[] => placement === "after" ? [ aside, handle ] : [ handle, aside ];
+	const placementOf = ( cfg: CockpitResizeConfig ): CockpitResizePlacement => cfg.placement ?? defaultResizePlacement( side );
+	const withHandle = ( aside: VNode, handle: VNode, placement: CockpitResizePlacement ): VNode[] => placement === "after" ? [ aside, handle ] : [ handle, aside ];
 
 	if ( !isDrawerArray( slot ) ) {
 		const ref: CockpitDrawerRef = { id: undefined, index: 0 };
@@ -231,7 +237,9 @@ function renderSide(
 				{slot}
 			</aside>
 		);
-		return resizeEnabled ? withHandle( aside, renderHandle( side, ref, `${side}-resize`, false, placement, resizeCfg, onResize ) ) : [ aside ];
+		if ( resizeCfg?.enabled !== true ) return [ aside ];
+		const placement = placementOf( resizeCfg );
+		return withHandle( aside, renderHandle( side, ref, `${side}-resize`, false, placement, resizeCfg, onResize ), placement );
 	}
 
 	return orderDrawers( slot, drawerOrder ).flatMap( ( { drawer, index } ) => {
@@ -255,9 +263,11 @@ function renderSide(
 				{drawer.content}
 			</aside>
 		);
-		if ( !resizeEnabled ) return [ aside ];
+		const cfg = drawer.resize ?? resizeCfg;
+		if ( cfg?.enabled !== true ) return [ aside ];
 		const ref: CockpitDrawerRef = { id: drawer.id, index };
-		return withHandle( aside, renderHandle( side, ref, `${side}-resize-${index}`, !isOpen, placement, resizeCfg, onResize ) );
+		const placement = placementOf( cfg );
+		return withHandle( aside, renderHandle( side, ref, `${side}-resize-${index}`, !isOpen, placement, cfg, onResize ), placement );
 	} );
 }
 
@@ -265,15 +275,15 @@ function renderSide(
 export function Cockpit( props: CockpitProps ): VNode {
 	const {
 		body,
-		frameMode = "horizontal-spans",
-		axisMode = "RowCol",
-		fill = false,
-		defaultKeepMounted = true,
+		axisMode,
+		fill,
+		defaultKeepMounted,
 		top,
 		bottom,
 		left,
 		right,
 		resize,
+		overlay = "never",
 		drawerOrder,
 		modals,
 		class: className,
@@ -283,8 +293,8 @@ export function Cockpit( props: CockpitProps ): VNode {
 	const side = ( s: CockpitSide, slot: CockpitSlot | undefined ) => renderSide( s, slot, defaultKeepMounted, resize?.[s], drawerOrder, onResize );
 	const bodyNode = <div class="cockpit-body">{body}</div>;
 
-	// para "spans" stoi w ramce, druga para razem z ciałem w środku
-	const content = frameMode === "vertical-spans"
+	// pierwsza para stoi na korzeniu, druga razem z ciałem w środku
+	const content = axisMode === "RowCol" || axisMode === "RowColReversed"
 		? (
 			<div class="cockpit-frame">
 				{side( "left", left )}
@@ -312,10 +322,10 @@ export function Cockpit( props: CockpitProps ): VNode {
 
 	return (
 		<div
-			data-frame-mode={frameMode}
 			data-axis-mode={axisMode}
 			data-drawer-order={drawerOrder ?? "as-given"}
-			class={cx( "cockpit", `cockpit-frame-${frameMode}`, `cockpit-axis-${axisMode}`, fill && "cockpit-fill", className )}
+			data-overlay={overlay}
+			class={cx( "cockpit", `cockpit-axis-${axisMode}`, `cockpit-overlay-${overlay}`, fill && "cockpit-fill", className )}
 		>
 			{content}
 			{openModals.length > 0 && (
