@@ -35,17 +35,17 @@ export type TitleLevel = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 /** Właściwości `Title`. */
 export interface TitleProps {
 	/** tekst nagłówka */
-	children: ComponentChildren;
+	title: ComponentChildren;
 	/** Krótkie oznaczenie przed tekstem, np. "1.1" albo "a1". */
 	prefix?: string | undefined;
 	/** Wielkość czcionki całego nagłówka; oznaczenie skaluje się razem z nim (em). */
-	size?: TitleSize | undefined;
+	titleSize?: TitleSize | undefined;
 	/** Poziom nagłówka. Domyślnie "h2". */
-	level?: TitleLevel | undefined;
+	titleLevel?: TitleLevel | undefined;
 	/** Dodatkowe klasy oznaczenia (prefix). */
 	prefixClass?: string | undefined;
-	/** Dodatkowe klasy tekstu. */
-	textClass?: string | undefined;
+	/** Dodatkowe klasy tytułu. */
+	titleClass?: string | undefined;
 	/**
 	 * Id kotwicy (link …#id). Domyślnie z prefiksu i tekstu, np. "1.0-lektura-o-dot-gener";
 	 * podaj własne, gdy link ma przetrwać zmianę treści nagłówka.
@@ -61,18 +61,31 @@ export interface TitleProps {
  *   <Title id="wzory">Wzory</Title>   → …#wzory
  */
 export function Title(
-	{ children, prefix, size, level: Tag = "h2", prefixClass, textClass, id }: TitleProps,
+	{ title, prefix, titleSize, titleLevel: Tag = "h2", prefixClass, titleClass, id }: TitleProps,
 ): VNode {
 	const { Consumer } = Anchors();
-	const text = textOf( children );
+	const text = textOf( title );
 	return (
 		<Consumer>
 			{( used: Set<string> | null ) => {
 				const anchor = uniqueId( used, id ?? slug( prefix ? `${prefix} ${text}` : text ) );
 				return (
-					<Tag id={anchor} class="title" style={size ? { fontSize: size } : undefined}>
+					<Tag id={anchor} class={cx( "title", titleClass )} style={titleSize ? { fontSize: titleSize } : undefined}>
 						{/* link do tego miejsca; widoczny po najechaniu (bindtitle.css: .title-kotwica) */}
-						<a class="title-kotwica" href={`#${anchor}`} aria-label={`Link do sekcji: ${prefix ? `${prefix} ` : ""}${text}`}>#</a>
+						<a
+							class="title-kotwica"
+							href={`#${anchor}`}
+							aria-label={`Link do sekcji: ${prefix ? `${prefix} ` : ""}${text}`}
+						>
+							#
+						</a>
+						{
+							/* ROZWAŻYĆ ⚠️ w tagu <a> — zatrzymanie propagacji kliknięcia (np. żeby klik w "#" nie zwijał <summary>):
+							* onClick={( e: MouseEvent ) => e.stopPropagation()}
+							* lub (bez zależności od typów DOM):
+							* onClick={( e: { stopPropagation(): void } ) => e.stopPropagation()}
+							*/
+						}
 						{prefix && (
 							<>
 								<span class={cx( "title-prefix", prefixClass )}>{prefix}</span>
@@ -80,7 +93,7 @@ export function Title(
 								{" "}
 							</>
 						)}
-						<span class={cx( "title-text", textClass )}>{children}</span>
+						<span class={cx( "title-text", titleClass )}>{title}</span>
 					</Tag>
 				);
 			}}

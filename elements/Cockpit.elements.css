@@ -1,0 +1,123 @@
+/*
+ * @project-metadata
+ * Path: elements/Cockpit.elements.css
+ * Author: Jan Roman Cisowski
+ * ORCID: https://orcid.org/0009-0009-2907-3792
+ * Repository: https://github.com/mod-by-cis/tsx-web
+ */
+
+.cockpit {
+	position: relative;
+	display: flex;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 0;
+}
+
+.cockpit-axis-ColRow {
+	flex-direction: column;
+}
+
+.cockpit-axis-ColRowReversed {
+	flex-direction: column-reverse;
+}
+
+.cockpit-axis-RowCol {
+	flex-direction: row;
+}
+
+.cockpit-axis-RowColReversed {
+	flex-direction: row-reverse;
+}
+
+.cockpit-fill {
+	width: 100%;
+	height: 100%;
+}
+
+.cockpit:fullscreen {
+	width: 100%;
+	height: 100%;
+}
+
+.cockpit-frame {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+}
+
+.cockpit-frame-horizontal-spans .cockpit-frame {
+	flex-direction: column;
+}
+
+.cockpit-frame-vertical-spans .cockpit-frame {
+	flex-direction: row;
+}
+
+.cockpit-main,
+.cockpit-vertical {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+}
+
+.cockpit-main {
+	flex-direction: row;
+}
+
+.cockpit-vertical {
+	flex-direction: column;
+}
+
+.cockpit-axis-RowColReversed .cockpit-main,
+.cockpit-axis-ColRowReversed .cockpit-vertical {
+	flex-direction: row-reverse;
+}
+
+.cockpit-body {
+	position: relative;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+}
+
+.cockpit-drawer {
+	flex: none;
+	min-width: 0;
+	min-height: 0;
+}
+
+.cockpit-drawer[hidden],
+.cockpit-resize[hidden] {
+	display: none;
+}
+
+.cockpit-resize {
+	flex: none;
+	touch-action: none;
+}
+
+.cockpit-resize-left,
+.cockpit-resize-right {
+	cursor: col-resize;
+}
+
+.cockpit-resize-top,
+.cockpit-resize-bottom {
+	cursor: row-resize;
+}
+
+/* Brak wbudowanego wyboru pozycjonowania (fixed/absolute), backdropu ani trybu interakcji modalów. */
+.cockpit-modals {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+}
+
+.cockpit-modal {
+	pointer-events: auto;
+}
