@@ -112,6 +112,9 @@ export interface CockpitDrawerRef {
 	readonly index: number;
 }
 
+/** Odwołanie do korzenia Cockpitu: obiekt z `useRef` albo funkcja. */
+export type CockpitRootRef = { current: HTMLDivElement | null } | (( el: HTMLDivElement | null ) => void);
+
 /** Właściwości `Cockpit`. */
 export interface CockpitProps {
 	/** ciało: główna zawartość, np. canvas albo svg */
@@ -140,6 +143,10 @@ export interface CockpitProps {
 	modals?: readonly CockpitModal[] | undefined;
 	/** dodatkowe klasy całości */
 	class?: string | undefined;
+	/** styl korzenia, np. "height: 30rem; --zmienna: 1px" */
+	style?: string | undefined;
+	/** odwołanie do korzenia (np. dla pełnego ekranu albo pomiaru szerokości) */
+	rootRef?: CockpitRootRef | undefined;
 	/** woła się w trakcie przeciągania uchwytu: nowy rozmiar szuflady w pikselach (działa w ożywianym komponencie) */
 	onResize?: (( side: CockpitSide, drawer: CockpitDrawerRef, sizePx: number ) => void) | undefined;
 }
@@ -287,6 +294,8 @@ export function Cockpit( props: CockpitProps ): VNode {
 		drawerOrder,
 		modals,
 		class: className,
+		style,
+		rootRef,
 		onResize,
 	} = props;
 
@@ -322,6 +331,8 @@ export function Cockpit( props: CockpitProps ): VNode {
 
 	return (
 		<div
+			ref={rootRef}
+			style={style}
 			data-axis-mode={axisMode}
 			data-drawer-order={drawerOrder ?? "as-given"}
 			data-overlay={overlay}

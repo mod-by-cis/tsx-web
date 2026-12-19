@@ -25,7 +25,7 @@ autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 - Identyfikatory w kodzie (zmienne, stałe, funkcje, klasy, typy, przestrzenie nazw) są po angielsku, także te, które wpisuje użytkownik: `title` (dawniej `tytul`), `repeat`
   (`powtorz`), `texBlock` (`texBlok`), `<Tec block>` (`blok`).
 - Zadania projektu: `deno task start` (dawniej `czytaj`), `deno task dev` (`czytaj-pisz`), `deno task ghpages`. Zmienne środowiska: `RELOAD` (dawniej `PRZELADUJ`), `BASE` (`BAZA`).
-- Wersja paczki: `0.1.2`. `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.json`).
+- Wersja paczki: `0.1.3-beta.1`. `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.json`).
 - Biblioteki z esm.sh ustala tsx-web: karty w `mapping/` (źródło: pole `exports` z package.json każdej paczki). `init` wpisuje z nich `imports` i `browser-imports`; każdy wiersz ma
   bliźniaka z przedrostkiem `@cis/tsx-web/remap/`. Paczka nie może eksportować niczego pod `./remap/`. Przy starcie `core/config/library-versions.ts` porównuje `deno.json` projektu
   z kartami: inny adres zatrzymuje start, brak wiersza daje ostrzeżenie.
@@ -204,6 +204,21 @@ Klucze są po angielsku, komentarze po polsku: `lang` (dawniej `jezyk`), `title`
 - **Środowiska w JSR:** Deno i przeglądarki. Punkty wejścia dla stron i komponentów ożywianych (`page/*`, `pipes/tec`, `routes/bindtitle`, `elements/*`) nie mają w grafie importów
   API Deno ani `node:` i silnik wysyła je do przeglądarki. Tylko Deno: `mod.ts` (serwer i polecenia); tylko serwer: `pipes/tex`, `routes/guidebar`. Node.js, Bun i Cloudflare
   Workers: nie, bo serwer używa API Deno. Nowy kod w tych punktach wejścia nie może sięgać do `Deno.*`.
+- **Wersje próbne:** `-beta.N` — kod i testy między wydaniami; `-rc.N` — kandydat do wydania. Nad dokumentacją (README, wiki, opisy `@module`, `types/*.d.ts.txt`) Claude pracuje
+  dopiero w wersji `-rc`, chyba że autor wyraźnie poprosi wcześniej.
+- **Ściąga: wydanie z tagiem** (PowerShell, w katalogu `tsxr`; `X` = wersja z `deno.json`, np. `0.1.3-beta.1`):
+
+  ```powershell
+  deno fmt --check; deno lint          # to samo sprawdza publish.yml
+  git add -A
+  git commit -m "X"
+  git push origin main                 # najpierw commit: tag musi leżeć na main
+  git tag X
+  git push origin X                    # to uruchamia publikację w JSR
+  ```
+
+  Wynik: zakładka Actions w GitHubie. Gdy publikacja się nie uda, tag można usunąć (`git tag -d X; git push origin :refs/tags/X`), poprawić i wypchnąć ponownie. Wersji, która już
+  weszła do JSR, nie da się opublikować drugi raz: wtedy kolejny numer (`-beta.2`).
 
 ## Plany (ustalone przez autora, 18–19 grudnia 2026)
 

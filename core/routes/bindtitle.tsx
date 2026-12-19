@@ -51,6 +51,8 @@ export interface TitleProps {
 	 * podaj własne, gdy link ma przetrwać zmianę treści nagłówka.
 	 */
 	id?: string | undefined;
+	/** Wyłącza link kotwicy (`<a class="title-kotwica">`). Domyślnie `false`. */
+	hrefDisable?: boolean | undefined;
 }
 
 /**
@@ -61,7 +63,7 @@ export interface TitleProps {
  *   <Title id="wzory">Wzory</Title>   → …#wzory
  */
 export function Title(
-	{ title, prefix, titleSize, titleLevel: Tag = "h2", prefixClass, titleClass, id }: TitleProps,
+	{ title, prefix, titleSize, titleLevel: Tag = "h2", prefixClass, titleClass, id, hrefDisable = false }: TitleProps,
 ): VNode {
 	const { Consumer } = Anchors();
 	const text = textOf( title );
@@ -72,13 +74,25 @@ export function Title(
 				return (
 					<Tag id={anchor} class={cx( "title", titleClass )} style={titleSize ? { fontSize: titleSize } : undefined}>
 						{/* link do tego miejsca; widoczny po najechaniu (bindtitle.css: .title-kotwica) */}
-						<a
-							class="title-kotwica"
-							href={`#${anchor}`}
-							aria-label={`Link do sekcji: ${prefix ? `${prefix} ` : ""}${text}`}
-						>
-							#
-						</a>
+
+						{hrefDisable
+							? (
+								<span
+									class="title-kotwica"
+									aria-label={`Link do sekcji: ${prefix ? `${prefix} ` : ""}${text}`}
+								>
+									#
+								</span>
+							)
+							: (
+								<a
+									class="title-kotwica"
+									href={`#${anchor}`}
+									aria-label={`Link do sekcji: ${prefix ? `${prefix} ` : ""}${text}`}
+								>
+									#
+								</a>
+							)}
 						{
 							/* ROZWAŻYĆ ⚠️ w tagu <a> — zatrzymanie propagacji kliknięcia (np. żeby klik w "#" nie zwijał <summary>):
 							* onClick={( e: MouseEvent ) => e.stopPropagation()}
