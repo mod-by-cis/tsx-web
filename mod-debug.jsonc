@@ -1,0 +1,22 @@
+// tsx-web: main, commit 5344d25c6bf23d052b866eb75398f36d007278f1
+{
+  "imports": {
+    "@cis/tsx-web": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/mod.ts",
+    "@cis/tsx-web/page/hydration": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/core/page/hydration.ts",
+    "@cis/tsx-web/page/state": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/core/page/state.ts",
+    "@cis/tsx-web/page/error-boundary": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/core/page/error-boundary.ts",
+    "@cis/tsx-web/page/class-names": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/core/page/class-names.ts",
+    "@cis/tsx-web/routes/guidebar": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/core/routes/guidebar.tsx",
+    "@cis/tsx-web/routes/bindtitle": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/core/routes/bindtitle.tsx",
+    "@cis/tsx-web/pipes/tec": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/core/pipes/Tec.pipe.tsx",
+    "@cis/tsx-web/pipes/tex": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/core/pipes/Tex.pipe.tsx",
+    "@cis/tsx-web/elements/table": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/elements/Table.element.tsx",
+    "@cis/tsx-web/elements/section": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/elements/Section.elements.tsx",
+    "@cis/tsx-web/elements/p": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/elements/Paragraph.elements.tsx",
+    "@cis/tsx-web/elements/href-list": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/elements/HrefList.elements.tsx",
+    "@cis/tsx-web/elements/cockpit": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/5344d25c6bf23d052b866eb75398f36d007278f1/elements/Cockpit.elements.tsx",
+    "@hono/hono": "jsr:@hono/hono@^5.0.2",
+    "@std/jsonc": "jsr:@std/jsonc@^1.0.2",
+    "@std/toml": "jsr:@std/toml@^1.0.11"
+  }
+}

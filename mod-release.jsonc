@@ -1,0 +1,18 @@
+// tsx-web: 0.1.2, commit a1e1036b4860a786ea1ce90e2baf28102ddea948
+{
+  "imports": {
+    "@cis/tsx-web": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/a1e1036b4860a786ea1ce90e2baf28102ddea948/mod.ts",
+    "@cis/tsx-web/page/hydration": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/a1e1036b4860a786ea1ce90e2baf28102ddea948/core/page/hydration.ts",
+    "@cis/tsx-web/page/state": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/a1e1036b4860a786ea1ce90e2baf28102ddea948/core/page/state.ts",
+    "@cis/tsx-web/page/error-boundary": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/a1e1036b4860a786ea1ce90e2baf28102ddea948/core/page/error-boundary.ts",
+    "@cis/tsx-web/routes/guidebar": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/a1e1036b4860a786ea1ce90e2baf28102ddea948/core/routes/guidebar.tsx",
+    "@cis/tsx-web/routes/bindtitle": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/a1e1036b4860a786ea1ce90e2baf28102ddea948/core/routes/bindtitle.tsx",
+    "@cis/tsx-web/pipes/tec": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/a1e1036b4860a786ea1ce90e2baf28102ddea948/core/pipes/Tec.pipe.tsx",
+    "@cis/tsx-web/pipes/tex": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/a1e1036b4860a786ea1ce90e2baf28102ddea948/core/pipes/Tex.pipe.tsx",
+    "@cis/tsx-web/elements/table": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/a1e1036b4860a786ea1ce90e2baf28102ddea948/elements/Table.element.tsx",
+    "@cis/tsx-web/elements/title": "https://raw.githubusercontent.com/mod-by-cis/tsx-web/a1e1036b4860a786ea1ce90e2baf28102ddea948/elements/Title.elements.tsx",
+    "@hono/hono": "jsr:@hono/hono@^5.0.2",
+    "@std/jsonc": "jsr:@std/jsonc@^1.0.2",
+    "@std/toml": "jsr:@std/toml@^1.0.11"
+  }
+}
