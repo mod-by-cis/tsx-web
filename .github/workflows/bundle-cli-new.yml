@@ -1,0 +1,73 @@
+# @project-metadata
+# Path: .github/workflows/cli-new-bundle.yml
+# Author: Jan Roman Cisowski
+# ORCID: https://orcid.org/0009-0009-2907-3792
+# Repository: https://github.com/mod-by-cis/tsx-web
+
+# Skleja wszystkie pliki *.ts z ./cli-new/** (z gałęzi main) w jeden plik tekstowy
+# i zapisuje go na gałęzi dist jako cli-new-bundle.txt (bez dotykania main).
+
+name: CLI Bundle (new)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: cli-new-bundle-dist
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # wypchnięcie na gałąź dist
+    steps:
+      - name: Źródła (main)
+        uses: actions/checkout@v6
+        with:
+          path: src
+          ref: main
+          fetch-depth: 1
+
+      - name: Gałąź dist
+        uses: actions/checkout@v6
+        with:
+          path: out
+          ref: dist
+
+      - name: Sklejenie ./cli-new/**/*.ts
+        run: |
+          set -euo pipefail
+          out_file="out/cli-new-bundle.txt"
+          : > "$out_file"
+
+          sha=$(git -C src rev-parse --short HEAD)
+          printf '# source: main (%s)\n# pattern: ./cli-new/**/*.ts\n\n' "$sha" >> "$out_file"
+
+          if [ ! -d src/cli-new ]; then
+            printf '# brak katalogu cli-new\n' >> "$out_file"
+            wc -l -c "$out_file"
+            exit 0
+          fi
+
+          while IFS= read -r -d '' file; do
+            rel="${file#src/}"
+            printf '===== FILE: %s =====\n' "$rel" >> "$out_file"
+            cat "$file" >> "$out_file"
+            printf '\n\n' >> "$out_file"
+          done < <(find src/cli-new -type f -name '*.ts' -print0 | sort -z)
+
+          wc -l -c "$out_file"
+
+      - name: Wypchnięcie na dist (tylko gdy coś się zmieniło)
+        run: |
+          set -euo pipefail
+          cd out
+          git add -A
+          if git diff --cached --quiet; then
+            echo "bez zmian"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898099+github-actions[bot]@users.noreply.github.com" \
+            commit -m "cli: bundle main/cli-new/**/*.ts"
+          git push origin dist
