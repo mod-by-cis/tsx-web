@@ -1,0 +1,1541 @@
+# source: main (4630727)
+# pattern: ./cli/**/*.ts
+
+===== FILE: cli/bilingual.ts =====
+// @project-metadata
+// Path: cli/bilingual.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** Komunikat w dwóch językach: brytyjski angielski i polski. */
+export type BilingualMessage = readonly [ en: string, pl: string ];
+
+/** Dwa wiersze pod sobą, każdy ze znakiem języka. */
+export const formatBilingual = ( [ en, pl ]: BilingualMessage ): string => `EN  ${en}\nPL  ${pl}`;
+
+
+===== FILE: cli/command.ts =====
+// @project-metadata
+// Path: cli/command.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { init } from "./init/init.ts";
+import { formatBilingual } from "./bilingual.ts";
+import { printLibs } from "./libs.ts";
+import { createNew, isNewKind } from "./new/new.ts";
+import { runRoutes } from "./routes.ts";
+import { runDoctor } from "./doctor/doctor.ts";
+import { fixTypes } from "./types/fix.ts";
+import { printOutdated } from "./outdated.ts";
+import { checkRemap } from "./remap/check.ts";
+import { fixRemap } from "./remap/fix.ts";
+import { printServers, stopServers } from "./servers/commands.ts";
+
+/** Polecenia z wiersza: `deno run -A jsr:@cis/tsx-web` i dalej `init [name-projektu]`, `outdated [folder]`, `libs [słowo]`, `new <rodzaj> <ścieżka> [--no-css]`, `routes`, `doctor`, `fix-types`, `check-remap [folder]`, `fix-remap [folder]`, `list` albo `stop <port|all>`. */
+export async function runCommand( [ name, ...rest ]: readonly string[] ): Promise<void> {
+	if ( name === "list" && rest.length === 0 ) return printServers();
+	if ( name === "stop" && rest.length <= 1 ) return await stopServers( rest[0] );
+	if ( name === "outdated" && rest.length <= 1 ) return await printOutdated( rest[0] );
+	if ( name === "init" && rest.length <= 1 ) return await init( rest[0] );
+	if ( name === "libs" && rest.length <= 1 ) return printLibs( rest[0] );
+	if ( name === "new" ) {
+		const [ kind = "", path, ...flags ] = rest;
+		const unknown = flags.filter( ( flag ) => flag !== "--no-css" );
+		if ( isNewKind( kind ) && path !== undefined && unknown.length === 0 ) return await createNew( kind, path, !flags.includes( "--no-css" ) );
+	}
+	if ( name === "routes" && rest.length === 0 ) return await runRoutes();
+	if ( name === "doctor" && rest.length === 0 ) return await runDoctor();
+	if ( name === "fix-types" && rest.length === 0 ) return await fixTypes();
+	if ( name === "check-remap" && rest.length <= 1 ) return await checkRemap( rest[0] );
+	if ( name === "fix-remap" && rest.length <= 1 ) return await fixRemap( rest[0] );
+	console.error( formatBilingual( [ "New project in a new folder:", "Nowy projekt w nowym folderze:" ] ) );
+	console.error( `    deno run -A --reload jsr:@cis/tsx-web init project-name\n` );
+	console.error( formatBilingual( [ "Add to the project in the current folder:", "Dodanie do projektu w bieżącym folderze:" ] ) );
+	console.error( `    deno run -A --reload jsr:@cis/tsx-web init\n` );
+	console.error( formatBilingual( [ "Libraries with newer versions:", "Biblioteki, które mają nowsze wersje:" ] ) );
+	console.error( "    deno run -A jsr:@cis/tsx-web outdated [folder]\n" );
+	console.error( formatBilingual( [ "Libraries in the tsx-web set, what to import from them:", "Biblioteki z zestawu tsx-web, co z nich zaimportować:" ] ) );
+	console.error( "    deno run -A jsr:@cis/tsx-web libs [word]\n" );
+	console.error( formatBilingual( [ "New file with the right ending (in the project folder):", "Nowy plik z dobrą końcówką (w folderze projektu):" ] ) );
+	console.error( "    deno run -A jsr:@cis/tsx-web new page koty/czarne" );
+	console.error( "    deno run -A jsr:@cis/tsx-web new hydration web/routes/koty/Licznik" );
+	console.error( "    deno run -A jsr:@cis/tsx-web new element|fragment code/Karta" );
+	console.error( "    deno run -A jsr:@cis/tsx-web new layout|state koty" );
+	console.error( "    … --no-css  bez pustego pliku .css / without an empty .css file\n" );
+	console.error( formatBilingual( [ "Page map (in the project folder):", "Mapa stron (w folderze projektu):" ] ) );
+	console.error( "    deno run -A jsr:@cis/tsx-web routes\n" );
+	console.error(
+		formatBilingual( [ "All checks without starting the server (in the project folder):", "Wszystkie sprawdzenia bez uruchamiania serwera (w folderze projektu):" ] ),
+	);
+	console.error( "    deno run -A jsr:@cis/tsx-web doctor\n" );
+	console.error(
+		formatBilingual( [ "Refresh types/ from the package (old versions go to __to_delete/types/):", "Odświeżenie types/ z paczki (stare wersje idą do __to_delete/types/):" ] ),
+	);
+	console.error( "    deno run -A jsr:@cis/tsx-web fix-types\n" );
+	console.error( formatBilingual( [ "Compare deno.json with the tsx-web list / fix it:", "Porównanie deno.json ze spisem tsx-web / poprawka:" ] ) );
+	console.error( "    deno run -A jsr:@cis/tsx-web check-remap [folder]" );
+	console.error( "    deno run -A jsr:@cis/tsx-web fix-remap [folder]\n" );
+	console.error( formatBilingual( [ "List running tsx-web servers:", "Lista działających serwerów tsx-web:" ] ) );
+	console.error( "    deno run -A jsr:@cis/tsx-web list\n" );
+	console.error( formatBilingual( [ "Stop one server (by port) or all:", "Zatrzymanie jednego serwera (według portu) albo wszystkich:" ] ) );
+	console.error( "    deno run -A jsr:@cis/tsx-web stop 8000" );
+	console.error( "    deno run -A jsr:@cis/tsx-web stop all" );
+	Deno.exit( 1 );
+}
+
+
+===== FILE: cli/dev/port.ts =====
+// @project-metadata
+// Path: cli/dev/port.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Wolny port dla testów (`deno task dev`): 8000, a gdy jest zajęty — pierwszy wolny po nim.
+ *
+ * Tylko dla testów. W produkcji adres jest ustalony z góry, więc zajęty port ma zatrzymać serwer
+ * błędem, a nie przenieść go po cichu pod inny adres.
+ *
+ * Serwer otwiera `deno serve`, a nie silnik. Port podaje mu zmienna środowiskowa, którą czyta tuż przed
+ * otwarciem. Zmienna przetrwa restart po zmianie pliku, więc strona zostaje pod tym samym adresem.
+ */
+import { formatBilingual } from "../bilingual.ts";
+
+const SERVE_ADDRESS_VAR = "Ende" in globalThis ? "ENDE_SERVE_ADDRESS" : "DENO_SERVE_ADDRESS";
+const FIRST_PORT = 8000;
+const MAX_ATTEMPTS = 100;
+
+/** Wybiera wolny port i podaje go `deno serve`. */
+export function pickFreePort(): void {
+	const startPort = Number( Deno.env.get( SERVE_ADDRESS_VAR )?.match( /^tcp:.*:(\d+)$/ )?.[1] ?? FIRST_PORT );
+	for ( let port = startPort; port < startPort + MAX_ATTEMPTS; port++ ) {
+		if ( !isFree( port ) ) continue;
+		Deno.env.set( SERVE_ADDRESS_VAR, `tcp:0.0.0.0:${port}` );
+		if ( port !== startPort ) console.log( formatBilingual( [ `Port ${startPort} is in use; using ${port}.`, `Port ${startPort} jest zajęty; używam ${port}.` ] ) );
+		return;
+	}
+	throw new Error(
+		`\n${formatBilingual( [ `No free port from ${startPort} to ${startPort + MAX_ATTEMPTS - 1}.`, `Brak wolnego portu od ${startPort} do ${startPort + MAX_ATTEMPTS - 1}.` ] )}`,
+	);
+}
+
+/** Sprawdza port, otwierając go na chwilę. PermissionDenied: port zarezerwowany przez system (zdarza się w Windows). */
+function isFree( port: number ): boolean {
+	try {
+		Deno.listen( { port } ).close();
+		return true;
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.AddrInUse || error instanceof Deno.errors.PermissionDenied ) return false;
+		throw error;
+	}
+}
+
+
+===== FILE: cli/dev/reload.ts =====
+// @project-metadata
+// Path: cli/dev/reload.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** Samoczynne przeładowanie strony po restarcie serwera (deno task dev). */
+export const RELOAD = Deno.env.get( "RELOAD" ) === "1";
+
+/** Adres, pod którym przeglądarka czeka na restart serwera. */
+export const RELOAD_STREAM_PATH = "/__reload";
+
+/** Inny przy każdym uruchomieniu serwera. */
+const RUN_ID = crypto.randomUUID();
+
+/** Strumień SSE: identyfikator uruchomienia; połączenie zostaje otwarte aż do restartu. */
+export const reloadStream = () =>
+	new Response(
+		new ReadableStream( {
+			start( k ) {
+				k.enqueue( new TextEncoder().encode( `retry: 300\ndata: ${RUN_ID}\n\n` ) );
+			},
+		} ),
+		{ headers: { "content-type": "text/event-stream", "cache-control": "no-cache" } },
+	);
+
+/** Skrypt dla przeglądarki: inny identyfikator po ponownym połączeniu → przeładuj. */
+export const RELOAD_SCRIPT = `(()=>{let id;new EventSource("${RELOAD_STREAM_PATH}").onmessage=(e)=>{if(id&&id!==e.data)location.reload();id=e.data;};})();`;
+
+
+===== FILE: cli/doctor/doctor.ts =====
+// @project-metadata
+// Path: cli/doctor/doctor.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { compareLibraries, formatLines } from "../../core/config/library-versions.ts";
+import { CONFIG_FILE, readConfig } from "../../core/config/project.ts";
+import { setProject } from "../../core/paths/project.ts";
+import { projectDenoJson } from "../init/init.ts";
+import { currentCounts, DOCTOR_ARG, finish, FOUND_ERRORS, report, stopped } from "./report.ts";
+
+/**
+ * `doctor` — wszystkie sprawdzenia bez uruchamiania serwera. Kroki 1–2 robi ten proces, bo nie potrzebują
+ * mapy importów projektu. Kroki 3–6 wczytują strony (6 tylko czyta pliki, ale wygodnie jest mieć wszystko w jednym procesie), więc robi je `deno run -A start.ts doctor <błędy> <uwagi>`
+ * w folderze projektu (cli/doctor/site-checks.ts); on też wypisuje podsumowanie.
+ *   1. deno.json, start.ts i ConfigTSXWEB.toml
+ *   2. biblioteki w porównaniu ze spisem tsx-web (jak check-remap)
+ *   3. strony, ramy, guide i zasięg _state.ts
+ *   4. komponenty ożywiane: czy loader zamienia je na JavaScript
+ *   5. osierocone pliki .css
+ *   6. types/ w porównaniu z plikami typów paczki (jak fix-types)
+ * Błąd w kroku, którego potrzebują następne, kończy sprawdzanie.
+ */
+export async function runDoctor(): Promise<void> {
+	const folder = Deno.cwd();
+	const project = await projectDenoJson( folder );
+	const hasStart = ( await Deno.stat( "start.ts" ).catch( () => null ) )?.isFile === true;
+	if ( project === null || !hasStart ) {
+		report( 1, [ "Project files", "Pliki projektu" ], "błąd", `Nie ma tu ${project === null ? "deno.json" : "start.ts"}: uruchom w folderze projektu.` );
+		stopped();
+		finish();
+	}
+	// adres file:// z ścieżki, także windowsowej (A:\…): ukośniki do przodu, URL koduje resztę
+	setProject( new URL( `file:///${folder.replaceAll( "\\", "/" ).replace( /^\//, "" )}/start.ts` ).href );
+	try {
+		await readConfig();
+		const hasConfig = ( await Deno.stat( CONFIG_FILE ).catch( () => null ) )?.isFile === true;
+		if ( hasConfig ) report( 1, [ "Project files", "Pliki projektu" ], "ok" );
+		else report( 1, [ "Project files", "Pliki projektu" ], "uwaga", `Nie ma ${CONFIG_FILE}: silnik weźmie ustawienia domyślne.` );
+	} catch ( error ) {
+		report( 1, [ "Project files", "Pliki projektu" ], "błąd", ( error as Error ).message );
+		stopped();
+		finish();
+	}
+
+	const [ file, content ] = project;
+	const [ missing, different ] = compareLibraries( content.imports ?? {} );
+	const fix = "Poprawka: deno run -A jsr:@cis/tsx-web fix-remap";
+	if ( different.length > 0 ) {
+		report( 2, [ "Libraries", "Biblioteki" ], "błąd", `Inny adres w ${file}; powinno być:\n${formatLines( different )}\n${fix}` );
+		stopped();
+		finish();
+	}
+	if ( missing.length > 0 ) report( 2, [ "Libraries", "Biblioteki" ], "uwaga", `Brakuje w ${file}:\n${formatLines( missing )}\n${fix}` );
+	else report( 2, [ "Libraries", "Biblioteki" ], "ok" );
+
+	const [ errors, warnings ] = currentCounts();
+	const { code } = await new Deno.Command( Deno.execPath(), { args: [ "run", "-A", "start.ts", DOCTOR_ARG, `${errors}`, `${warnings}` ], stdin: "null" } ).spawn().status;
+	if ( code === 0 ) Deno.exit( 0 );
+	if ( code === FOUND_ERRORS ) Deno.exit( 1 );
+	report( 3, [ "Pages", "Strony" ], "błąd", "start.ts nie wczytał się (komunikat wyżej)." );
+	stopped();
+	finish();
+}
+
+
+===== FILE: cli/doctor/report.ts =====
+// @project-metadata
+// Path: cli/doctor/report.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { type BilingualMessage, formatBilingual } from "../bilingual.ts";
+
+/** Wynik kroku: wszystko dobrze, coś do poprawy (strona działa), albo coś, co zatrzyma start. */
+export type Verdict = "ok" | "uwaga" | "błąd";
+
+/** Liczniki [błędy, uwagi]. `doctor` działa w dwóch procesach, więc drugi dostaje stan pierwszego w argumentach (DOCTOR_ARG). */
+const counts: [ errors: number, warnings: number ] = [ 0, 0 ];
+
+/** Argument, z którym plik startowy projektu robi kroki 3–5 zamiast otwierać serwer (mod.ts). */
+export const DOCTOR_ARG = "doctor";
+
+/** Kod wyjścia drugiego procesu, gdy znalazł błędy i sam wypisał podsumowanie. Każdy inny niż 0 znaczy, że się wysypał. */
+export const FOUND_ERRORS = 2;
+
+/** Przejmuje liczniki z pierwszego procesu. */
+export function continueCounts( errors: number, warnings: number ): void {
+	counts[0] = errors;
+	counts[1] = warnings;
+}
+
+export const currentCounts = (): readonly [ errors: number, warnings: number ] => [ ...counts ];
+
+/**
+ * Wiersz kroku, np. `ok     3. Pages / Strony — 6`, a pod nim szczegóły z wcięciem.
+ * Szczegóły to zwykle komunikat błędu silnika, po polsku, jak przy starcie serwera.
+ */
+export function report( step: number, [ en, pl ]: BilingualMessage, verdict: Verdict, details?: string ): void {
+	if ( verdict === "błąd" ) counts[0]++;
+	if ( verdict === "uwaga" ) counts[1]++;
+	console.log( `${verdict.padEnd( 6 )} ${step}. ${en} / ${pl}` );
+	if ( details !== undefined ) console.log( details.split( "\n" ).map( ( line ) => `         ${line}` ).join( "\n" ) );
+}
+
+/** Uwaga do kroku, który już ma swój wiersz (np. kolejny osierocony CSS). */
+export function note( details: string ): void {
+	counts[1]++;
+	console.log( `uwaga    ${details}` );
+}
+
+/** Dalszych kroków nie da się zrobić bez poprawy wcześniejszego. */
+export const stopped = (): void => console.log( formatBilingual( [ "Further steps need the error above fixed.", "Dalsze kroki wymagają poprawy błędu wyżej." ] ) );
+
+/** Podsumowanie i kod wyjścia: 1, gdy jest jakiś błąd (nadaje się do hooka git). */
+export function finish( exitCodeOnErrors = 1 ): never {
+	const [ errors, warnings ] = counts;
+	console.log();
+	console.log( formatBilingual( [ `Errors: ${errors}, warnings: ${warnings}.`, `Błędy: ${errors}, uwagi: ${warnings}.` ] ) );
+	Deno.exit( errors > 0 ? exitCodeOnErrors : 0 );
+}
+
+
+===== FILE: cli/doctor/site-checks.ts =====
+// @project-metadata
+// Path: cli/doctor/site-checks.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { orphanCss } from "../../core/page/styles.ts";
+import { prepareBrowserModules } from "../../core/loader/partial-hydration-modules.ts";
+import { type LoadedSite, loadPages, type Provided } from "../../core/server/start.tsx";
+import { compareTypes } from "../types/type-files.ts";
+import { continueCounts, finish, FOUND_ERRORS, note, report, stopped } from "./report.ts";
+
+/**
+ * Kroki 3–6 polecenia `doctor` (cli/doctor/doctor.ts), wołane z mod.ts, gdy plik startowy dostał argument `doctor`.
+ * `counts` to [błędy, uwagi] z kroków 1–2. Każdy krok łapie swój błąd, żeby zawsze było podsumowanie.
+ */
+export async function runSiteChecks( startFile: string, provided: Provided, [ errors = "0", warnings = "0" ]: readonly string[] ): Promise<never> {
+	continueCounts( Number( errors ), Number( warnings ) );
+
+	let site: LoadedSite | undefined;
+	try {
+		site = await loadPages( startFile, provided, false );
+		report( 3, [ "Pages", "Strony" ], "ok", `${site[4].length}: ${site[4].join( " " )}` );
+	} catch ( error ) {
+		report( 3, [ "Pages", "Strony" ], "błąd", ( error as Error ).message );
+	}
+
+	if ( site === undefined ) {
+		stopped();
+	} else {
+		const [ [ , , , loader ], [ denoConfigFile ], hydrated ] = site;
+		try {
+			await prepareBrowserModules( denoConfigFile, loader, hydrated );
+			report( 4, [ "Hydrated components", "Komponenty ożywiane" ], "ok", `${hydrated.length} (${loader})` );
+		} catch ( error ) {
+			report( 4, [ "Hydrated components", "Komponenty ożywiane" ], "błąd", ( error as Error ).message );
+		}
+	}
+
+	try {
+		const orphans = await orphanCss();
+		if ( orphans.length === 0 ) report( 5, [ "CSS files", "Pliki CSS" ], "ok" );
+		else {
+			report( 5, [ "CSS files", "Pliki CSS" ], "uwaga", `${orphans[0]}: brak pliku .tsx o tej samej nazwie — ten CSS nie trafi na żadną stronę` );
+			for ( const css of orphans.slice( 1 ) ) note( `${css}: brak pliku .tsx o tej samej nazwie — ten CSS nie trafi na żadną stronę` );
+		}
+	} catch ( error ) {
+		report( 5, [ "CSS files", "Pliki CSS" ], "błąd", ( error as Error ).message );
+	}
+	try {
+		// ten proces działa w folderze projektu (cli/doctor/doctor.ts)
+		const checks = await compareTypes( Deno.cwd() );
+		const stale = ( checks ?? [] ).filter( ( [ , state ] ) => state !== "same" );
+		if ( stale.length === 0 ) report( 6, [ "Types", "Typy" ], "ok", checks === null ? "bez types/" : undefined );
+		else {
+			report(
+				6,
+				[ "Types", "Typy" ],
+				"uwaga",
+				`${
+					stale.map( ( [ file, state ] ) => `types/${file}: ${state === "missing" ? "brak" : "inny niż w paczce"}` ).join( "\n" )
+				}\nPoprawka: deno run -A jsr:@cis/tsx-web fix-types`,
+			);
+		}
+	} catch ( error ) {
+		report( 6, [ "Types", "Typy" ], "błąd", ( error as Error ).message );
+	}
+	return finish( FOUND_ERRORS );
+}
+
+
+===== FILE: cli/export.ts =====
+// @project-metadata
+// Path: cli/export.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Eksport statyczny (np. GitHub Pages): to, co pokazuje `deno task readText`, zapisane jako pliki w dist/.
+ *
+ *   deno task ghpages                      → dist/ projektu dla strony pod adresem głównym "/"
+ *   BASE=/dot-gener/ deno task ghpages     → dist/ dla https://j-cis.github.io/dot-gener/
+ *
+ * Strony renderuje ten sam serwer (core/server/start.tsx), wywoływany w pamięci — bez portu.
+ * Różnice względem serwera, wymuszone przez hosting samych plików:
+ *  - adresy od "/" w href i src dostają przedrostek BASE (strona projektu leży pod /<repozytorium>/);
+ *  - moduły klienta zapisujemy jako *.ts.js / *.tsx.js: GitHub Pages podaje .ts jako video/mp2t,
+ *    a przeglądarka uruchamia moduł tylko z typem JavaScript. Import map kieruje na nie dawne adresy
+ *    (@/…, /… i względne), więc kod modułów zostaje bajt w bajt taki, jak podaje serwer;
+ *  - 404.html (GitHub Pages pokazuje go pod każdym nieistniejącym adresem) to odpowiedź serwera na /404.
+ */
+import { browserFile, browserFiles } from "../core/page/parts.ts";
+import { PACKAGE_PATH } from "../core/paths/package.ts";
+import { inProject } from "../core/paths/project.ts";
+
+/** Przedrostek adresów: "/" albo "/repozytorium/" — zawsze z ukośnikiem na obu końcach. */
+const BASE = `/${( Deno.env.get( "BASE" ) ?? "" ).replace( /^\/+|\/+$/g, "" )}/`.replace( "//", "/" );
+
+/** Importy w JS (jak IMPORT w partial-hydration-modules.ts): `… from "x"`, `import "x"`, `import("x")`. */
+const IMPORT = /\bfrom\s*["']([^"']+)["']|\bimport\s*\(?\s*["']([^"']+)["']/g;
+/** Moduły klienta, których żąda HTML: <script src="…ts"> i ożywiane komponenty (data-hydration). */
+const MODULE_IN_HTML = /\s(?:src|data-hydration)="(\/[^"]+\.tsx?)"/g;
+
+/** Zapisuje stronę do dist/ projektu. `fetchPath` pyta serwer w pamięci o stronę lub moduł pod podaną ścieżką. */
+export async function exportPages( fetchPath: ( path: string ) => Response | Promise<Response>, pageAddresses: readonly string[] ): Promise<void> {
+	const DIST = inProject( "dist/" );
+	await Deno.remove( DIST, { recursive: true } ).catch( ( error ) => {
+		if ( !( error instanceof Deno.errors.NotFound ) ) throw error;
+	} );
+	const assets = await copyDir( inProject( "web/assets/" ), DIST );
+
+	// --- strony i 404 (HTML z serwera) ---
+	const pages = new Map<string, string>(); // plik w dist/ → HTML
+	for ( const address of pageAddresses ) {
+		pages.set( address === "/" ? "index.html" : `${address.slice( 1 )}/index.html`, await text( address, [ 200 ] ) );
+	}
+	pages.set( "404.html", await text( "/404", [ 404, 200 ] ) );
+
+	// --- moduły klienta: z HTML, a dalej po importach (jak buildClientGraph w partial-hydration-modules.ts) ---
+	const modules = new Map<string, string>(); // ścieżka (np. /@tsx-web/core/page/partial-hydration-runtime.ts) → JS
+	const fromHtml = new Set( [ ...pages.values() ].flatMap( ( html ) => [ ...html.matchAll( MODULE_IN_HTML ) ].map( ( m ) => m[1] ?? "" ) ) );
+	const queue = [ ...fromHtml ].filter( ( s ) => s !== "" );
+	for ( let path = queue.pop(); path !== undefined; path = queue.pop() ) {
+		if ( modules.has( path ) ) continue;
+		const response = await fetchPath( path );
+		if ( response.status !== 200 || !response.headers.get( "content-type" )?.startsWith( "text/javascript" ) ) {
+			const message = `${path}: serwer nie podaje go jako modułu (HTTP ${response.status})`;
+			if ( fromHtml.has( path ) ) throw new Error( message );
+			console.warn( `pomijam ${message}` ); // import znaleziony wyrażeniem w tekście — serwer też by go nie podał
+			continue;
+		}
+		const js = await response.text();
+		modules.set( path, js );
+		for ( const m of js.matchAll( IMPORT ) ) {
+			const dep = localModule( m[1] ?? m[2] ?? "", path );
+			if ( dep !== null && !modules.has( dep ) ) queue.push( dep );
+		}
+	}
+
+	// --- zapis ---
+	// import map: każdy moduł pod każdym adresem, pod którym przeglądarka może go zażądać → jego plik *.js
+	const redirects = {
+		...Object.fromEntries( [ ...modules.keys() ].flatMap( ( s ) => [ [ `@${s}`, toJs( s ) ], [ s, toJs( s ) ], [ `${BASE}${s.slice( 1 )}`, toJs( s ) ] ] ) ),
+		// części paczki: @cis/tsx-web/… → ich plik *.js
+		...Object.fromEntries( browserFiles().map( ( [ spec, file ] ) => [ spec, toJs( PACKAGE_PATH + file ) ] ) ),
+	};
+	for ( const [ file, html ] of pages ) await writeFile( new URL( file, DIST ), rewrite( html ) );
+	for ( const [ path, js ] of modules ) await writeFile( new URL( `${path.slice( 1 )}.js`, DIST ), js );
+	console.log( `eksport → dist/ (baza ${BASE}) — strony: ${pageAddresses.length}, 404.html, moduły klienta: ${modules.size}, pliki z web/assets/: ${assets}` );
+
+	/** Treść odpowiedzi serwera; inny status niż oczekiwany to błąd eksportu. */
+	async function text( path: string, statuses: readonly number[] ): Promise<string> {
+		const response = await fetchPath( path );
+		if ( !statuses.includes( response.status ) ) throw new Error( `${path}: HTTP ${response.status}, oczekiwano ${statuses.join( " lub " )}` );
+		return await response.text();
+	}
+
+	/** HTML z serwera → HTML dla dist/: import map z BASE i *.js, adresy od "/" z przedrostkiem BASE. */
+	function rewrite( html: string ): string {
+		let importMapCount = 0;
+		const result = html
+			.replace( /(<script type="importmap">)(.*?)(<\/script>)/s, ( _, openTag: string, json: string, closeTag: string ) => {
+				importMapCount++;
+				const exportsMap: { imports: Record<string, string> } = JSON.parse( json );
+				exportsMap.imports = { ...exportsMap.imports, "@/": BASE, ...redirects };
+				return openTag + JSON.stringify( exportsMap ) + closeTag;
+			} )
+			.replace( /(\s(?:href|src)=")(\/(?!\/)[^"]*)"/g, ( _, attribute: string, path: string ) => {
+				return `${attribute}${modules.has( path ) ? toJs( path ) : BASE + path.slice( 1 )}"`;
+			} );
+		if ( importMapCount !== 1 ) throw new Error( `oczekiwano jednej <script type="importmap"> na stronie, jest ${importMapCount}` );
+		return result;
+	}
+}
+
+// ——— pomocnicze ———
+
+/** Ścieżka lokalnego modułu albo null (import map / https) — jak resolveLocal w partial-hydration-modules.ts. */
+function localModule( spec: string, importer: string ): string | null {
+	const part = browserFile( spec );
+	if ( part !== null ) return PACKAGE_PATH + part;
+	if ( spec.startsWith( "@/" ) ) return spec.slice( 1 );
+	if ( spec.startsWith( "/" ) ) return spec;
+	if ( spec.startsWith( "./" ) || spec.startsWith( "../" ) ) return new URL( spec, `http://x${importer}` ).pathname;
+	return null;
+}
+
+/** Adres pliku *.js w dist/ dla ścieżki modułu. */
+function toJs( path: string ): string {
+	return `${BASE}${path.slice( 1 )}.js`;
+}
+
+async function writeFile( url: URL, content: string ): Promise<void> {
+	await Deno.mkdir( new URL( "./", url ), { recursive: true } );
+	await Deno.writeTextFile( url, content );
+}
+
+/** Kopiuje katalog rekurencyjnie; zwraca liczbę plików. */
+async function copyDir( z: URL, target: URL ): Promise<number> {
+	await Deno.mkdir( target, { recursive: true } );
+	let count = 0;
+	for await ( const entry of Deno.readDir( z ) ) {
+		const name = encodeURIComponent( entry.name );
+		if ( entry.isDirectory ) count += await copyDir( new URL( `${name}/`, z ), new URL( `${name}/`, target ) );
+		else if ( entry.isFile ) {
+			await Deno.copyFile( new URL( name, z ), new URL( name, target ) );
+			count++;
+		}
+	}
+	return count;
+}
+
+
+===== FILE: cli/init/git.ts =====
+// @project-metadata
+// Path: cli/init/git.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { formatBilingual } from "../bilingual.ts";
+
+/** Wynik polecenia git: [udało się, wypisany tekst]; null — programu git nie ma. */
+async function git( directory: string, ...args: string[] ): Promise<readonly [ ok: boolean, output: string ] | null> {
+	try {
+		const { success, stdout } = await new Deno.Command( "git", { args: args, cwd: directory, stdout: "piped", stderr: "null" } ).output();
+		return [ success, new TextDecoder().decode( stdout ).trim() ];
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return null;
+		throw error;
+	}
+}
+
+/**
+ * `git init` w folderze projektu, chyba że już leży w repozytorium. Gdy projekt ma .githooks/ i jest
+ * głównym folderem repozytorium, włącza strażnika: `git config core.hooksPath .githooks`.
+ */
+export async function setUpGit( directory: string, { init, hooks }: { readonly init: boolean; readonly hooks: boolean } ): Promise<void> {
+	const root = await git( directory, "rev-parse", "--show-toplevel" );
+	if ( root === null ) {
+		if ( init || hooks ) console.log( `\n${formatBilingual( [ "git not found; skipped git init and the hook.", "Nie znaleziono git; pominięto git init i strażnika." ] )}` );
+		return;
+	}
+	let inRepository = root[0];
+	if ( init && !inRepository ) {
+		inRepository = ( await git( directory, "init", "--quiet" ) )?.[0] ?? false;
+		console.log( inRepository ? "+ git init" : `\n${formatBilingual( [ "git init failed.", "git init się nie udał." ] )}` );
+	} else if ( init ) {
+		console.log( "= git init  (already in a repository / już jest w repozytorium)" );
+	}
+	if ( !hooks || !inRepository ) return;
+	const topLevel = ( await git( directory, "rev-parse", "--show-toplevel" ) )?.[1];
+	const isTopLevel = ( await Deno.realPath( directory ) ) === ( topLevel === undefined ? "" : await Deno.realPath( topLevel ).catch( () => "" ) );
+	if ( isTopLevel && ( await git( directory, "config", "core.hooksPath", ".githooks" ) )?.[0] ) {
+		console.log( "+ git config core.hooksPath .githooks" );
+	} else {
+		console.log(
+			`\n${
+				formatBilingual( [ "Turn on the hook in the main folder of the repository:", "Włącz strażnika w głównym folderze repozytorium:" ] )
+			}\n    git config core.hooksPath .githooks`,
+		);
+	}
+}
+
+
+===== FILE: cli/init/init.ts =====
+// @project-metadata
+// Path: cli/init/init.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import type { DenoJson } from "./project-files.ts";
+import { configToml, denoJson, preCommit, START_TS } from "./project-files.ts";
+import { setUpGit } from "./git.ts";
+import { localPackage } from "./local-package.ts";
+import { formatBilingual } from "../bilingual.ts";
+import { askSettings } from "./questions.ts";
+import { readTypeFile, TYPE_FILES } from "../types/type-files.ts";
+import { parse } from "@std/jsonc";
+// .txt, a nie .tsx: JSR przerabia opublikowane pliki .tsx (dopisuje pragmy JSX i zamienia importy na jsr:),
+// a szablon ma trafić do projektu dokładnie taki, jak jest
+import index from "../../templates/index.tsx.txt" with { type: "text" };
+import style from "../../templates/styles.css" with { type: "text" };
+import extensions from "../../templates/vscode-extensions.jsonc" with { type: "text" };
+import tsconfig from "../../templates/tsconfig.json" with { type: "text" };
+import gitattributes from "../../templates/gitattributes.txt" with { type: "text" };
+import gitignore from "../../templates/gitignore.txt" with { type: "text" };
+
+/**
+ * `init name` — nowy projekt w nowym folderze; `init` — dodanie do projektu w bieżącym folderze.
+ * Niczego nie nadpisuje: istniejące pliki zostają, a braki w istniejącym deno.json tylko wypisuje.
+ */
+export async function init( name?: string ): Promise<void> {
+	const directory = name === undefined ? Deno.cwd() : `${Deno.cwd()}/${name}`;
+	const settings = askSettings( name ?? directory.split( /[\\/]/ ).at( -1 ) ?? "tsx-web" );
+	const wanted = denoJson( localPackage( directory ), settings );
+	const existing = await projectDenoJson( directory );
+
+	const files: (readonly [ path: string, content: string ])[] = [
+		[ "ConfigTSXWEB.toml", configToml( settings ) ],
+		[ "start.ts", START_TS ],
+		[ "web/routes/index.tsx", index ],
+		[ "web/assets/styles.css", style ],
+	];
+	if ( existing === null ) files.unshift( [ "deno.json", JSON.stringify( wanted, null, "\t" ) + "\n" ] );
+	if ( settings.extensions ) files.push( [ ".vscode/extensions.json", extensions ] );
+	if ( settings.types ) {
+		files.push( [ "tsconfig.json", tsconfig ] );
+		for ( const file of TYPE_FILES ) files.push( [ `types/${file}`, await readTypeFile( file ) ] );
+	}
+	if ( settings.gitAttributes ) files.push( [ ".gitattributes", gitattributes ] );
+	if ( settings.gitIgnore ) files.push( [ ".gitignore", gitignore ] );
+	if ( settings.gitHooks ) files.push( [ ".githooks/pre-commit", preCommit( settings.withoutNode ) ] );
+
+	console.log();
+	for ( const [ path, content ] of files ) {
+		console.log( `${await writeNew( directory, path, content ) ? "+ created / utworzono          " : "= unchanged / już jest, bez zmian"}  ${path}` );
+	}
+	// strażnik musi dać się uruchomić (Windows tego nie potrzebuje i na to nie pozwala)
+	if ( settings.gitHooks && Deno.build.os !== "windows" ) await Deno.chmod( `${directory}/.githooks/pre-commit`, 0o755 );
+	await setUpGit( directory, { init: settings.git, hooks: settings.gitHooks } );
+	if ( existing !== null ) printMissing( existing, wanted );
+	console.log( `\n${formatBilingual( [ "To start:", "Uruchomienie:" ] )}\n${name === undefined ? "" : `    cd ${name}\n`}    deno task dev` );
+}
+
+/** Zapisuje plik tylko wtedy, gdy go jeszcze nie ma; false — już był. */
+async function writeNew( directory: string, path: string, content: string ): Promise<boolean> {
+	const file = `${directory}/${path}`;
+	await Deno.mkdir( file.slice( 0, file.lastIndexOf( "/" ) ), { recursive: true } );
+	try {
+		await Deno.writeTextFile( file, content, { createNew: true } );
+		return true;
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.AlreadyExists ) return false;
+		throw error;
+	}
+}
+
+export type ExistingDenoJson = readonly [ file: string, content: Partial<DenoJson> ];
+
+/** deno.json albo deno.jsonc, który już jest w projekcie. */
+export async function projectDenoJson( directory: string ): Promise<ExistingDenoJson | null> {
+	for ( const file of [ "deno.json", "deno.jsonc" ] as const ) {
+		try {
+			return [ file, ( parse( await Deno.readTextFile( `${directory}/${file}` ) ) ?? {} ) as Partial<DenoJson> ];
+		} catch ( error ) {
+			if ( !( error instanceof Deno.errors.NotFound ) ) throw error;
+		}
+	}
+	return null;
+}
+
+/** Wypisuje wpisy, których brakuje w istniejącym deno.json; dopisuje je użytkownik. */
+function printMissing( [ file, content ]: ExistingDenoJson, wanted: DenoJson ): void {
+	const links = ( wanted.links ?? [] ).filter( ( path ) => !content.links?.includes( path ) );
+	if ( links.length > 0 ) printAdd( "links", links.map( ( path ) => JSON.stringify( path ) ) );
+	for ( const key of [ "nodeModulesDir", "vendor" ] as const ) {
+		const value = wanted[key];
+		if ( value !== undefined && content[key] === undefined ) printAdd( key, [ `${JSON.stringify( key )}: ${JSON.stringify( value )}` ], true );
+	}
+	for ( const section of [ "tasks", "imports", "compilerOptions", "fmt" ] as const ) {
+		const present = content[section] ?? {};
+		const missing = Object.entries( wanted[section] ).filter( ( [ key ] ) => !Object.hasOwn( present, key ) );
+		if ( missing.length === 0 ) continue;
+		printAdd( section, missing.map( ( [ key, value ] ) => `${JSON.stringify( key )}: ${JSON.stringify( value )}` ) );
+	}
+
+	/** `topLevel`: wpis na najwyższym poziomie pliku, a nie w dziale. */
+	function printAdd( section: keyof DenoJson, lines: readonly string[], topLevel = false ): void {
+		const where = topLevel ? [ `Add to ${file}:`, `Dopisz do ${file}:` ] as const : [ `Add to "${section}" in ${file}:`, `Dopisz do „${section}” w ${file}:` ] as const;
+		console.log( `\n${formatBilingual( where )}` );
+		for ( const line of lines ) console.log( `    ${line},` );
+	}
+}
+
+
+===== FILE: cli/init/local-package.ts =====
+// @project-metadata
+// Path: cli/init/local-package.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Wpis `links` projektu, gdy `init` działa z plików na dysku: ścieżka z folderu projektu do folderu
+ * paczki, np. "../tsxr". Dzięki niemu Deno bierze paczkę z dysku, a nie z JSR, gdzie tej wersji może
+ * jeszcze nie być. `null`, gdy `init` pochodzi z JSR albo gdy foldery leżą na różnych dyskach Windows,
+ * między którymi ścieżki względnej nie ma.
+ */
+export function localPackage( directory: string ): string | null {
+	if ( !import.meta.url.startsWith( "file:" ) ) return null;
+	const windows = Deno.build.os === "windows";
+	const packageSegments = segments( decodeURIComponent( new URL( "../..", import.meta.url ).pathname ) );
+	const projectSegments = segments( windows ? directory.replaceAll( "\\", "/" ) : directory );
+	// Windows nie rozróżnia wielkości liter w ścieżkach
+	const equal = ( a: string | undefined, b: string | undefined ): boolean => windows ? a?.toLowerCase() === b?.toLowerCase() : a === b;
+	if ( windows && !equal( packageSegments[0], projectSegments[0] ) ) return null;
+	let shared = 0;
+	while ( shared < Math.min( packageSegments.length, projectSegments.length ) && equal( packageSegments[shared], projectSegments[shared] ) ) shared++;
+	const up = projectSegments.slice( shared ).map( () => ".." );
+	return [ ...( up.length > 0 ? up : [ "." ] ), ...packageSegments.slice( shared ) ].join( "/" );
+}
+
+const segments = ( path: string ): string[] => path.split( "/" ).filter( ( segment ) => segment !== "" );
+
+
+===== FILE: cli/init/project-files.ts =====
+// @project-metadata
+// Path: cli/init/project-files.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** Pliki nowego projektu, których treść zależy od ustawień; stałe leżą w templates/. */
+import packageConfig from "../../deno.json" with { type: "json" };
+import type { LoaderName } from "../../core/loader/select.ts";
+import type { InitSettings } from "./questions.ts";
+import { browserImports, importLines } from "../../mapping/import-lines.ts";
+import PRE_COMMIT from "../../templates/githooks-pre-commit.sh" with { type: "text" };
+import NO_NPM from "../../templates/githooks-no-npm.sh" with { type: "text" };
+
+/** To, co `init` wpisuje do deno.json projektu. */
+export interface DenoJson {
+	/** tylko przy `init` z dysku: ścieżka do lokalnej paczki zamiast wersji z JSR */
+	readonly links?: readonly string[];
+	/** bez Node i npm: Deno nie zakłada folderu node_modules/ */
+	readonly nodeModulesDir?: "none";
+	/** kopie pobranych modułów w vendor/ */
+	readonly vendor?: true;
+	readonly tasks: Readonly<Record<string, string>>;
+	readonly imports: Readonly<Record<string, string>>;
+	readonly compilerOptions: Readonly<Record<string, unknown>>;
+	/** styl `deno fmt` taki jak w paczce: pliki z init są w nim napisane, więc strażnik ich nie odrzuci */
+	readonly fmt: Readonly<Record<string, unknown>>;
+}
+
+export function denoJson( localPath: string | null, { withoutNode, vendor }: Pick<InitSettings, "withoutNode" | "vendor"> ): DenoJson {
+	return {
+		...( localPath === null ? {} : { links: [ localPath ] } ),
+		...( withoutNode ? { nodeModulesDir: "none" } as const : {} ),
+		...( vendor ? { vendor: true } as const : {} ),
+		tasks: {
+			start: "deno serve -A start.ts",
+			dev: "RELOAD=1 deno serve -A --watch=. --watch-exclude=dist/,__to_delete/,.git/ start.ts",
+			ghpages: "deno run -A start.ts ghpages",
+		},
+		imports: {
+			"@/": "./",
+			"@cis/tsx-web": `jsr:@cis/tsx-web@^${packageConfig.version}`,
+			// biblioteki i ich bliźniaki @cis/tsx-web/remap/… — z kart spisu w mapping/
+			...Object.fromEntries( importLines().map( ( [ name, url ] ) => [ name, url ] ) ),
+		},
+		compilerOptions: {
+			strict: true,
+			lib: [ "dom", "dom.iterable", "dom.asynciterable", "deno.ns" ],
+			jsx: "react-jsx",
+			jsxImportSource: "preact",
+		},
+		fmt: packageConfig.fmt,
+	};
+}
+
+/** start.ts — plik startowy z bibliotekami, które projekt podaje silnikowi. */
+export const START_TS = `import { start } from "@cis/tsx-web";
+import hljs from "highlight.js/lib/common";
+import katex from "katex";
+import * as preact from "preact";
+import { renderToString } from "preact-render-to-string";
+
+export default await start( import.meta.url, { preact, renderToString, hljs, katex } );
+`;
+
+/**
+ * .githooks/pre-commit: format i lint, a w projekcie bez Node i npm także zakaz npm: i node:.
+ * Zawsze z końcami wierszy LF: powłoka sh nie przyjmuje końców z Windows, a szablon po klonowaniu na Windows może je mieć.
+ */
+export const preCommit = ( withoutNode: boolean ): string => ( withoutNode ? PRE_COMMIT + NO_NPM : PRE_COMMIT ).replaceAll( "\r\n", "\n" );
+
+/** ConfigTSXWEB.toml. JSON.stringify daje napis poprawny także w TOML (cudzysłów, te same ucieczki). */
+export function configToml( { title, language, withoutNode }: InitSettings ): string {
+	const loader: LoaderName = withoutNode ? "loader without node" : "@deno/loader with node:fs";
+	return `# Ustawienia tsx-web
+
+# język strony: <html lang="…">
+lang = ${JSON.stringify( language )}
+
+# tytuł strony, która nie eksportuje własnego \`title\`
+title = ${JSON.stringify( title )}
+
+# biblioteki z deno.json dostępne w przeglądarce (w ożywianych komponentach)
+browser-imports = [ ${browserImports().map( ( name ) => JSON.stringify( name ) ).join( ", " )} ]
+
+# zamiana TS/TSX na JS dla przeglądarki:
+#   "@deno/loader with node:fs"  bez dodatkowych programów, ale używa modułów node: wbudowanych w Deno
+#   "loader without node"        całkowicie bez Node, działa w Deno i w Ende; wymaga TypeScriptu 7:
+#                                z rozszerzenia VS Code TypeScriptTeam.native-preview, z PATH (tsgo)
+#                                albo z pełnej ścieżki w zmiennej TSGO
+loader = ${JSON.stringify( loader )}
+
+# tylko w deno task dev: sprawdzenia, które zamiast zatrzymać serwer dają ostrzeżenie
+# (start, ghpages i doctor dalej się na nich zatrzymują): "guide", "state-scope", "libraries"
+[dev]
+warn-only = []
+`;
+}
+
+
+===== FILE: cli/init/questions.ts =====
+// @project-metadata
+// Path: cli/init/questions.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { type BilingualMessage, formatBilingual } from "../bilingual.ts";
+
+/** Ustawienia nowego projektu, o które pyta `init`. */
+export interface InitSettings {
+	readonly title: string;
+	readonly language: string;
+	/** "loader without node" zamiast @deno/loader (core/loader/select.ts) */
+	readonly withoutNode: boolean;
+	/** .vscode/extensions.json z polecanymi rozszerzeniami VS Code */
+	readonly extensions: boolean;
+	/** types/ (deklaracje typów) i tsconfig.json dla edytora */
+	readonly types: boolean;
+	/** `git init`, jeśli folder nie jest jeszcze w repozytorium */
+	readonly git: boolean;
+	/** .gitattributes */
+	readonly gitAttributes: boolean;
+	/** .gitignore */
+	readonly gitIgnore: boolean;
+	/** .githooks/pre-commit: deno fmt, deno lint, a bez Node także zakaz npm: i node: */
+	readonly gitHooks: boolean;
+	/** "vendor": true w deno.json: kopie pobranych modułów w folderze vendor/ */
+	readonly vendor: boolean;
+}
+
+/** Pyta o ustawienia; Enter wybiera wartość domyślną. Bez terminala (np. w CI) zostają same domyślne. */
+export function askSettings( defaultTitle: string ): InitSettings {
+	const title = ask( [ "Page title", "Tytuł strony" ], defaultTitle );
+	const language = ask( [ "Page language code, e.g. en-GB, pl", "Kod języka strony, np. en-GB, pl" ], "pl" );
+	const withoutNode = yesNo( [
+		"Run entirely without Node and npm? Requires TypeScript 7, e.g. from its VS Code extension.",
+		"Całkowicie bez Node i npm? Wymaga TypeScriptu 7, np. z jego rozszerzenia VS Code.",
+	], "t" );
+	// bez Node program TypeScript bierze się domyślnie z polecanego rozszerzenia, więc tu podpowiedzią jest „tak”
+	const extensions = yesNo( [
+		"Add .vscode/extensions.json recommending the TypeScript 7 extension?",
+		"Dodać .vscode/extensions.json, który poleca rozszerzenie TypeScript 7?",
+	], withoutNode ? "t" : "n" );
+	const types = yesNo( [
+		"Add types/ (Deno or Ende, Preact, signals) and tsconfig.json for the editor?",
+		"Dodać types/ (Deno lub Ende, Preact, sygnały) i tsconfig.json dla edytora?",
+	] );
+	const git = yesNo( [ "Initialise a Git repository (git init)?", "Zainicjować repozytorium Git (git init)?" ], "t" );
+	const gitAttributes = yesNo( [ "Add .gitattributes?", "Dodać .gitattributes?" ], "t" );
+	const gitIgnore = yesNo( [ "Add .gitignore?", "Dodać .gitignore?" ], "t" );
+	const gitHooks = yesNo( [
+		"Add .githooks/pre-commit, a check run before every commit (deno fmt, deno lint)?",
+		"Dodać .githooks/pre-commit, czyli sprawdzenie przed każdym commitem (deno fmt, deno lint)?",
+	], "t" );
+	const vendor = yesNo( [
+		'Keep copies of downloaded modules in vendor/ ("vendor": true in deno.json)?',
+		"Trzymać kopie pobranych modułów w vendor/ („vendor”: true w deno.json)?",
+	] );
+	return { title, language, withoutNode, extensions, types, git, gitAttributes, gitIgnore, gitHooks, vendor };
+}
+
+/** Wypisuje pytanie w dwóch językach i czyta odpowiedź z osobnego wiersza; Enter zostawia `defaultValue`. */
+function ask( question: BilingualMessage, defaultValue: string ): string {
+	console.log( `\n${formatBilingual( question )}` );
+	return prompt( `    Enter = ${defaultValue}:` )?.trim() || defaultValue;
+}
+
+/** Jedna litera w obu językach: „t” to [t]rue i [t]ak, „n” to [n]o i [n]ie. Angielskie „y” (yes) też znaczy tak. */
+const yesNo = ( [ en, pl ]: BilingualMessage, defaultValue: "t" | "n" = "n" ): boolean =>
+	/^[ty]/i.test(
+		ask( [ `${en}  [t]rue or [y]es; [n]o`, `${pl}  [t]ak; [n]ie` ], defaultValue ),
+	);
+
+
+===== FILE: cli/libs.ts =====
+// @project-metadata
+// Path: cli/libs.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { LIBRARIES } from "../mapping/all.ts";
+import { REMAP } from "../mapping/import-lines.ts";
+import { formatBilingual } from "./bilingual.ts";
+
+/**
+ * `libs [słowo]` — spis bibliotek z kart w mapping/: co można zaimportować, z opisem, kto tego używa
+ * i gotową linią importu z przedrostkiem @cis/tsx-web/remap/. Ze słowem pokazuje tylko punkty wejścia,
+ * w których nazwie albo opisie ono występuje (wielkość liter bez znaczenia).
+ */
+export function printLibs( word?: string ): void {
+	const wanted = word?.toLowerCase();
+	let found = 0;
+	for ( const [ packages, , entries ] of LIBRARIES ) {
+		const shown = entries.filter( ( [ specifier, description ] ) =>
+			wanted === undefined || specifier.toLowerCase().includes( wanted ) || description.toLowerCase().includes( wanted )
+		);
+		if ( shown.length === 0 ) continue;
+		found += shown.length;
+		console.log( `\n${packages.map( ( [ name, version ] ) => `${name} ${version}` ).join( ", " )}\n` );
+		for ( const [ specifier, description, use ] of shown ) {
+			console.log( `  ${use.padEnd( 9 )}  ${REMAP}${specifier}` );
+			console.log( `             ${description}` );
+			// arkusze i wzory z <…> nie są gotowymi importami
+			if ( !specifier.endsWith( ".css" ) && !specifier.includes( "<" ) ) console.log( `             import { … } from "${REMAP}${specifier}";` );
+			console.log();
+		}
+	}
+	if ( found === 0 ) console.log( formatBilingual( [ `Nothing matches "${word}".`, `Nic nie pasuje do „${word}”.` ] ) );
+}
+
+
+===== FILE: cli/new/new.ts =====
+// @project-metadata
+// Path: cli/new/new.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { formatBilingual } from "../bilingual.ts";
+import { projectDenoJson } from "../init/init.ts";
+import PAGE from "../../templates/new/page.tsx.txt" with { type: "text" };
+import HYDRATION from "../../templates/new/hydration.tsx.txt" with { type: "text" };
+import ELEMENT from "../../templates/new/element.tsx.txt" with { type: "text" };
+import FRAGMENT from "../../templates/new/fragment.tsx.txt" with { type: "text" };
+import LAYOUT from "../../templates/new/layout.tsx.txt" with { type: "text" };
+import STATE from "../../templates/new/state.ts.txt" with { type: "text" };
+
+/**
+ * Rodzaje nowych plików: [szablon, gdzie leży plik].
+ *   "route"     ścieżka to folder trasy w web/routes/ (np. koty/czarne; "." to sama web/routes/)
+ *   "component" ścieżka to plik komponentu w projekcie bez końcówki (np. code/Karta); nazwa wielką literą
+ */
+const KINDS = {
+	page: [ PAGE, "route" ],
+	hydration: [ HYDRATION, "component" ],
+	element: [ ELEMENT, "component" ],
+	fragment: [ FRAGMENT, "component" ],
+	layout: [ LAYOUT, "route" ],
+	state: [ STATE, "route" ],
+} as const satisfies Record<string, readonly [ template: string, place: "route" | "component" ]>;
+
+export type NewKind = keyof typeof KINDS;
+
+export const isNewKind = ( word: string ): word is NewKind => Object.hasOwn( KINDS, word );
+
+/** "czarne-koty" → "CzarneKoty" */
+const pascal = ( word: string ) => word.split( /[^\p{L}\p{N}]+/u ).filter( Boolean ).map( ( w ) => w[0]?.toUpperCase() + w.slice( 1 ) ).join( "" );
+/** "CzarneKoty" → "czarne-koty" */
+const kebab = ( word: string ) => word.replace( /(\p{Ll})(\p{Lu})/gu, "$1-$2" ).toLowerCase();
+
+/** Pliki do utworzenia: [ścieżka w projekcie, treść]. */
+function plan( kind: NewKind, path: string, css: boolean ): readonly (readonly [ path: string, content: string ])[] {
+	const [ template, place ] = KINDS[kind];
+	const clean = path.replaceAll( "\\", "/" ).replace( /^\/+|\/+$/g, "" );
+	const fill = ( name: string, label: string ) => template.replaceAll( "{{Name}}", name ).replaceAll( "{{label}}", label ).replaceAll( "{{kebab}}", kebab( name ) );
+	if ( place === "route" ) {
+		const folder = clean === "." || clean === "" ? "web/routes" : `web/routes/${clean}`;
+		const segments = clean === "." ? [] : clean.split( "/" );
+		if ( segments.some( ( s ) => s.startsWith( "_" ) ) ) {
+			throw new Error( formatBilingual( [ `A folder starting with "_" is not an address: ${clean}`, `Folder zaczynający się od „_” nie jest adresem: ${clean}` ] ) );
+		}
+		const last = segments.at( -1 ) ?? "start";
+		const name = pascal( last ) || "Start";
+		if ( kind === "page" ) return [ [ `${folder}/index.tsx`, fill( `${name}Page`, last ) ], ...( css ? [ [ `${folder}/index.css`, "" ] as const ] : [] ) ];
+		if ( kind === "layout" ) return [ [ `${folder}/_layout.tsx`, fill( `${name}Layout`, last ) ], ...( css ? [ [ `${folder}/_layout.css`, "" ] as const ] : [] ) ];
+		return [ [ `${folder}/_state.ts`, fill( name, last ) ] ];
+	}
+	const name = clean.split( "/" ).at( -1 ) ?? "";
+	if ( !/^\p{Lu}[\p{L}\p{N}]*$/u.test( name ) ) {
+		throw new Error(
+			formatBilingual( [
+				`A component name starts with a capital letter and has only letters and digits: ${name}`,
+				`Nazwa komponentu zaczyna się wielką literą i ma tylko litery i cyfry: ${name}`,
+			] ),
+		);
+	}
+	if ( clean.startsWith( "web/assets/" ) ) {
+		throw new Error( formatBilingual( [ "Not in web/assets/: the server sends files from there as they are.", "Nie w web/assets/: serwer podaje stamtąd pliki bez zmian." ] ) );
+	}
+	return [ [ `${clean}.${kind}.tsx`, fill( name, name ) ], ...( css ? [ [ `${clean}.${kind}.css`, "" ] as const ] : [] ) ];
+}
+
+/**
+ * `new <rodzaj> <ścieżka> [--no-css]` — nowy plik z dobrą końcówką i szkieletem kodu, w bieżącym projekcie.
+ * Pusty plik .css powstaje domyślnie: łatwiej go usunąć, niż pomylić jego nazwę. Istniejących plików nie nadpisuje.
+ */
+export async function createNew( kind: NewKind, path: string, css: boolean ): Promise<void> {
+	/** Błąd użytkownika: sam komunikat, bez śladu stosu. */
+	const stop = ( message: string ): never => {
+		console.error( message );
+		Deno.exit( 1 );
+	};
+	if ( await projectDenoJson( Deno.cwd() ) === null ) {
+		stop( formatBilingual( [ "No deno.json here: run it in the project folder.", "Nie ma tu deno.json: uruchom w folderze projektu." ] ) );
+	}
+	let files: ReturnType<typeof plan> = [];
+	try {
+		files = plan( kind, path, css );
+	} catch ( error ) {
+		stop( ( error as Error ).message );
+	}
+	for ( const [ file ] of files ) {
+		if ( await Deno.stat( file ).then( () => true, () => false ) ) {
+			stop( formatBilingual( [ `Already exists, nothing was changed: ${file}`, `Już istnieje, nic nie zmieniono: ${file}` ] ) );
+		}
+	}
+	for ( const [ file, content ] of files ) {
+		await Deno.mkdir( file.slice( 0, file.lastIndexOf( "/" ) ), { recursive: true } );
+		await Deno.writeTextFile( file, content, { createNew: true } );
+		console.log( `+ ${file}` );
+	}
+}
+
+
+===== FILE: cli/outdated.ts =====
+// @project-metadata
+// Path: cli/outdated.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * `outdated [folder]` — które biblioteki z deno.json projektu mają nowszą wersję. Niczego nie zmienia.
+ *
+ * `deno outdated` zna tylko adresy jsr: i npm:, a Preact, highlight.js i KaTeX bierzemy z https://esm.sh.
+ * O najnowszą wersję pytamy miejsce, z którego pochodzi paczka: esm.sh albo JSR.
+ *
+ * W folderze bez deno.json sprawdza wersje, które `init` wpisuje do nowych projektów.
+ */
+import { formatBilingual } from "./bilingual.ts";
+import { projectDenoJson } from "./init/init.ts";
+import { denoJson } from "./init/project-files.ts";
+
+/** Paczka z wersją wpisaną w projekcie i adres opisu jej najnowszej wersji. */
+type Package = readonly [ name: string, current: string, info: string ];
+
+/** Adres z `imports` → paczka; null — plik projektu, adres bez wersji albo inne miejsce. */
+function findPackage( address: string ): Package | null {
+	const [ , esmName, esmVersion ] = address.match( /^https:\/\/esm\.sh\/((?:@[^/@]+\/)?[^/@]+)@([^/?&]+)/ ) ?? [];
+	if ( esmName !== undefined && esmVersion !== undefined ) return [ esmName, esmVersion, `https://esm.sh/${esmName}/package.json` ];
+	const [ , jsrName, jsrVersion ] = address.match( /^jsr:\/?(@[^/]+\/[^/@]+)@([^/]+)/ ) ?? [];
+	if ( jsrName !== undefined && jsrVersion !== undefined ) return [ jsrName, jsrVersion, `https://jsr.io/${jsrName}/meta.json` ];
+	return null;
+}
+
+/** Najnowsza wersja: `version` z package.json (esm.sh) albo `latest` z meta.json (JSR); null — nie udało się sprawdzić. */
+async function fetchLatest( info: string ): Promise<string | null> {
+	try {
+		const response = await fetch( info );
+		if ( !response.ok ) {
+			await response.body?.cancel();
+			return null;
+		}
+		const { version, latest }: { version?: string; latest?: string } = await response.json();
+		return version ?? latest ?? null;
+	} catch {
+		return null; // np. brak internetu
+	}
+}
+
+/** Czy `latest` jest nowsza niż wersja z projektu; znak zakresu (^, ~) pomijamy. */
+const isNewer = ( latest: string, current: string ): boolean => latest.localeCompare( current.replace( /^[\^~]/, "" ), "en", { numeric: true } ) > 0;
+
+export async function printOutdated( folder: string = Deno.cwd() ): Promise<void> {
+	const project = await projectDenoJson( folder );
+	const imports = project === null ? denoJson( null, { withoutNode: true, vendor: false } ).imports : project[1].imports ?? {};
+	// ta sama paczka bywa wpisana kilka razy, np. "preact" i "preact/"
+	const packages = new Map(
+		Object.values( imports ).flatMap( ( address ) => {
+			const found = findPackage( address );
+			return found === null ? [] : [ [ `${found[0]}@${found[1]}`, found ] as const ];
+		} ),
+	);
+	const results = await Promise.all( [ ...packages.values() ].map( async ( [ name, current, info ] ) => [ name, current, await fetchLatest( info ) ] as const ) );
+	const newer = results.filter( ( [ , current, latest ] ) => latest !== null && isNewer( latest, current ) );
+
+	console.log(
+		project === null
+			? formatBilingual( [ "No deno.json here. Versions that init writes to new projects:", "Nie ma tu deno.json. Wersje, które init wpisuje do nowych projektów:" ] )
+			: formatBilingual( [ `Libraries in ${project[0]}:`, `Biblioteki w ${project[0]}:` ] ),
+	);
+	const width = Math.max( 0, ...results.map( ( [ name ] ) => name.length ) );
+	for ( const [ name, current, latest ] of results ) {
+		const state = latest === null ? "? not checked / nie sprawdzono" : isNewer( latest, current ) ? `→ ${latest}` : "= up to date / aktualna";
+		console.log( `    ${name.padEnd( width )}  ${current.padEnd( 10 )}  ${state}` );
+	}
+	if ( newer.length === 0 || project === null ) return;
+	console.log( `\n${
+		formatBilingual( [
+			`Change the version in ${project[0]} everywhere the package appears, e.g. "preact" and "preact/".`,
+			`Zmień wersję w ${project[0]} wszędzie, gdzie jest ta paczka, np. "preact" i "preact/".`,
+		] )
+	}` );
+}
+
+
+===== FILE: cli/remap/check.ts =====
+// @project-metadata
+// Path: cli/remap/check.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { compareLibraries, formatLines } from "../../core/config/library-versions.ts";
+import { formatBilingual } from "../bilingual.ts";
+import { projectDenoJson } from "../init/init.ts";
+
+/**
+ * `check-remap [folder]` — porównuje deno.json projektu ze spisem tsx-web (mapping/), niczego nie zmienia.
+ * Kończy się kodem 1, gdy czegoś brakuje albo adres jest inny, więc nadaje się też do skryptów.
+ */
+export async function checkRemap( folder: string = Deno.cwd() ): Promise<void> {
+	const project = await projectDenoJson( folder );
+	if ( project === null ) {
+		console.error( formatBilingual( [ `No deno.json in ${folder}`, `Nie ma deno.json w ${folder}` ] ) );
+		Deno.exit( 1 );
+	}
+	const [ file, content ] = project;
+	const [ missing, different ] = compareLibraries( content.imports ?? {} );
+	if ( missing.length === 0 && different.length === 0 ) {
+		console.log( formatBilingual( [ `${file}: matches the tsx-web list.`, `${file}: zgodny ze spisem tsx-web.` ] ) );
+		return;
+	}
+	if ( missing.length > 0 ) console.log( `${formatBilingual( [ `Missing in ${file}:`, `Brakuje w ${file}:` ] )}\n${formatLines( missing )}\n` );
+	if ( different.length > 0 ) {
+		console.log( `${formatBilingual( [ `Different address in ${file}; should be:`, `Inny adres w ${file}; powinno być:` ] )}\n${formatLines( different )}\n` );
+	}
+	console.log( formatBilingual( [ "To fix: deno run -A jsr:@cis/tsx-web fix-remap", "Poprawka: deno run -A jsr:@cis/tsx-web fix-remap" ] ) );
+	Deno.exit( 1 );
+}
+
+
+===== FILE: cli/remap/fix.ts =====
+// @project-metadata
+// Path: cli/remap/fix.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { compareLibraries } from "../../core/config/library-versions.ts";
+import { browserImports } from "../../mapping/import-lines.ts";
+import { formatBilingual } from "../bilingual.ts";
+import { projectDenoJson } from "../init/init.ts";
+
+/**
+ * `fix-remap [folder]` — dopisuje i poprawia w deno.json projektu wiersze ze spisu tsx-web (mapping/),
+ * a w ConfigTSXWEB.toml dopisuje do `browser-imports` brakujące nazwy z kart (te z `true`).
+ * Inne wiersze i nazwy zostają, np. "three". Kolejność i końce wierszy plików zostają.
+ * deno.jsonc nie jest zmieniany, bo zapis zgubiłby komentarze: wtedy polecenie wypisuje wiersze, jak check-remap.
+ */
+export async function fixRemap( folder: string = Deno.cwd() ): Promise<void> {
+	const project = await projectDenoJson( folder );
+	if ( project === null ) {
+		console.error( formatBilingual( [ `No deno.json in ${folder}`, `Nie ma deno.json w ${folder}` ] ) );
+		Deno.exit( 1 );
+	}
+	const [ file, content ] = project;
+	const [ missing, different ] = compareLibraries( content.imports ?? {} );
+	const changes = [ ...different, ...missing ];
+	if ( changes.length > 0 ) {
+		if ( file === "deno.jsonc" ) {
+			console.error(
+				formatBilingual( [ "deno.jsonc is not changed (it would lose comments). Use: check-remap", "deno.jsonc nie jest zmieniany (zgubiłby komentarze). Użyj: check-remap" ] ),
+			);
+			Deno.exit( 1 );
+		}
+		const path = `${folder}/${file}`;
+		const raw = await Deno.readTextFile( path );
+		const eol = raw.includes( "\r\n" ) ? "\r\n" : "\n";
+		const imports = { ...content.imports, ...Object.fromEntries( changes.map( ( [ name, url ] ) => [ name, url ] ) ) };
+		await Deno.writeTextFile( path, JSON.stringify( { ...content, imports }, null, "\t" ).replaceAll( "\n", eol ) + eol );
+		for ( const [ name ] of different ) console.log( `~ ${file}  ${name}` );
+		for ( const [ name ] of missing ) console.log( `+ ${file}  ${name}` );
+	}
+	const added = await addBrowserImports( `${folder}/ConfigTSXWEB.toml` );
+	for ( const name of added ) console.log( `+ ConfigTSXWEB.toml  browser-imports  ${name}` );
+	if ( changes.length === 0 && added.length === 0 ) {
+		console.log( formatBilingual( [ `${file}: already matches the tsx-web list.`, `${file}: już zgodny ze spisem tsx-web.` ] ) );
+	}
+}
+
+/** Dopisuje brakujące nazwy do wiersza `browser-imports = [ … ]`; bez tego wiersza albo pliku niczego nie zmienia. */
+async function addBrowserImports( path: string ): Promise<readonly string[]> {
+	let raw: string;
+	try {
+		raw = await Deno.readTextFile( path );
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return [];
+		throw error;
+	}
+	const line = raw.match( /^browser-imports\s*=\s*\[([^\]]*)\]/m );
+	if ( line === null ) return [];
+	const present = [ ...( line[1] ?? "" ).matchAll( /"([^"]*)"/g ) ].map( ( [ , name = "" ] ) => name );
+	const added = browserImports().filter( ( name ) => !present.includes( name ) );
+	if ( added.length === 0 ) return [];
+	const list = [ ...present, ...added ].map( ( name ) => JSON.stringify( name ) ).join( ", " );
+	await Deno.writeTextFile( path, raw.replace( line[0], `browser-imports = [ ${list} ]` ) );
+	return added;
+}
+
+
+===== FILE: cli/routes.ts =====
+// @project-metadata
+// Path: cli/routes.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { inProject } from "../core/paths/project.ts";
+import type { RouteInfo } from "../core/server/start.tsx";
+import { formatBilingual } from "./bilingual.ts";
+
+/** Argument, z którym plik startowy projektu wypisuje mapę stron zamiast otwierać serwer (mod.ts). */
+export const ROUTES_ARG = "routes";
+
+/**
+ * `routes` — mapa stron w terminalu. Strony muszą się wczytać z mapą importów projektu, a tę zna tylko
+ * Deno uruchomione w folderze projektu. Dlatego polecenie odpala `deno run -A start.ts routes`:
+ * silnik wczytuje strony tak samo jak przy starcie serwera (loadPages w core/server/start.tsx), wypisuje je (printRoutes)
+ * i kończy: bez otwierania portu i bez przygotowania kodu przeglądarki.
+ */
+export async function runRoutes(): Promise<void> {
+	for ( const file of [ "deno.json", "start.ts" ] ) {
+		if ( !( await Deno.stat( file ).catch( () => null ) )?.isFile ) {
+			console.error( formatBilingual( [ `No ${file} here: run it in the project folder.`, `Nie ma tu ${file}: uruchom w folderze projektu.` ] ) );
+			Deno.exit( 1 );
+		}
+	}
+	const { code } = await new Deno.Command( Deno.execPath(), { args: [ "run", "-A", "start.ts", ROUTES_ARG ], stdin: "null" } ).spawn().status;
+	if ( code !== 0 ) Deno.exit( code );
+}
+
+/**
+ * Wypisuje strony, po jednej w wierszu, w równych kolumnach:
+ *
+ *   /                   Start           guide A    ramy: /
+ *   /koty               Koty            guide B    ramy: /, koty   stan: koty
+ *   /koty/czarne-koty   (Mój serwis)    —          ramy: /, koty   stan: koty
+ *
+ * Tytuł w nawiasie to domyślny z ConfigTSXWEB.toml (strona nie ma `title`). Ramy i stan to foldery
+ * pod web/routes/ z plikami _layout.tsx i _state.ts, od zewnętrznego; „/” to sama web/routes/.
+ */
+export function printRoutes( routes: readonly RouteInfo[], defaultTitle: string ): void {
+	const root = inProject( "web/routes/" ).href;
+	const folders = ( files: readonly URL[] ) =>
+		files.map( ( url ) => decodeURIComponent( new URL( "./", url ).href.slice( root.length ).replace( /\/$/, "" ) ) || "/" ).join( ", " );
+	const rows = routes.map( ( [ address, title, guide, layouts, states ] ) =>
+		[
+			address,
+			title ?? `(${defaultTitle})`,
+			guide === undefined ? "—" : `guide ${guide.pos}`,
+			layouts.length === 0 ? "" : `ramy: ${folders( layouts )}`,
+			states.length === 0 ? "" : `stan: ${folders( states )}`,
+		] as const
+	);
+	const widths = [ 0, 1, 2, 3 ].map( ( i ) => Math.max( 0, ...rows.map( ( row ) => row[i]?.length ?? 0 ) ) );
+	for ( const row of rows ) console.log( row.map( ( cell, i ) => cell.padEnd( widths[i] ?? 0 ) ).join( "   " ).trimEnd() );
+	console.log();
+	console.log( formatBilingual( [
+		`${routes.length} pages. (…) = default title from ConfigTSXWEB.toml; ramy = _layout.tsx, stan = _state.ts, folders under web/routes/.`,
+		`Stron: ${routes.length}. (…) = tytuł domyślny z ConfigTSXWEB.toml; ramy = _layout.tsx, stan = _state.ts, foldery pod web/routes/.`,
+	] ) );
+}
+
+
+===== FILE: cli/servers/commands.ts =====
+// @project-metadata
+// Path: cli/servers/commands.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { localPackage } from "../init/local-package.ts";
+import { formatBilingual } from "../bilingual.ts";
+import { runningServers, type ServerEntry } from "./register.ts";
+
+/** `list` — działające serwery tsx-web. */
+export function printServers(): void {
+	const servers = runningServers();
+	console.log( formatBilingual( [ `Running tsx-web servers: ${servers.length}`, `Działające serwery tsx-web: ${servers.length}` ] ) );
+	for ( const server of servers ) console.log( describe( server ) );
+	if ( servers.length === 0 ) return;
+	console.log( `\n${formatBilingual( [ "To stop one server (by port) or all:", "Aby zatrzymać jeden serwer (według portu) albo wszystkie:" ] )}` );
+	// pełne polecenie, gotowe do skopiowania w bieżącym folderze
+	const localPath = localPackage( Deno.cwd() );
+	for ( const which of [ servers[0]?.port, "all" ] ) console.log( `    deno run -A ${localPath === null ? "jsr:@cis/tsx-web" : `${localPath}/mod.ts`} stop ${which}` );
+}
+
+/** `stop <port>` albo `stop all`. Zatrzymuje tylko serwery ze spisu; sam `stop` niczego nie zatrzymuje, tylko je wypisuje. */
+export async function stopServers( which?: string ): Promise<void> {
+	if ( which === undefined ) return printServers();
+	const selected = runningServers().filter( ( { port } ) => which === "all" || String( port ) === which );
+	if ( selected.length === 0 ) {
+		console.error( formatBilingual( [ `No running tsx-web server: ${which}`, `Nie ma działającego serwera tsx-web: ${which}` ] ) );
+		Deno.exit( 1 );
+	}
+	// SIGKILL: po SIGTERM `--watch` zostaje przy życiu i wznawia serwer po zapisaniu pliku
+	for ( const { pid } of selected ) Deno.kill( pid, "SIGKILL" );
+	const left = await remaining( selected );
+	for ( const server of selected ) {
+		const result = left.has( server.pid ) ? "! still running / nadal działa" : "- stopped / zatrzymano";
+		console.log( `${result}${describe( server )}` );
+	}
+	if ( left.size > 0 ) Deno.exit( 1 );
+}
+
+/** PID-y, które działają mimo zatrzymania; czeka na koniec procesów najwyżej 2 sekundy. */
+async function remaining( selected: readonly ServerEntry[] ): Promise<ReadonlySet<number>> {
+	const pids = new Set( selected.map( ( { pid } ) => pid ) );
+	for ( let attempt = 0;; attempt++ ) {
+		const alive = new Set( runningServers().map( ( { pid } ) => pid ).filter( ( pid ) => pids.has( pid ) ) );
+		if ( alive.size === 0 || attempt === 20 ) return alive;
+		await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
+	}
+}
+
+const describe = ( { pid, port, testing, project }: ServerEntry ): string =>
+	`    ${port}  ${testing ? "testing / testy            " : "fixed address / stały adres"}  PID ${pid}  ${project}`;
+
+
+===== FILE: cli/servers/register.ts =====
+// @project-metadata
+// Path: cli/servers/register.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Spis działających serwerów tsx-web na tym komputerze, dla poleceń `list` i `stop`.
+ *
+ * Każdy serwer ma w folderze użytkownika dwa pliki: <PID>.json z opisem i <PID>.lock, na którym trzyma
+ * blokadę. Blokadę zdejmuje system, gdy proces się kończy, także nagle. Dlatego:
+ *
+ *   blokada zajęta → serwer działa i na pewno jest to tsx-web, a nie obcy program z tym samym numerem
+ *   blokada wolna  → serwera już nie ma; jego pliki są usuwane
+ *
+ * Nic z tego nie jest widoczne przez sieć.
+ */
+
+/** Opis jednego serwera. `testing`: port dobrany sam (`deno task dev`); inaczej adres stały. */
+export interface ServerEntry {
+	readonly pid: number;
+	readonly port: number;
+	readonly testing: boolean;
+	readonly project: string;
+}
+
+/** Blokada tego procesu; zmienna trzyma plik otwarty, dopóki serwer działa. */
+let lock: Deno.FsFile | undefined;
+
+/** Wpisuje ten proces do spisu. Bez folderu użytkownika (np. w kontenerze) spisu nie ma. */
+export function registerServer( server: ServerEntry ): void {
+	const folder = registerFolder();
+	if ( folder === null ) return;
+	Deno.mkdirSync( folder, { recursive: true } );
+	lock = Deno.openSync( `${folder}/${server.pid}.lock`, { create: true, write: true } );
+	lock.lockSync( true );
+	Deno.writeTextFileSync( `${folder}/${server.pid}.json`, JSON.stringify( server ) );
+}
+
+/** Serwery, które teraz działają, według portu. */
+export function runningServers(): ServerEntry[] {
+	const folder = registerFolder();
+	if ( folder === null ) return [];
+	const servers: ServerEntry[] = [];
+	for ( const name of entryFiles( folder ) ) {
+		if ( isAlive( `${folder}/${name}.lock` ) ) servers.push( JSON.parse( Deno.readTextFileSync( `${folder}/${name}.json` ) ) );
+		else for ( const ext of [ "json", "lock" ] as const ) Deno.removeSync( `${folder}/${name}.${ext}` );
+	}
+	return servers.sort( ( a, b ) => a.port - b.port );
+}
+
+/** Czy ktoś trzyma blokadę na tym pliku. */
+function isAlive( file: string ): boolean {
+	using handle = Deno.openSync( file, { create: true, write: true } );
+	return !handle.tryLockSync( true );
+}
+
+/** Nazwy wpisów (PID) w folderze spisu; folderu może jeszcze nie być. */
+function entryFiles( folder: string ): string[] {
+	try {
+		return [ ...Deno.readDirSync( folder ) ].flatMap( ( { name } ) => name.endsWith( ".json" ) ? [ name.slice( 0, -5 ) ] : [] );
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return [];
+		throw error;
+	}
+}
+
+function registerFolder(): string | null {
+	const home = Deno.env.get( Deno.build.os === "windows" ? "LOCALAPPDATA" : "HOME" );
+	if ( home === undefined ) return null;
+	return Deno.build.os === "windows" ? `${home}/tsx-web/processes` : `${home}/.local/state/tsx-web/processes`;
+}
+
+
+===== FILE: cli/servers/sign-in.ts =====
+// @project-metadata
+// Path: cli/servers/sign-in.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { formatBilingual } from "../bilingual.ts";
+import { registerServer } from "./register.ts";
+import { projectRoot } from "../../core/paths/project.ts";
+import { RELOAD } from "../dev/reload.ts";
+
+/** Po otwarciu portu: wypisuje adres strony i wpisuje serwer do spisu dla poleceń `list` i `stop`. */
+export function onOpen( address: Deno.Addr ): void {
+	if ( address.transport !== "tcp" ) return;
+	const host = address.hostname === "0.0.0.0" || address.hostname === "::" ? "localhost" : address.hostname;
+	console.log( `\n    http://${host}:${address.port}/\n` );
+	// spis to wygoda: gdy nie da się go zapisać (np. brak uprawnień), serwer działa dalej
+	try {
+		registerServer( { pid: Deno.pid, port: address.port, testing: RELOAD, project: path( projectRoot() ) } );
+	} catch ( error ) {
+		const reason = error instanceof Error ? error.message : String( error );
+		console.warn( formatBilingual( [ `This server will not appear in "list": ${reason}`, `Tego serwera nie będzie w „list”: ${reason}` ] ) );
+	}
+}
+
+/** Adres file: folderu → zwykła ścieżka systemu. */
+function path( url: string ): string {
+	const unix = decodeURIComponent( new URL( url ).pathname ).replace( /\/$/, "" );
+	return Deno.build.os === "windows" ? unix.slice( 1 ).replaceAll( "/", "\\" ) : unix;
+}
+
+
+===== FILE: cli/types/fix.ts =====
+// @project-metadata
+// Path: cli/types/fix.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { formatBilingual } from "../bilingual.ts";
+import { projectDenoJson } from "../init/init.ts";
+import { compareTypes, TYPE_FILES } from "./type-files.ts";
+
+/** Pierwsze wolne miejsce w __to_delete/types/: `plik`, a gdy jest zajęte, `plik.1`, `plik.2`… */
+async function freeTrashPath( folder: string, file: string ): Promise<string> {
+	const base = `${folder}/__to_delete/types/${file}`;
+	for ( let i = 0;; i++ ) {
+		const path = i === 0 ? base : `${base}.${i}`;
+		if ( !( await Deno.stat( path ).catch( () => null ) ) ) return path;
+	}
+}
+
+/**
+ * `fix-types` — odświeża types/ w projekcie plikami typów paczki (te same, które daje `init`):
+ *   + brakujący plik tworzy
+ *   ~ inny niż w paczce zastępuje; starą wersję najpierw przenosi do __to_delete/types/
+ *   = taki sam pomija
+ * Nowy plik dostaje końce wierszy starego (LF albo CRLF). Innych plików w types/ i tsconfig.json nie dotyka.
+ * Gdy projekt nie ma types/, tworzy folder: wpisanie polecenia to wyraźna prośba.
+ */
+export async function fixTypes(): Promise<void> {
+	const folder = Deno.cwd();
+	if ( await projectDenoJson( folder ) === null ) {
+		console.error( formatBilingual( [ "No deno.json here: run it in the project folder.", "Nie ma tu deno.json: uruchom w folderze projektu." ] ) );
+		Deno.exit( 1 );
+	}
+	await Deno.mkdir( `${folder}/types`, { recursive: true } );
+	const checks = await compareTypes( folder ) ?? [];
+	for ( const [ file, state, packageText, projectText ] of checks ) {
+		const path = `${folder}/types/${file}`;
+		if ( state === "same" ) {
+			console.log( `= types/${file}` );
+			continue;
+		}
+		let text = packageText.replaceAll( "\r\n", "\n" );
+		if ( state === "different" && projectText !== undefined ) {
+			if ( projectText.includes( "\r\n" ) ) text = text.replaceAll( "\n", "\r\n" );
+			const trash = await freeTrashPath( folder, file );
+			await Deno.mkdir( `${folder}/__to_delete/types`, { recursive: true } );
+			await Deno.rename( path, trash );
+		}
+		await Deno.writeTextFile( path, text );
+		console.log( `${state === "missing" ? "+" : "~"} types/${file}` );
+	}
+	if ( checks.length !== TYPE_FILES.length ) Deno.exit( 1 );
+	if ( checks.some( ( [ , state ] ) => state === "different" ) ) {
+		console.log( formatBilingual( [ "Old versions are in __to_delete/types/.", "Stare wersje są w __to_delete/types/." ] ) );
+	}
+}
+
+
+===== FILE: cli/types/type-files.ts =====
+// @project-metadata
+// Path: cli/types/type-files.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** Deklaracje dla edytora. Deno i Ende deklarują to samo, więc projekt dostaje tylko plik programu, w którym działa polecenie. */
+export const TYPE_FILES = [ "Ende" in globalThis ? "ende.d.ts" : "deno.d.ts", "preact.d.ts", "preact-signals.d.ts", "remap.d.ts", "LICENSE-MIT.txt" ] as const;
+
+export type TypeFile = typeof TYPE_FILES[number];
+
+/**
+ * Plik z types/ w paczce. Czytany dopiero, gdy jest potrzebny, a nie importem: import wciągnąłby te
+ * deklaracje do sprawdzania typów paczki, gdzie kłócą się z typami wbudowanymi w Deno.
+ */
+export const readTypeFile = async ( file: TypeFile ): Promise<string> => await ( await fetch( new URL( `../../types/${sourceName( file )}`, import.meta.url ) ) ).text();
+
+/**
+ * Nazwa pliku w paczce: `preact.d.ts` leży jako `preact.d.ts.txt`. JSR przerabia publikowane pliki .ts
+ * (np. `declare module "preact"` zamienia na `declare module "./preact"`), a do projektu ma trafić plik bez zmian.
+ */
+const sourceName = ( file: TypeFile ): string => file.endsWith( ".d.ts" ) ? `${file}.txt` : file;
+
+/** Stan pliku typów w projekcie: brak, inny niż w paczce, taki sam. */
+export type TypeFileState = "missing" | "different" | "same";
+
+/** [plik, stan, treść w paczce, treść w projekcie (gdy jest)] dla każdego pliku z TYPE_FILES. */
+export type TypeFileCheck = readonly [ file: TypeFile, state: TypeFileState, packageText: string, projectText: string | undefined ];
+
+/** Bez względu na końce wierszy: po `git checkout` na Windows plik może mieć CRLF, a treść ta sama. */
+const sameText = ( a: string, b: string ) => a.replaceAll( "\r\n", "\n" ) === b.replaceAll( "\r\n", "\n" );
+
+/**
+ * Porównuje types/ projektu z plikami typów paczki. `null`, gdy projekt nie ma folderu types/
+ * (w `init` odpowiedź „nie”). Inne pliki w types/ nie są sprawdzane.
+ */
+export async function compareTypes( folder: string ): Promise<TypeFileCheck[] | null> {
+	if ( !( await Deno.stat( `${folder}/types` ).catch( () => null ) )?.isDirectory ) return null;
+	return await Promise.all( TYPE_FILES.map( async ( file ): Promise<TypeFileCheck> => {
+		const packageText = await readTypeFile( file );
+		const projectText = await Deno.readTextFile( `${folder}/types/${file}` ).catch( () => undefined );
+		if ( projectText === undefined ) return [ file, "missing", packageText, undefined ];
+		return [ file, sameText( packageText, projectText ) ? "same" : "different", packageText, projectText ];
+	} ) );
+}
+
+
