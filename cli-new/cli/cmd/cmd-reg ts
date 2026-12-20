@@ -138,10 +138,12 @@ export function extractSubEntries<TLang extends string>(
 ): Array<[string, SubcommandSpec<TLang>]> {
 	if (!input) return [];
 	if (isEnumBundle<SubcommandSpec<TLang>>(input)) {
-		return (Object.values(input.enum) as string[]).map((key) => [
-			key,
-			input.specs[key],
-		]);
+		const entries: Array<[string, SubcommandSpec<TLang>]> = [];
+		for (const key of Object.values(input.enum) as string[]) {
+			const spec = input.specs[key];
+			if (spec) entries.push([key, spec]);
+		}
+		return entries;
 	}
 	return Object.entries(input);
 }
@@ -152,10 +154,12 @@ export function extractFlagEntries<TLang extends string>(
 ): Array<[string, FlagSpec<TLang>]> {
 	if (!input) return [];
 	if (isEnumBundle<FlagSpec<TLang>>(input)) {
-		return (Object.values(input.enum) as string[]).map((key) => [
-			key,
-			input.specs[key],
-		]);
+		const entries: Array<[string, FlagSpec<TLang>]> = [];
+		for (const key of Object.values(input.enum) as string[]) {
+			const spec = input.specs[key];
+			if (spec) entries.push([key, spec]);
+		}
+		return entries;
 	}
 	return Object.entries(input);
 }
