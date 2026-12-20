@@ -17,6 +17,7 @@ export interface DialogBundle<TLang extends string> {
 	readonly selectLangLabel: string;
 	readonly selectLangOptions: ReadonlyArray<SelectOption<TLang>>;
 	readonly selectCommandLabel: string;
+	readonly boolFlagsLabel?: string;
 	readonly guide: GuideLabels;
 }
 
@@ -97,3 +98,4 @@ export class DialogRegistry<TLang extends string> {
 		return this.echoChoices;
 	}
 }
+
