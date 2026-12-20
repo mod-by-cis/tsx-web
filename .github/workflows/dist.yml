@@ -1,0 +1,94 @@
+# @project-metadata
+# Path: .github/workflows/dist.yml
+# Author: Jan Roman Cisowski
+# ORCID: https://orcid.org/0009-0009-2907-3792
+# Repository: https://github.com/mod-by-cis/tsx-web
+
+# Gałąź dist: mapy importów tsx-web wprost z GitHuba, każda przypięta do jednego commita (SHA).
+# Wszystkie pliki mają tę samą treść; różni je tylko SHA:
+#   mod-debug.jsonc        — ostatni commit na main
+#   mod-debug-alpha.jsonc  — commit ostatniego tagu X.Y.Z-alpha.N
+#   mod-debug-beta.jsonc   — commit ostatniego tagu X.Y.Z-beta.N
+#   mod-debug-rc.jsonc     — commit ostatniego tagu X.Y.Z-rc.N
+#   mod-release.jsonc      — commit ostatniego tagu X.Y.Z
+# Wejścia biorą się z "exports", a biblioteki z "imports" w deno.json tego samego commita.
+# Bez Node i npm: tylko git i jq.
+
+name: Dist
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+      - "[0-9]+.[0-9]+.[0-9]+-*"
+
+concurrency:
+  group: dist
+  cancel-in-progress: false
+
+jobs:
+  dist:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # wypchnięcie na gałąź dist
+    steps:
+      - name: Źródła (cała historia i tagi)
+        uses: actions/checkout@v6
+        with:
+          path: src
+          fetch-depth: 0
+
+      - name: Gałąź dist
+        uses: actions/checkout@v6
+        with:
+          path: out
+          ref: dist
+
+      - name: Mapy importów
+        run: |
+          set -euo pipefail
+          git -C src fetch --tags --force
+
+          # mapa importów dla jednego commita: wejścia z exports + biblioteki z imports
+          mapa() { # plik, opis, sha
+            {
+              echo "// tsx-web: $2, commit $3"
+              git -C src show "$3:deno.json" | jq --arg base "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/$3/" '{
+                imports: (
+                  ( .exports | to_entries | map( {
+                    key: ( if .key == "." then "@cis/tsx-web" else "@cis/tsx-web/" + ( .key | ltrimstr( "./" ) ) end ),
+                    value: ( $base + ( .value | ltrimstr( "./" ) ) )
+                  } ) | from_entries ) + ( .imports // {} )
+                )
+              }'
+            } > "out/$1"
+          }
+
+          # ostatni tag pasujący do wzoru, od najwyższej wersji
+          ostatni() { git -C src tag --list --sort=-v:refname | grep -E "$1" | head -n 1 || true; }
+
+          sha=$(git -C src rev-parse origin/main)
+          mapa mod-debug.jsonc "main" "$sha"
+
+          for rodzaj in alpha beta rc; do
+            tag=$(ostatni "^[0-9]+\.[0-9]+\.[0-9]+-${rodzaj}\.[0-9]+$")
+            [ -n "$tag" ] && mapa "mod-debug-${rodzaj}.jsonc" "$tag" "$(git -C src rev-list -n 1 "$tag")"
+          done
+
+          tag=$(ostatni '^[0-9]+\.[0-9]+\.[0-9]+$')
+          [ -n "$tag" ] && mapa mod-release.jsonc "$tag" "$(git -C src rev-list -n 1 "$tag")"
+
+      - name: Wypchnięcie na dist (tylko gdy coś się zmieniło)
+        run: |
+          set -euo pipefail
+          cd out
+          git add -A
+          if git diff --cached --quiet; then
+            echo "bez zmian"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898099+github-actions[bot]@users.noreply.github.com" \
+            commit -m "dist: ${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
+          git push origin dist
