@@ -52,13 +52,13 @@ deno task dev
 
 `init` zadaje dziesięć pytań; na każde wystarczy Enter. Bez nazwy dodaje TSX-WEB do projektu w bieżącym folderze i niczego nie nadpisuje.
 
-💡 `init` uruchomione z dysku, np. `deno run -A ../tsx-web/mod.ts init proba`, wpisuje do `deno.json` także `links` do tej lokalnej paczki. Projekt działa wtedy bez JSR.
+💡 `init` uruchomione z dysku, np. `deno run -A ../tsx-web/mod.ts init proba`, wpisuje do `deno.jsonc` także `links` do tej lokalnej paczki. Projekt działa wtedy bez JSR.
 
 ## 🗂️ Jak wygląda projekt
 
 ```
 moja-strona/
-  deno.json            polecenia i adresy bibliotek
+  deno.jsonc            polecenia i adresy bibliotek
   ConfigTSXWEB.toml    ustawienia strony
   start.ts             plik startowy
   web/
@@ -89,7 +89,7 @@ Z paczki, `deno run -A jsr:@cis/tsx-web …`:
 | 🗺️ `routes`                                 | mapa stron w terminalu                                                              |
 | 🩺 `doctor`                                 | wszystkie sprawdzenia bez uruchamiania serwera                                      |
 | 📚 `libs [słowo]`                           | co można zaimportować z bibliotek zestawu, z gotową linią importu                   |
-| 🔍 `check-remap`, 🔧 `fix-remap`            | porównanie `deno.json` ze spisem bibliotek, poprawka                                |
+| 🔍 `check-remap`, 🔧 `fix-remap`            | porównanie `deno.jsonc` ze spisem bibliotek, poprawka                               |
 | 🧩 `fix-types`                              | odświeżenie `types/` dla edytora                                                    |
 | 📈 `outdated`                               | biblioteki, które mają nowsze wersje                                                |
 | 📋 `list`, ⏹️ `stop <port>` albo `stop all` | działające serwery TSX-WEB, zatrzymanie                                             |
@@ -114,8 +114,8 @@ Szczegóły każdego polecenia: [Polecenia](https://github.com/mod-by-cis/tsx-we
 
 🧭 Te części działają w Deno i w przeglądarce, w komponentach ożywianych. Wyjątki: `pipes/tex` i `routes/guidebar` działają tylko na serwerze.
 
-📚 Biblioteki z zestawu (Preact, sygnały, KaTeX, highlight.js) mają w `deno.json` także drugą nazwę z przedrostkiem `@cis/tsx-web/remap/`, np. `@cis/tsx-web/remap/preact/hooks`. Od
-razu widać, że pochodzą z zestawu TSX-WEB. Wersje ustala TSX-WEB, a silnik przy starcie sprawdza, czy się zgadzają.
+📚 Biblioteki z zestawu (Preact, sygnały, KaTeX, highlight.js) mają w `deno.jsonc` także drugą nazwę z przedrostkiem `@cis/tsx-web/remap/`, np. `@cis/tsx-web/remap/preact/hooks`.
+Od razu widać, że pochodzą z zestawu TSX-WEB. Wersje ustala TSX-WEB, a silnik przy starcie sprawdza, czy się zgadzają.
 
 ## 🧪 Rury (pipes)
 
@@ -137,7 +137,7 @@ Wstawka `${…}` to zwykły JavaScript: liczy się przed rurą, a wynik wchodzi 
 | ------------------- | --------------------------------------------------------------------------------- |
 | `lang`              | język strony                                                                      |
 | `title`             | tytuł strony, która nie eksportuje własnego `title`                               |
-| `browser-imports`   | biblioteki z `deno.json` dostępne w przeglądarce                                  |
+| `browser-imports`   | biblioteki z `deno.jsonc` dostępne w przeglądarce                                 |
 | `loader`            | `"@deno/loader with node:fs"` albo `"loader without node"` (wymaga TypeScriptu 7) |
 | `[dev]` `warn-only` | tylko w `deno task dev`: błędy, które mają być ostrzeżeniem, np. `"guide"`        |
 

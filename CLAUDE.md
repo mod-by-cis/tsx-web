@@ -25,10 +25,10 @@ autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 - Identyfikatory w kodzie (zmienne, stałe, funkcje, klasy, typy, przestrzenie nazw) są po angielsku, także te, które wpisuje użytkownik: `title` (dawniej `tytul`), `repeat`
   (`powtorz`), `texBlock` (`texBlok`), `<Tec block>` (`blok`).
 - Zadania projektu: `deno task start` (dawniej `czytaj`), `deno task dev` (`czytaj-pisz`), `deno task ghpages`. Zmienne środowiska: `RELOAD` (dawniej `PRZELADUJ`), `BASE` (`BAZA`).
-- Wersja paczki: `0.1.3-beta.1`. `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.json`).
+- Wersja paczki: `0.1.3-beta.1`. `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.jsonc`).
 - Biblioteki z esm.sh ustala tsx-web: karty w `mapping/` (źródło: pole `exports` z package.json każdej paczki). `init` wpisuje z nich `imports` i `browser-imports`; każdy wiersz ma
-  bliźniaka z przedrostkiem `@cis/tsx-web/remap/`. Paczka nie może eksportować niczego pod `./remap/`. Przy starcie `core/config/library-versions.ts` porównuje `deno.json` projektu
-  z kartami: inny adres zatrzymuje start, brak wiersza daje ostrzeżenie.
+  bliźniaka z przedrostkiem `@cis/tsx-web/remap/`. Paczka nie może eksportować niczego pod `./remap/`. Przy starcie `core/config/library-versions.ts` porównuje `deno.jsonc`
+  projektu z kartami: inny adres zatrzymuje start, brak wiersza daje ostrzeżenie.
 - Biblioteki z esm.sh mają dopisek `?external=…`, żeby każda (zwłaszcza Preact) była w jednym egzemplarzu.
 - Najpierw wyjaśnij, co i dlaczego chcesz zmienić. Dopiero potem zmieniaj.
 - Wpisuj tu tylko to, co ustalił autor. Własnych pomysłów nie dopisuj.
@@ -114,7 +114,7 @@ cli/
              report.ts          wiersze ok/uwaga/błąd, liczniki, podsumowanie i kod wyjścia
   types/     type-files.ts      TYPE_FILES, readTypeFile, compareTypes (init, fix-types, doctor krok 6)
              fix.ts             fix-types: + brak, ~ inny (stary do __to_delete/types/), = taki sam
-  remap/     check.ts, fix.ts   check-remap i fix-remap: deno.json projektu a spis w mapping/
+  remap/     check.ts, fix.ts   check-remap i fix-remap: deno.jsonc projektu a spis w mapping/
   export.ts                     zapis strony do dist/ (ghpages)
   bilingual.ts                  komunikaty EN i PL (dawniej core/common/messages.ts)
 ```
@@ -127,7 +127,7 @@ Leży w folderze głównym. To coś jak `std`, tylko dla tsx-web; elementów bę
 
 Elementy rozszerzają HTML: to nowe znaczniki, np. `<Table>`. **Opcjonalne**, bez przymusu. Należą tu także `TitleSection` i `TitleArticle`, które używają `bindtitle`.
 
-Nowy element trzeba dopisać w `elements/parts.ts` (stała `ELEMENTS`) i w `exports` w `deno.json`.
+Nowy element trzeba dopisać w `elements/parts.ts` (stała `ELEMENTS`) i w `exports` w `deno.jsonc`.
 
 ### Adresy importu
 
@@ -187,7 +187,7 @@ Pyta o: tytuł, język, „bez Node i npm” (domyślnie tak), `.vscode/extensio
 
 - „bez Node i npm”: `loader without node` i `"nodeModulesDir": "none"`; strażnik dodatkowo odrzuca `package.json` oraz importy `npm:` i `node:`
 - szablony: `templates/gitattributes.txt`, `gitignore.txt`, `githooks-pre-commit.sh`, `githooks-no-npm.sh`
-- `deno.json` projektu dostaje styl `fmt` paczki, bo w nim są napisane pliki z `init`
+- `deno.jsonc` projektu dostaje styl `fmt` paczki, bo w nim są napisane pliki z `init`
 
 ### Biblioteki dla `Tec` i `Tex`
 
@@ -200,13 +200,13 @@ Klucze są po angielsku, komentarze po polsku: `lang` (dawniej `jezyk`), `title`
 ## Publikacja i zgodność (od 0.1.1)
 
 - **Publikacja:** `.github/workflows/publish.yml` publikuje w JSR po wypchnięciu tagu wersji (np. `0.1.1`, `0.2.0-rc.1`). Tag musi leżeć na `main` i równać się `version` z
-  `deno.json`. Publikuje `deno publish` (bez Node i npm); z GitHub Actions JSR dostaje provenance. Lokalnie już nie publikujemy.
+  `deno.jsonc`. Publikuje `deno publish` (bez Node i npm); z GitHub Actions JSR dostaje provenance. Lokalnie już nie publikujemy.
 - **Środowiska w JSR:** Deno i przeglądarki. Punkty wejścia dla stron i komponentów ożywianych (`page/*`, `pipes/tec`, `routes/bindtitle`, `elements/*`) nie mają w grafie importów
   API Deno ani `node:` i silnik wysyła je do przeglądarki. Tylko Deno: `mod.ts` (serwer i polecenia); tylko serwer: `pipes/tex`, `routes/guidebar`. Node.js, Bun i Cloudflare
   Workers: nie, bo serwer używa API Deno. Nowy kod w tych punktach wejścia nie może sięgać do `Deno.*`.
 - **Wersje próbne:** `-beta.N` — kod i testy między wydaniami; `-rc.N` — kandydat do wydania. Nad dokumentacją (README, wiki, opisy `@module`, `types/*.d.ts.txt`) Claude pracuje
   dopiero w wersji `-rc`, chyba że autor wyraźnie poprosi wcześniej.
-- **Ściąga: wydanie z tagiem** (PowerShell, w katalogu `tsxr`; numer wersji taki jak `version` w `deno.json`):
+- **Ściąga: wydanie z tagiem** (PowerShell, w katalogu `tsxr`; numer wersji taki jak `version` w `deno.jsonc`):
 
   ```powershell
   deno fmt --check; deno lint                       # to samo sprawdza publish.yml

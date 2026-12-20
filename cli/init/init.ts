@@ -37,7 +37,8 @@ export async function init( name?: string ): Promise<void> {
 		[ "web/routes/index.tsx", index ],
 		[ "web/assets/styles.css", style ],
 	];
-	if ( existing === null ) files.unshift( [ "deno.json", JSON.stringify( wanted, null, "\t" ) + "\n" ] );
+	// nowy projekt dostaje deno.jsonc: ta sama treść co deno.json, ale z miejscem na komentarze
+	if ( existing === null ) files.unshift( [ "deno.jsonc", JSON.stringify( wanted, null, "\t" ) + "\n" ] );
 	if ( settings.extensions ) files.push( [ ".vscode/extensions.json", extensions ] );
 	if ( settings.types ) {
 		files.push( [ "tsconfig.json", tsconfig ] );

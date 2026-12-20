@@ -27,7 +27,7 @@ export async function runDoctor(): Promise<void> {
 	const project = await projectDenoJson( folder );
 	const hasStart = ( await Deno.stat( "start.ts" ).catch( () => null ) )?.isFile === true;
 	if ( project === null || !hasStart ) {
-		report( 1, [ "Project files", "Pliki projektu" ], "błąd", `Nie ma tu ${project === null ? "deno.json" : "start.ts"}: uruchom w folderze projektu.` );
+		report( 1, [ "Project files", "Pliki projektu" ], "błąd", `Nie ma tu ${project === null ? "deno.json ani deno.jsonc" : "start.ts"}: uruchom w folderze projektu.` );
 		stopped();
 		finish();
 	}

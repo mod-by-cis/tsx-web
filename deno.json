@@ -24,7 +24,8 @@
 			"CLAUDE.md",
 			".github/",
 			".gitattributes",
-			".githooks/"
+			".githooks/",
+			"examples/"
 		]
 	},
 	"exclude": [

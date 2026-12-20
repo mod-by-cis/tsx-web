@@ -28,7 +28,7 @@ async function freeTrashPath( folder: string, file: string ): Promise<string> {
 export async function fixTypes(): Promise<void> {
 	const folder = Deno.cwd();
 	if ( await projectDenoJson( folder ) === null ) {
-		console.error( formatBilingual( [ "No deno.json here: run it in the project folder.", "Nie ma tu deno.json: uruchom w folderze projektu." ] ) );
+		console.error( formatBilingual( [ "No deno.json / deno.jsonc here: run it in the project folder.", "Nie ma tu deno.json ani deno.jsonc: uruchom w folderze projektu." ] ) );
 		Deno.exit( 1 );
 	}
 	await Deno.mkdir( `${folder}/types`, { recursive: true } );

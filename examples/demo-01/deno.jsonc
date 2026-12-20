@@ -1,0 +1,73 @@
+{
+	// "links": ["../tsxr"],
+	"minimumDependencyAge": {
+		"age": "PT24H",
+		"exclude": [
+			"jsr:@cis/tsx-web"
+		]
+	},
+	"nodeModulesDir": "none",
+	"tasks": {
+		"start": "deno serve -A start.ts",
+		"dev": "RELOAD=1 deno serve -A --watch=. --watch-exclude=dist/,__to_delete/,.git/ start.ts",
+		"ghpages": "deno run -A start.ts ghpages"
+	},
+	"imports": {
+		"@/": "./",
+		"@cis/tsx-web": "jsr:@cis/tsx-web@^0.1.3-beta.1",
+		"preact": "https://esm.sh/preact@11.3.0",
+		"preact/": "https://esm.sh/preact@11.3.0/",
+		"preact-render-to-string": "https://esm.sh/preact-render-to-string@6.8.4?external=preact",
+		"preact-render-to-string/jsx": "https://esm.sh/preact-render-to-string@6.8.4/jsx?external=preact",
+		"@preact/signals": "https://esm.sh/@preact/signals@2.12.0?external=preact,@preact/signals-core",
+		"@preact/signals/utils": "https://esm.sh/@preact/signals@2.12.0/utils?external=preact,@preact/signals-core,@preact/signals",
+		"@preact/signals-core": "https://esm.sh/@preact/signals-core@1.15.0",
+		"katex": "https://esm.sh/katex@0.19.1",
+		"katex/": "https://esm.sh/katex@0.19.1/",
+		"highlight.js/": "https://esm.sh/highlight.js@11.13.0/",
+		"@cis/tsx-web/remap/preact": "https://esm.sh/preact@11.3.0",
+		"@cis/tsx-web/remap/preact/": "https://esm.sh/preact@11.3.0/",
+		"@cis/tsx-web/remap/preact-render-to-string": "https://esm.sh/preact-render-to-string@6.8.4?external=preact",
+		"@cis/tsx-web/remap/preact-render-to-string/jsx": "https://esm.sh/preact-render-to-string@6.8.4/jsx?external=preact",
+		"@cis/tsx-web/remap/@preact/signals": "https://esm.sh/@preact/signals@2.12.0?external=preact,@preact/signals-core",
+		"@cis/tsx-web/remap/@preact/signals/utils": "https://esm.sh/@preact/signals@2.12.0/utils?external=preact,@preact/signals-core,@preact/signals",
+		"@cis/tsx-web/remap/@preact/signals-core": "https://esm.sh/@preact/signals-core@1.15.0",
+		"@cis/tsx-web/remap/katex": "https://esm.sh/katex@0.19.1",
+		"@cis/tsx-web/remap/katex/": "https://esm.sh/katex@0.19.1/",
+		"@cis/tsx-web/remap/highlight.js/": "https://esm.sh/highlight.js@11.13.0/"
+	},
+	"compilerOptions": {
+		"strict": true,
+		"lib": [
+			"dom",
+			"dom.iterable",
+			"dom.asynciterable",
+			"deno.ns"
+		],
+		"jsx": "react-jsx",
+		"jsxImportSource": "preact"
+	},
+	"fmt": {
+		"lineWidth": 180,
+		"newLineKind": "auto",
+		"useTabs": true,
+		"semiColons": true,
+		"singleQuote": false,
+		"quoteProps": "asNeeded",
+		"trailingCommas": "onlyMultiLine",
+		"json.trailingCommas": "never",
+		"bracePosition": "sameLine",
+		"nextControlFlowPosition": "sameLine",
+		"useBraces": "whenNotSingleLine",
+		"singleBodyPosition": "sameLine",
+		"spaceSurroundingProperties": true,
+		"spaceAround": true,
+		"operatorPosition": "nextLine",
+		"typeLiteral.separatorKind": "semiColon",
+		"sortNamedImports": "caseInsensitive",
+		"sortNamedExports": "caseInsensitive",
+		"jsx.bracketPosition": "nextLine",
+		"jsx.forceNewLinesSurroundingContent": false,
+		"jsx.multiLineParens": "prefer"
+	}
+}

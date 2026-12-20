@@ -1,0 +1,22 @@
+# Ustawienia tsx-web
+
+# język strony: <html lang="…">
+lang = "pl"
+
+# tytuł strony, która nie eksportuje własnego `title`
+title = "demo-01"
+
+# biblioteki z deno.jsonc dostępne w przeglądarce (w ożywianych komponentach)
+browser-imports = [ "preact", "preact/", "@preact/signals", "@preact/signals/utils", "@preact/signals-core", "@cis/tsx-web/remap/preact", "@cis/tsx-web/remap/preact/", "@cis/tsx-web/remap/@preact/signals", "@cis/tsx-web/remap/@preact/signals/utils", "@cis/tsx-web/remap/@preact/signals-core" ]
+
+# zamiana TS/TSX na JS dla przeglądarki:
+#   "@deno/loader with node:fs"  bez dodatkowych programów, ale używa modułów node: wbudowanych w Deno
+#   "loader without node"        całkowicie bez Node, działa w Deno i w Ende; wymaga TypeScriptu 7:
+#                                z rozszerzenia VS Code TypeScriptTeam.native-preview, z PATH (tsgo)
+#                                albo z pełnej ścieżki w zmiennej TSGO
+loader = "loader without node"
+
+# tylko w deno task dev: sprawdzenia, które zamiast zatrzymać serwer dają ostrzeżenie
+# (start, ghpages i doctor dalej się na nich zatrzymują): "guide", "state-scope", "libraries"
+[dev]
+warn-only = []

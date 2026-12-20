@@ -30,10 +30,10 @@ jobs:
       - name: Tag leży na gałęzi main
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
 
-      - name: Tag zgadza się z wersją w deno.json
+      - name: Tag zgadza się z wersją w deno.jsonc
         run: |
-          version=$(jq -r .version deno.json)
-          test "$GITHUB_REF_NAME" = "$version" || { echo "tag $GITHUB_REF_NAME, a deno.json ma $version"; exit 1; }
+          version=$(jq -r .version deno.jsonc)
+          test "$GITHUB_REF_NAME" = "$version" || { echo "tag $GITHUB_REF_NAME, a deno.jsonc ma $version"; exit 1; }
 
       - uses: denoland/setup-deno@v2
         with:

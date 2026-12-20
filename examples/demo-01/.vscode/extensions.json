@@ -1,0 +1,7 @@
+{
+	// Rozszerzenia VS Code polecane w tym projekcie / VS Code extensions recommended for this project
+	"recommendations": [
+		// TypeScript 7: edytor i loader "loader without node" / the editor and "loader without node"
+		"TypeScriptTeam.native-preview"
+	]
+}

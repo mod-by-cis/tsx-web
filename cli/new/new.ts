@@ -79,7 +79,7 @@ export async function createNew( kind: NewKind, path: string, css: boolean ): Pr
 		Deno.exit( 1 );
 	};
 	if ( await projectDenoJson( Deno.cwd() ) === null ) {
-		stop( formatBilingual( [ "No deno.json here: run it in the project folder.", "Nie ma tu deno.json: uruchom w folderze projektu." ] ) );
+		stop( formatBilingual( [ "No deno.json / deno.jsonc here: run it in the project folder.", "Nie ma tu deno.json ani deno.jsonc: uruchom w folderze projektu." ] ) );
 	}
 	let files: ReturnType<typeof plan> = [];
 	try {

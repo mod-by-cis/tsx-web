@@ -18,11 +18,12 @@ export const ROUTES_ARG = "routes";
  * i kończy: bez otwierania portu i bez przygotowania kodu przeglądarki.
  */
 export async function runRoutes(): Promise<void> {
-	for ( const file of [ "deno.json", "start.ts" ] ) {
-		if ( !( await Deno.stat( file ).catch( () => null ) )?.isFile ) {
-			console.error( formatBilingual( [ `No ${file} here: run it in the project folder.`, `Nie ma tu ${file}: uruchom w folderze projektu.` ] ) );
-			Deno.exit( 1 );
-		}
+	const isFile = async ( file: string ) => ( await Deno.stat( file ).catch( () => null ) )?.isFile === true;
+	const hasConfig = await isFile( "deno.json" ) || await isFile( "deno.jsonc" );
+	const missing = !hasConfig ? "deno.json / deno.jsonc" : await isFile( "start.ts" ) ? null : "start.ts";
+	if ( missing !== null ) {
+		console.error( formatBilingual( [ `No ${missing} here: run it in the project folder.`, `Nie ma tu ${missing}: uruchom w folderze projektu.` ] ) );
+		Deno.exit( 1 );
 	}
 	const { code } = await new Deno.Command( Deno.execPath(), { args: [ "run", "-A", "start.ts", ROUTES_ARG ], stdin: "null" } ).spawn().status;
 	if ( code !== 0 ) Deno.exit( code );

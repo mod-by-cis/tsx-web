@@ -61,7 +61,10 @@ export async function printOutdated( folder: string = Deno.cwd() ): Promise<void
 
 	console.log(
 		project === null
-			? formatBilingual( [ "No deno.json here. Versions that init writes to new projects:", "Nie ma tu deno.json. Wersje, które init wpisuje do nowych projektów:" ] )
+			? formatBilingual( [
+				"No deno.json / deno.jsonc here. Versions that init writes to new projects:",
+				"Nie ma tu deno.json ani deno.jsonc. Wersje, które init wpisuje do nowych projektów:",
+			] )
 			: formatBilingual( [ `Libraries in ${project[0]}:`, `Biblioteki w ${project[0]}:` ] ),
 	);
 	const width = Math.max( 0, ...results.map( ( [ name ] ) => name.length ) );

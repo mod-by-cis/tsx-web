@@ -18,7 +18,7 @@ import { projectDenoJson } from "../init/init.ts";
 export async function fixRemap( folder: string = Deno.cwd() ): Promise<void> {
 	const project = await projectDenoJson( folder );
 	if ( project === null ) {
-		console.error( formatBilingual( [ `No deno.json in ${folder}`, `Nie ma deno.json w ${folder}` ] ) );
+		console.error( formatBilingual( [ `No deno.json / deno.jsonc in ${folder}`, `Nie ma deno.json ani deno.jsonc w ${folder}` ] ) );
 		Deno.exit( 1 );
 	}
 	const [ file, content ] = project;
