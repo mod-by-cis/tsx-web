@@ -180,14 +180,12 @@ export class CommandRegistry<
 	private readonly commands: readonly EnumValue<TEnum>[];
 	private readonly specs = new Map<EnumValue<TEnum>, CommandSpec<TLang>>();
 	private readonly rootFlags: Array<[string, FlagSpec<TLang>]> = [];
-	private guideLabels?: Record<TLang, GuideLabels>;
+	private guideLabels?: Partial<Record<TLang, GuideLabels>>;
 
-	constructor(
-		cmdEnum: TEnum,
-		private readonly langs: readonly TLang[],
-	) {
+	constructor(cmdEnum: TEnum) {
 		this.commands = Object.values(cmdEnum) as EnumValue<TEnum>[];
 	}
+
 
 	/** Rejestruje etykiety poradnika dla każdego języka. */
 	registerGuideLabels(labels: Record<TLang, GuideLabels>): this {
