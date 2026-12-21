@@ -40,10 +40,13 @@ export interface Config {
 	readonly "browser-imports": readonly string[];
 	readonly loader: LoaderName;
 	/** sekcja [dev]: działa tylko w deno task dev */
-	readonly dev: { readonly "warn-only": readonly WarnOnly[] };
+	readonly dev: {
+		readonly "warn-only": readonly WarnOnly[];
+		readonly loader?: LoaderName;
+	};
 }
 
-const DEFAULT_CONFIG: Config = { lang: "pl", title: "tsx-web", "browser-imports": [ "preact", "preact/" ], loader: "@deno/loader with node:fs", dev: { "warn-only": [] } };
+const DEFAULT_CONFIG: Config = { lang: "pl", title: "tsx-web", "browser-imports": [ "preact", "preact/" ], loader: "loader without node", dev: { "warn-only": [] } };
 
 /** Klucz → [czy wartość jest dobra, jaka ma być]. */
 const VALIDATORS = {
@@ -53,9 +56,13 @@ const VALIDATORS = {
 	loader: [ isLoaderName, `jednym z: ${LOADER_NAMES.map( ( n ) => `"${n}"` ).join( ", " )}` ],
 	dev: [
 		( w ) =>
-			typeof w === "object" && w !== null && !Array.isArray( w ) && Object.keys( w ).every( ( k ) => k === "warn-only" )
-			&& ( !( "warn-only" in w ) || Array.isArray( w["warn-only"] ) && w["warn-only"].every( isWarnOnly ) ),
-		`sekcją [dev] z jednym kluczem warn-only = [ … ] z wartościami: ${WARN_ONLY.map( ( n ) => `"${n}"` ).join( ", " )}`,
+			typeof w === "object"
+			&& w !== null
+			&& !Array.isArray( w )
+			&& Object.keys( w ).every( ( k ) => k === "warn-only" || k === "loader" )
+			&& ( !( "warn-only" in w ) || ( Array.isArray( w["warn-only"] ) && w["warn-only"].every( isWarnOnly ) ) )
+			&& ( !( "loader" in w ) || isLoaderName( w.loader ) ),
+		`sekcją [dev] z kluczami warn-only = [ ${WARN_ONLY.map( ( n ) => `"${n}"` ).join( ", " )} ] oraz opcjonalnym loader = ${LOADER_NAMES.map( ( n ) => `"${n}"` ).join( " | " )}`,
 	],
 } as const satisfies Readonly<Record<keyof Config, readonly [ isValid: ( value: unknown ) => boolean, expected: string ]>>;
 

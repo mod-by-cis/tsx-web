@@ -8,24 +8,35 @@
  * @description ...
  */
 
+import { Lang } from "../../config/config-msg.ts";
 import { type BilingualMessage, formatBilingual } from "../bilingual.ts";
 
 /** Wynik kroku: wszystko dobrze, coś do poprawy (strona działa), albo coś, co zatrzyma start. */
-export type Verdict = "ok" | "uwaga" | "błąd";
+export type Verdict = "ok" | "warn" | "error";
 
-/** Liczniki [błędy, uwagi]. `doctor` działa w dwóch procesach, więc drugi dostaje stan pierwszego w argumentach (DOCTOR_ARG). */
+/** Liczniki [błędy, uwagi] oraz język raportu przekazywane między procesami (DOCTOR_ARG). */
 const counts: [ errors: number, warnings: number ] = [ 0, 0 ];
+let reportLang: Lang | undefined;
 
-/** Argument, z którym plik startowy projektu robi kroki 3–5 zamiast otwierać serwer (mod.ts). */
+/** Argument, z którym plik startowy projektu robi kroki 3–6 zamiast otwierać serwer (mod-new.ts). */
 export const DOCTOR_ARG = "doctor";
 
 /** Kod wyjścia drugiego procesu, gdy znalazł błędy i sam wypisał podsumowanie. Każdy inny niż 0 znaczy, że się wysypał. */
 export const FOUND_ERRORS = 2;
 
-/** Przejmuje liczniki z pierwszego procesu. */
-export function continueCounts( errors: number, warnings: number ): void {
+export function parseDoctorLang( raw: string | undefined ): Lang | undefined {
+	return raw === Lang.En || raw === Lang.Pl ? raw : undefined;
+}
+
+/** Ustawia lub przejmuje liczniki i język raportu. */
+export function continueCounts(
+	errors: number,
+	warnings: number,
+	lang?: Lang,
+): void {
 	counts[0] = errors;
 	counts[1] = warnings;
+	reportLang = lang;
 }
 
 export const currentCounts = (): readonly [
@@ -33,19 +44,30 @@ export const currentCounts = (): readonly [
 	warnings: number,
 ] => [ ...counts ];
 
-/**
- * Wiersz kroku, np. `ok     3. Pages / Strony — 6`, a pod nim szczegóły z wcięciem.
- * Szczegóły to zwykle komunikat błędu silnika, po polsku, jak przy starcie serwera.
- */
+/** Wybiera wersję językową (albo format dwujęzyczny, gdy uruchomiono start.ts doctor bezpośrednio). */
+export function pickText( [ en, pl ]: BilingualMessage ): string {
+	if ( reportLang === Lang.En ) return en;
+	if ( reportLang === Lang.Pl ) return pl;
+	return formatBilingual( [ en, pl ] );
+}
+
+function verdictLabel( verdict: Verdict ): string {
+	if ( verdict === "ok" ) return "ok";
+	if ( verdict === "warn" ) return reportLang === Lang.En ? "warn" : "uwaga";
+	return reportLang === Lang.En ? "error" : "błąd";
+}
+
+/** Wiersz kroku, a pod nim szczegóły z wcięciem. */
 export function report(
 	step: number,
 	[ en, pl ]: BilingualMessage,
 	verdict: Verdict,
 	details?: string,
 ): void {
-	if ( verdict === "błąd" ) counts[0]++;
-	if ( verdict === "uwaga" ) counts[1]++;
-	console.log( `${verdict.padEnd( 6 )} ${step}. ${en} / ${pl}` );
+	if ( verdict === "error" ) counts[0]++;
+	if ( verdict === "warn" ) counts[1]++;
+	const title = reportLang === Lang.En ? en : reportLang === Lang.Pl ? pl : `${en} / ${pl}`;
+	console.log( `${verdictLabel( verdict ).padEnd( 6 )} ${step}. ${title}` );
 	if ( details !== undefined ) {
 		console.log(
 			details
@@ -59,13 +81,13 @@ export function report(
 /** Uwaga do kroku, który już ma swój wiersz (np. kolejny osierocony CSS). */
 export function note( details: string ): void {
 	counts[1]++;
-	console.log( `uwaga    ${details}` );
+	console.log( `${verdictLabel( "warn" ).padEnd( 8 )} ${details}` );
 }
 
 /** Dalszych kroków nie da się zrobić bez poprawy wcześniejszego. */
 export const stopped = (): void =>
 	console.log(
-		formatBilingual( [
+		pickText( [
 			"Further steps need the error above fixed.",
 			"Dalsze kroki wymagają poprawy błędu wyżej.",
 		] ),
@@ -76,7 +98,7 @@ export function finish( exitCodeOnErrors = 1 ): never {
 	const [ errors, warnings ] = counts;
 	console.log();
 	console.log(
-		formatBilingual( [
+		pickText( [
 			`Errors: ${errors}, warnings: ${warnings}.`,
 			`Błędy: ${errors}, uwagi: ${warnings}.`,
 		] ),

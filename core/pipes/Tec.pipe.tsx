@@ -73,8 +73,8 @@ export type TecLanguage =
 	| "html"
 	| "sh"
 	| "zsh"
-	| "rs";
-"powershell";
+	| "rs"
+	| "powershell";
 
 /** Szerokość bloku dla `widthTrim`, np. "50%", "40rem", "80ch". */
 export type Width = `${number}${"%" | "rem" | "em" | "ch" | "px"}`;

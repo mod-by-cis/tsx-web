@@ -102,7 +102,11 @@ export async function loadPages( startFile: string, { preact, hljs, katex }: Pro
 	// granice błędów (ErrorBoundary) także w renderToString; preact-render-to-string ma je domyślnie wyłączone
 	preact.options.errorBoundaries = true;
 
-	const { lang: language, title: defaultTitle, "browser-imports": browserImports, loader, dev } = await readConfig();
+	const { lang: language, title: defaultTitle, "browser-imports": browserImports, loader: baseLoader, dev } = await readConfig();
+	const loader = isDevMode() && dev.loader !== undefined ? dev.loader : baseLoader;
+	if ( isDevMode() && dev.loader !== undefined ) {
+		console.warn( `tsx-web [dev]: aktywny testowy loader „${dev.loader}”` );
+	}
 	// [dev] warn-only: w trybie dev te błędy nie zatrzymują startu, tylko trafiają do terminala i na pasek strony
 	const softened: readonly WarnOnly[] = isDevMode() ? dev["warn-only"] : [];
 	const warnings: string[] = [];

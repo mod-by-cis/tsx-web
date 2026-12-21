@@ -34,7 +34,7 @@ export const runRoutesJob: CommandHandler = async ( prepared ) => {
 		Deno.exit( 1 );
 	}
 	const { code } = await new Deno.Command( Deno.execPath(), {
-		args: [ "run", "-A", "start.ts", ROUTES_ARG, ...args ],
+		args: [ "run", "-A", "start.ts", ROUTES_ARG, prepared.lang ],
 		stdin: "null",
 	} ).spawn().status;
 	if ( code !== 0 ) Deno.exit( code );

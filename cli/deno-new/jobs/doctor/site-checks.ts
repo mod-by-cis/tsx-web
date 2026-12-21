@@ -12,18 +12,18 @@ import { orphanCss } from "../../../../core/page/styles.ts";
 import { prepareBrowserModules } from "../../../../core/loader/partial-hydration-modules.ts";
 import { type LoadedSite, loadPages, type Provided } from "../../../../core/server/start.tsx";
 import { compareTypes } from "../fix-types/type-files.ts";
-import { continueCounts, finish, FOUND_ERRORS, note, report, stopped } from "./report.ts";
+import { continueCounts, finish, FOUND_ERRORS, note, parseDoctorLang, pickText, report, stopped } from "./report.ts";
 
 /**
- * Kroki 3–6 polecenia `doctor` (cli/doctor/doctor.ts), wołane z mod.ts, gdy plik startowy dostał argument `doctor`.
- * `counts` to [błędy, uwagi] z kroków 1–2. Każdy krok łapie swój błąd, żeby zawsze było podsumowanie.
+ * Kroki 3–6 polecenia `doctor` (jobs/doctor/run.ts), wołane z mod-new.ts, gdy plik startowy dostał argument `doctor`.
+ * Pierwsze trzy elementy tablicy to [błędy, uwagi, język] z kroków 1–2. Każdy krok łapie swój błąd, żeby zawsze było podsumowanie.
  */
 export async function runSiteChecks(
 	startFile: string,
 	provided: Provided,
-	[ errors = "0", warnings = "0" ]: readonly string[],
+	[ errors = "0", warnings = "0", rawLang ]: readonly string[],
 ): Promise<never> {
-	continueCounts( Number( errors ), Number( warnings ) );
+	continueCounts( Number( errors ), Number( warnings ), parseDoctorLang( rawLang ) );
 
 	let site: LoadedSite | undefined;
 	try {
@@ -35,7 +35,7 @@ export async function runSiteChecks(
 			`${site[4].length}: ${site[4].join( " " )}`,
 		);
 	} catch ( error ) {
-		report( 3, [ "Pages", "Strony" ], "błąd", ( error as Error ).message );
+		report( 3, [ "Pages", "Strony" ], "error", ( error as Error ).message );
 	}
 
 	if ( site === undefined ) {
@@ -54,7 +54,7 @@ export async function runSiteChecks(
 			report(
 				4,
 				[ "Hydrated components", "Komponenty ożywiane" ],
-				"błąd",
+				"error",
 				( error as Error ).message,
 			);
 		}
@@ -62,25 +62,20 @@ export async function runSiteChecks(
 
 	try {
 		const orphans = await orphanCss();
+		const orphanMsg = ( css: string ) =>
+			pickText( [
+				`${css}: no matching .tsx file — this CSS will not be included on any page`,
+				`${css}: brak pliku .tsx o tej samej nazwie — ten CSS nie trafi na żadną stronę`,
+			] );
 		if ( orphans.length === 0 ) report( 5, [ "CSS files", "Pliki CSS" ], "ok" );
 		else {
-			report(
-				5,
-				[ "CSS files", "Pliki CSS" ],
-				"uwaga",
-				`${orphans[0]}: brak pliku .tsx o tej samej nazwie — ten CSS nie trafi na żadną stronę`,
-			);
-			for ( const css of orphans.slice( 1 ) ) {
-				note(
-					`${css}: brak pliku .tsx o tej samej nazwie — ten CSS nie trafi na żadną stronę`,
-				);
-			}
+			report( 5, [ "CSS files", "Pliki CSS" ], "warn", orphanMsg( orphans[0] ?? "" ) );
+			for ( const css of orphans.slice( 1 ) ) note( orphanMsg( css ) );
 		}
 	} catch ( error ) {
-		report( 5, [ "CSS files", "Pliki CSS" ], "błąd", ( error as Error ).message );
+		report( 5, [ "CSS files", "Pliki CSS" ], "error", ( error as Error ).message );
 	}
 	try {
-		// ten proces działa w folderze projektu (cli/doctor/doctor.ts)
 		const checks = await compareTypes( Deno.cwd() );
 		const stale = ( checks ?? [] ).filter( ( [ , state ] ) => state !== "same" );
 		if ( stale.length === 0 ) {
@@ -88,24 +83,23 @@ export async function runSiteChecks(
 				6,
 				[ "Types", "Typy" ],
 				"ok",
-				checks === null ? "bez types/" : undefined,
+				checks === null ? pickText( [ "no types/", "bez types/" ] ) : undefined,
 			);
 		} else {
-			report(
-				6,
-				[ "Types", "Typy" ],
-				"uwaga",
-				`${
-					stale
-						.map(
-							( [ file, state ] ) => `types/${file}: ${state === "missing" ? "brak" : "inny niż w paczce"}`,
-						)
-						.join( "\n" )
-				}\nPoprawka: deno run -A jsr:@cis/tsx-web fix-types`,
+			const lines = stale.map( ( [ file, state ] ) =>
+				pickText( [
+					`types/${file}: ${state === "missing" ? "missing" : "differs from package"}`,
+					`types/${file}: ${state === "missing" ? "brak" : "inny niż w paczce"}`,
+				] )
 			);
+			const fix = pickText( [
+				"To fix: deno run -A jsr:@cis/tsx-web fix-types",
+				"Poprawka: deno run -A jsr:@cis/tsx-web fix-types",
+			] );
+			report( 6, [ "Types", "Typy" ], "warn", `${lines.join( "\n" )}\n${fix}` );
 		}
 	} catch ( error ) {
-		report( 6, [ "Types", "Typy" ], "błąd", ( error as Error ).message );
+		report( 6, [ "Types", "Typy" ], "error", ( error as Error ).message );
 	}
 	return finish( FOUND_ERRORS );
 }

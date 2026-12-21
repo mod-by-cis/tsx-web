@@ -50,7 +50,7 @@ export async function runCli(
 		{ prepareCommand },
 		{ extractFlagEntries, extractSubEntries, flagTakesValue, isRequired },
 		{ dialogs, Lang: LangEnum },
-		{ registry },
+		{ Cmd: CmdEnum, registry },
 		{ registry_tui },
 		{ commandHandlers },
 	] = await Promise.all( [
@@ -95,16 +95,23 @@ export async function runCli(
 				continue;
 			}
 			if ( token === "--lang" ) {
-				const next = rawArgs[i + 1];
-				if ( next === LangEnum.En || next === LangEnum.Pl ) {
-					lang = next;
-					i++;
+				const next = rawArgs[++i];
+				if ( next !== LangEnum.En && next !== LangEnum.Pl ) {
+					throw new Error(
+						`Invalid value "${next ?? ""}" for --lang. Allowed: ${LangEnum.En}, ${LangEnum.Pl}`,
+					);
 				}
+				lang = next;
 				continue;
 			}
 			if ( token.startsWith( "--lang=" ) ) {
 				const val = token.slice( "--lang=".length );
-				if ( val === LangEnum.En || val === LangEnum.Pl ) lang = val;
+				if ( val !== LangEnum.En && val !== LangEnum.Pl ) {
+					throw new Error(
+						`Invalid value "${val}" for --lang. Allowed: ${LangEnum.En}, ${LangEnum.Pl}`,
+					);
+				}
+				lang = val;
 				continue;
 			}
 			positional.push( token );
@@ -120,11 +127,20 @@ export async function runCli(
 		};
 	}
 
+	const folderArgCmds: ReadonlySet<Cmd> = new Set( [
+		CmdEnum.Outdated,
+		CmdEnum.FixTypes,
+		CmdEnum.CheckRemap,
+		CmdEnum.FixRemap,
+	] );
+
 	/** Parsuje podkomendę, flagi i argumenty komendy w trybie CLI do formatu zgodnego z TUI. */
 	function parseCommandOptions(
 		cmd: Cmd,
 		tokens: readonly string[],
+		lang: Lang,
 	): Record<string, unknown> {
+		const t = ( en: string, pl: string ): string => lang === LangEnum.Pl ? pl : en;
 		const spec = registry.getSpec( cmd );
 		if ( !spec ) return { args: [ ...tokens ] };
 
@@ -163,7 +179,7 @@ export async function runCli(
 				const inlineVal = eqIdx >= 0 ? token.slice( eqIdx + 1 ) : undefined;
 				const matched = flagMap.get( rawName );
 				if ( !matched ) {
-					throw new Error( `Unknown option: ${rawName}` );
+					throw new Error( t( `Unknown option: ${rawName}`, `Nieznana opcja: ${rawName}` ) );
 				}
 				const [ flagKey, fSpec ] = matched;
 				if ( flagTakesValue( flagKey, fSpec ) ) {
@@ -172,18 +188,25 @@ export async function runCli(
 						val === undefined
 						|| ( inlineVal === undefined && val.startsWith( "-" ) )
 					) {
-						throw new Error( `Option ${rawName} requires a value.` );
+						throw new Error(
+							t( `Option ${rawName} requires a value.`, `Opcja ${rawName} wymaga wartości.` ),
+						);
 					}
 					if (
 						fSpec.value?.allowedValues
 						&& !fSpec.value.allowedValues.includes( val )
 					) {
 						throw new Error(
-							`Invalid value "${val}" for ${rawName}. Allowed: ${fSpec.value.allowedValues.join( ", " )}`,
+							t(
+								`Invalid value "${val}" for ${rawName}. Allowed: ${fSpec.value.allowedValues.join( ", " )}`,
+								`Nieprawidłowa wartość „${val}” dla ${rawName}. Dozwolone: ${fSpec.value.allowedValues.join( ", " )}`,
+							),
 						);
 					}
 					if ( fSpec.value?.pattern && !fSpec.value.pattern.test( val ) ) {
-						throw new Error( `Invalid format "${val}" for ${rawName}.` );
+						throw new Error(
+							t( `Invalid format "${val}" for ${rawName}.`, `Nieprawidłowy format „${val}” dla ${rawName}.` ),
+						);
 					}
 					options[flagKey] = val;
 				} else if ( !picked.includes( flagKey ) ) {
@@ -234,7 +257,9 @@ export async function runCli(
 			if ( subSpec.acceptsValue ) {
 				const targetVal = typeof options.target === "string" ? options.target : "";
 				if ( isRequired( subSpec ) && targetVal.trim() === "" ) {
-					throw new Error( `Missing required value for "${subKey}".` );
+					throw new Error(
+						t( `Missing required value for "${subKey}".`, `Brak wymaganej wartości dla „${subKey}”.` ),
+					);
 				}
 				if (
 					targetVal !== ""
@@ -242,7 +267,10 @@ export async function runCli(
 					&& !subSpec.value.allowedValues.includes( targetVal )
 				) {
 					throw new Error(
-						`Invalid value "${targetVal}". Allowed: ${subSpec.value.allowedValues.join( ", " )}`,
+						t(
+							`Invalid value "${targetVal}". Allowed: ${subSpec.value.allowedValues.join( ", " )}`,
+							`Nieprawidłowa wartość „${targetVal}”. Dozwolone: ${subSpec.value.allowedValues.join( ", " )}`,
+						),
 					);
 				}
 				if (
@@ -250,17 +278,43 @@ export async function runCli(
 					&& subSpec.value?.pattern
 					&& !subSpec.value.pattern.test( targetVal )
 				) {
-					throw new Error( `Invalid value "${targetVal}" for "${subKey}".` );
+					throw new Error(
+						t(
+							`Invalid value "${targetVal}" for "${subKey}".`,
+							`Nieprawidłowa wartość „${targetVal}” dla „${subKey}”.`,
+						),
+					);
 				}
 			}
+		} else if ( firstPos !== undefined && subEntries.length > 0 ) {
+			throw new Error(
+				t(
+					`Unknown subcommand "${firstPos}" for "${cmd}".`,
+					`Nieznana podkomenda „${firstPos}” dla „${cmd}”.`,
+				),
+			);
 		} else if (
 			subEntries.length > 0
 			&& subEntries.every( ( [ , s ] ) => isRequired( s ) )
 		) {
-			throw new Error( `Missing required argument for "${cmd}".` );
+			throw new Error(
+				t( `Missing required argument for "${cmd}".`, `Brak wymaganego argumentu dla „${cmd}”.` ),
+			);
 		}
 
-		options.args = restPositional.slice( posIdx );
+		const remainingArgs = restPositional.slice( posIdx );
+		const maxRemaining = subEntries.length > 0 ? 0 : ( folderArgCmds.has( cmd ) ? 1 : 0 );
+		if ( remainingArgs.length > maxRemaining ) {
+			const extra = remainingArgs[maxRemaining];
+			throw new Error(
+				t(
+					`Unexpected argument "${extra}" for "${cmd}".`,
+					`Nieoczekiwany argument „${extra}” dla „${cmd}”.`,
+				),
+			);
+		}
+
+		options.args = remainingArgs;
 		return options;
 	}
 
@@ -275,6 +329,13 @@ export async function runCli(
 		} );
 	}
 
+	let parsed: ParsedArgs;
+	try {
+		parsed = parseArgs( args );
+	} catch ( error ) {
+		console.error( error instanceof Error ? error.message : String( error ) );
+		Deno.exit( 1 );
+	}
 	const {
 		ui,
 		help,
@@ -282,7 +343,7 @@ export async function runCli(
 		altScreen,
 		lang: argLang,
 		positional,
-	} = parseArgs( args );
+	} = parsed;
 	if ( altScreen !== undefined ) dialogs.setAltScreen( altScreen );
 
 	const resolvedCmd = positional[0] ? registry.resolve( positional[0] ) : undefined;
@@ -296,7 +357,7 @@ export async function runCli(
 			}
 			let cliOptions: Record<string, unknown>;
 			try {
-				cliOptions = parseCommandOptions( resolvedCmd, positional.slice( 1 ) );
+				cliOptions = parseCommandOptions( resolvedCmd, positional.slice( 1 ), lang );
 			} catch ( error ) {
 				console.error( error instanceof Error ? error.message : String( error ) );
 				console.error( registry.renderCommandGuide( resolvedCmd, lang ) );
@@ -317,7 +378,9 @@ export async function runCli(
 			Deno.exit( 0 );
 		}
 		if ( positional[0] !== undefined && !help ) {
-			console.error( `Unknown command: ${positional[0]}\n` );
+			console.error(
+				lang === LangEnum.Pl ? `Nieznana komenda: ${positional[0]}\n` : `Unknown command: ${positional[0]}\n`,
+			);
 			console.error( registry.renderGuide( lang ) );
 			Deno.exit( 1 );
 		}

@@ -59,7 +59,7 @@ export async function start(
 			startFile,
 			provided,
 		);
-		printRoutes( routes, defaultTitle );
+		printRoutes( routes, defaultTitle, args[1] );
 		exit( 0 );
 	}
 	setDevMode( RELOAD && args[0] !== "ghpages" );

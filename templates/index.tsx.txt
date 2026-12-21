@@ -7,7 +7,7 @@ export const guide = RoutesGuide( { pos: "A", name: "Start" } );
 export default function WebPage() {
 	return (
 		<main class="page">
-			<Title level="h1">Strona działa</Title>
+			<Title titleLevel="h1" title="Strona działa" />
 			<p>
 				To jest plik <code>web/routes/index.tsx</code>. Nowy folder z plikiem <code>index.tsx</code> to nowa strona.
 			</p>

@@ -10,6 +10,7 @@
 
 import { inProject } from "../../../core/paths/project.ts";
 import type { RouteInfo } from "../../../core/server/start.tsx";
+import { Lang } from "../config/config-msg.ts";
 import { formatBilingual } from "./bilingual.ts";
 
 /** Argument, z którym plik startowy projektu wypisuje mapę stron zamiast otwierać serwer (mod-new.ts). */
@@ -28,7 +29,11 @@ export const ROUTES_ARG = "routes";
 export function printRoutes(
 	routes: readonly RouteInfo[],
 	defaultTitle: string,
+	rawLang?: string,
 ): void {
+	const lang = rawLang === Lang.En || rawLang === Lang.Pl ? rawLang : undefined;
+	const layoutsLabel = lang === Lang.En ? "layouts" : "ramy";
+	const stateLabel = lang === Lang.En ? "state" : "stan";
 	const root = inProject( "web/routes/" ).href;
 	const folders = ( files: readonly URL[] ) =>
 		files
@@ -45,8 +50,8 @@ export function printRoutes(
 				address,
 				title ?? `(${defaultTitle})`,
 				guide === undefined ? "—" : `guide ${guide.pos}`,
-				layouts.length === 0 ? "" : `ramy: ${folders( layouts )}`,
-				states.length === 0 ? "" : `stan: ${folders( states )}`,
+				layouts.length === 0 ? "" : `${layoutsLabel}: ${folders( layouts )}`,
+				states.length === 0 ? "" : `${stateLabel}: ${folders( states )}`,
 			] as const,
 	);
 	const widths = [ 0, 1, 2, 3 ].map( ( i ) => Math.max( 0, ...rows.map( ( row ) => row[i]?.length ?? 0 ) ) );
@@ -59,10 +64,9 @@ export function printRoutes(
 		);
 	}
 	console.log();
+	const enSummary = `${routes.length} pages. (…) = default title from ConfigTSXWEB.toml; ${layoutsLabel} = _layout.tsx, ${stateLabel} = _state.ts, folders under web/routes/.`;
+	const plSummary = `Stron: ${routes.length}. (…) = tytuł domyślny z ConfigTSXWEB.toml; ${layoutsLabel} = _layout.tsx, ${stateLabel} = _state.ts, foldery pod web/routes/.`;
 	console.log(
-		formatBilingual( [
-			`${routes.length} pages. (…) = default title from ConfigTSXWEB.toml; ramy = _layout.tsx, stan = _state.ts, folders under web/routes/.`,
-			`Stron: ${routes.length}. (…) = tytuł domyślny z ConfigTSXWEB.toml; ramy = _layout.tsx, stan = _state.ts, foldery pod web/routes/.`,
-		] ),
+		lang === Lang.En ? enSummary : lang === Lang.Pl ? plSummary : formatBilingual( [ enSummary, plSummary ] ),
 	);
 }
