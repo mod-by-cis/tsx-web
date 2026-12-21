@@ -57,7 +57,7 @@ export async function runCommand( [ name, ...rest ]: readonly string[] ): Promis
 		formatBilingual( [ "Refresh types/ from the package (old versions go to __to_delete/types/):", "Odświeżenie types/ z paczki (stare wersje idą do __to_delete/types/):" ] ),
 	);
 	console.error( "    deno run -A jsr:@cis/tsx-web fix-types\n" );
-	console.error( formatBilingual( [ "Compare deno.json with the tsx-web list / fix it:", "Porównanie deno.json ze spisem tsx-web / poprawka:" ] ) );
+	console.error( formatBilingual( [ "Compare deno.json(c) with the tsx-web list / fix it:", "Porównanie deno.json(c) ze spisem tsx-web / poprawka:" ] ) );
 	console.error( "    deno run -A jsr:@cis/tsx-web check-remap [folder]" );
 	console.error( "    deno run -A jsr:@cis/tsx-web fix-remap [folder]\n" );
 	console.error( formatBilingual( [ "List running tsx-web servers:", "Lista działających serwerów tsx-web:" ] ) );

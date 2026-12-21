@@ -1,5 +1,5 @@
 {
-	// Tylko dla TypeScriptu w edytorze. Deno używa deno.json.
+	// Tylko dla TypeScriptu w edytorze. Deno używa deno.json albo deno.jsonc.
 	"compilerOptions": {
 		"target": "esnext",
 		"module": "esnext",

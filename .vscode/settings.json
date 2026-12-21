@@ -1,3 +1,17 @@
 {
-	"diffEditor.renderSideBySide": false
+	"diffEditor.renderSideBySide": false,
+	"terminal.integrated.profiles.windows": {
+		"MSYS2 UCRT64": {
+			"path": "A:\\msys64\\usr\\bin\\bash.exe",
+			"args": [
+				"--login",
+				"-i"
+			],
+			"env": {
+				"MSYSTEM": "UCRT64",
+				"CHERE_INVOKING": "1"
+			},
+			"icon": "terminal-bash"
+		}
+	}
 }

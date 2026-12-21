@@ -51,7 +51,7 @@ import type { VNode } from "../preact/types.ts";
  * Samo ${wyrażenie} to wstawka JavaScriptu (np. wartość policzona w kodzie strony).
  */
 
-/** Nazwy i aliasy języków (wg definicji highlight.js 11.12.0); same definicje są w "highlight.js/lib/common", które podaje projekt. */
+/** Nazwy i aliasy języków (wg definicji highlight.js 11.12.0); PEŁNA LISTA W : https://github.com/highlightjs/highlight.js/blob/main/SUPPORTED_LANGUAGES.md; same definicje są w "highlight.js/lib/common", które podaje projekt. */
 export type TecLanguage =
 	| "bash"
 	| "css"
@@ -74,6 +74,7 @@ export type TecLanguage =
 	| "sh"
 	| "zsh"
 	| "rs";
+"powershell";
 
 /** Szerokość bloku dla `widthTrim`, np. "50%", "40rem", "80ch". */
 export type Width = `${number}${"%" | "rem" | "em" | "ch" | "px"}`;

@@ -27,13 +27,13 @@
  *
  * @module
  */
-import { exportPages } from "./cli/export.ts";
-import { pickFreePort } from "./cli/dev/port.ts";
-import { printRoutes, ROUTES_ARG } from "./cli/routes.ts";
-import { DOCTOR_ARG } from "./cli/doctor/report.ts";
-import { runSiteChecks } from "./cli/doctor/site-checks.ts";
-import { RELOAD, RELOAD_SCRIPT, RELOAD_STREAM_PATH, reloadStream } from "./cli/dev/reload.ts";
-import { onOpen } from "./cli/servers/sign-in.ts";
+import { exportPages } from "./cli/deno-old/export.ts";
+import { pickFreePort } from "./cli/deno-old/dev/port.ts";
+import { printRoutes, ROUTES_ARG } from "./cli/deno-old/routes.ts";
+import { DOCTOR_ARG } from "./cli/deno-old/doctor/report.ts";
+import { runSiteChecks } from "./cli/deno-old/doctor/site-checks.ts";
+import { RELOAD, RELOAD_SCRIPT, RELOAD_STREAM_PATH, reloadStream } from "./cli/deno-old/dev/reload.ts";
+import { onOpen } from "./cli/deno-old/servers/sign-in.ts";
 import { registerParts } from "./core/page/parts.ts";
 import { createEngine, type Engine, loadPages, type Provided } from "./core/server/start.tsx";
 import { isDevMode, setDevMode } from "./core/server/mode.ts";
@@ -62,11 +62,17 @@ export interface Server {
  *   deno run -A start.ts routes    → mapa stron w terminalu (cli/routes.ts)
  *   deno run -A start.ts doctor    → kroki 3–6 polecenia doctor (cli/doctor/)
  */
-export async function start( startFile: string, provided: Provided ): Promise<Server> {
+export async function start(
+	startFile: string,
+	provided: Provided,
+): Promise<Server> {
 	registerParts( ELEMENTS );
 	if ( Deno.args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, Deno.args.slice( 1 ) );
 	if ( Deno.args[0] === ROUTES_ARG ) {
-		const [ [ , defaultTitle ], , , , , , routes ] = await loadPages( startFile, provided );
+		const [ [ , defaultTitle ], , , , , , routes ] = await loadPages(
+			startFile,
+			provided,
+		);
 		printRoutes( routes, defaultTitle );
 		Deno.exit( 0 );
 	}
@@ -74,17 +80,31 @@ export async function start( startFile: string, provided: Provided ): Promise<Se
 	setDevMode( RELOAD && Deno.args[0] !== "ghpages" );
 	let engine: Engine;
 	try {
-		engine = await createEngine( startFile, provided, RELOAD ? RELOAD_SCRIPT : undefined );
+		engine = await createEngine(
+			startFile,
+			provided,
+			RELOAD ? RELOAD_SCRIPT : undefined,
+		);
 	} catch ( error ) {
 		if ( !isDevMode() ) throw error;
 		// dev: serwer zostaje włączony i na każdy adres pokazuje błąd; po poprawce --watch go restartuje, a strona przeładowuje się sama
 		console.error( error );
 		const html = errorPage( error, RELOAD_SCRIPT );
-		engine = [ () => new Response( html, { status: 500, headers: { "content-type": "text/html; charset=utf-8" } } ), [] ];
+		engine = [
+			() =>
+				new Response( html, {
+					status: 500,
+					headers: { "content-type": "text/html; charset=utf-8" },
+				} ),
+			[],
+		];
 	}
 	const [ answer, addresses ] = engine;
 	if ( Deno.args[0] === "ghpages" ) {
-		await exportPages( ( path ) => answer( new Request( new URL( path, "http://localhost" ) ) ), addresses );
+		await exportPages(
+			( path ) => answer( new Request( new URL( path, "http://localhost" ) ) ),
+			addresses,
+		);
 		Deno.exit( 0 );
 	}
 	if ( RELOAD ) pickFreePort();

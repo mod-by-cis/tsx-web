@@ -1,7 +1,10 @@
-// cli/cmd/cmd-dialog.ts
 /**
  * @project-metadata
- * @module cli/cmd/cmd-dialog
+ * @path ./cli/deno-new/cli/core/cmd-dialog.ts
+ * @module cli/deno-new/cli/core/cmd-dialog
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
  * @description Rejestr wielojęzycznych pakietów dialogowych oraz stanu TUI.
  */
 
@@ -41,34 +44,36 @@ export class DialogRegistry<TLang extends string> {
 	}
 
 	/** Rejestruje pakiet dialogowy dla pojedynczego języka. */
-	register(lang: TLang, bundle: DialogBundle<TLang>): this {
-		this.bundles.set(lang, bundle);
+	register( lang: TLang, bundle: DialogBundle<TLang> ): this {
+		this.bundles.set( lang, bundle );
 		return this;
 	}
 
 	/** Rejestruje pakiety dialogowe dla wszystkich języków naraz. */
-	registerAll(bundles: Record<TLang, DialogBundle<TLang>>): this {
-		for (const [lang, bundle] of Object.entries(bundles) as Array<
-			[TLang, DialogBundle<TLang>]
-		>) {
-			this.bundles.set(lang, bundle);
+	registerAll( bundles: Record<TLang, DialogBundle<TLang>> ): this {
+		for (
+			const [ lang, bundle ] of Object.entries( bundles ) as Array<
+				[ TLang, DialogBundle<TLang> ]
+			>
+		) {
+			this.bundles.set( lang, bundle );
 		}
 		return this;
 	}
 
 	/** Zwraca pakiet dla wskazanego języka lub języka domyślnego. */
-	get(lang?: TLang): DialogBundle<TLang> {
+	get( lang?: TLang ): DialogBundle<TLang> {
 		const target = lang ?? this.defaultLang;
-		const bundle = this.bundles.get(target) ?? this.bundles.get(this.defaultLang);
-		if (!bundle) {
-			throw new Error(`No dialog bundle registered for language "${target}".`);
+		const bundle = this.bundles.get( target ) ?? this.bundles.get( this.defaultLang );
+		if ( !bundle ) {
+			throw new Error( `No dialog bundle registered for language "${target}".` );
 		}
 		return bundle;
 	}
 
 	/** Zwraca etykiety poradnika dla wskazanego języka. */
-	getGuide(lang?: TLang): GuideLabels {
-		return this.get(lang).guide;
+	getGuide( lang?: TLang ): GuideLabels {
+		return this.get( lang ).guide;
 	}
 
 	/** Zwraca domyślny język rejestru. */
@@ -77,7 +82,7 @@ export class DialogRegistry<TLang extends string> {
 	}
 
 	/** Ustawia tryb alternatywnego bufora ekranu. */
-	setAltScreen(enabled: boolean): this {
+	setAltScreen( enabled: boolean ): this {
 		this.altScreen = enabled;
 		return this;
 	}
@@ -88,7 +93,7 @@ export class DialogRegistry<TLang extends string> {
 	}
 
 	/** Ustawia wypisywanie podsumowań wyborów po zatwierdzeniu kroku. */
-	setEchoChoices(enabled: boolean): this {
+	setEchoChoices( enabled: boolean ): this {
 		this.echoChoices = enabled;
 		return this;
 	}
@@ -98,4 +103,3 @@ export class DialogRegistry<TLang extends string> {
 		return this.echoChoices;
 	}
 }
-

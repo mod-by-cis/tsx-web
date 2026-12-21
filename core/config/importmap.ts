@@ -33,14 +33,14 @@ export async function readDenoConfig(): Promise<DenoConfig> {
 			if ( !( error instanceof Deno.errors.NotFound ) ) throw error;
 		}
 	}
-	throw new Error( `tsx-web: brak deno.json w katalogu projektu ${inProject( "./" ).href}` );
+	throw new Error( `tsx-web: brak deno.json ani deno.jsonc w katalogu projektu ${inProject( "./" ).href}` );
 }
 
 /** Adres https:// z deno.json; przeglądarka nie rozumie jsr:/npm:, więc to błąd konfiguracji. */
 function importUrl( denoImports: DenoConfig[1], spec: string ): string {
 	const url = denoImports[spec];
 	if ( url === undefined || !url.startsWith( "https://" ) ) {
-		throw new Error( `deno.json „imports”: „${spec}” musi wskazywać adres https:// (jest: ${url})` );
+		throw new Error( `deno.json(c) „imports”: „${spec}” musi wskazywać adres https:// (jest: ${url})` );
 	}
 	return url;
 }

@@ -53,8 +53,8 @@ export function askSettings( defaultTitle: string ): InitSettings {
 		"Dodać .githooks/pre-commit, czyli sprawdzenie przed każdym commitem (deno fmt, deno lint)?",
 	], "t" );
 	const vendor = yesNo( [
-		'Keep copies of downloaded modules in vendor/ ("vendor": true in deno.json)?',
-		"Trzymać kopie pobranych modułów w vendor/ („vendor”: true w deno.json)?",
+		'Keep copies of downloaded modules in vendor/ ("vendor": true in deno.json(c))?',
+		"Trzymać kopie pobranych modułów w vendor/ („vendor”: true w deno.json(c))?",
 	] );
 	return { title, language, withoutNode, extensions, types, git, gitAttributes, gitIgnore, gitHooks, vendor };
 }

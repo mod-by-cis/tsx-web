@@ -1,11 +1,11 @@
 {
-	// "links": ["../tsxr"],
-	"minimumDependencyAge": {
-		"age": "PT24H",
-		"exclude": [
-			"jsr:@cis/tsx-web"
-		]
-	},
+	"links": ["../tsxr"],
+	//"minimumDependencyAge": {
+	//	"age": "PT24H",
+	//	"exclude": [
+	//		"jsr:@cis/tsx-web"
+	//	]
+	//},
 	"nodeModulesDir": "none",
 	"tasks": {
 		"start": "deno serve -A start.ts",

@@ -1,11 +1,14 @@
-// cli/config-msg.ts
 /**
  * @project-metadata
- * @module cli/config-msg
+ * @path ./cli/deno-new/cli/config/config-msg.ts
+ * @module cli/deno-new/cli/config/config-msg
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
  * @description Konfiguracja komunikatów, poradników i opcji ekranu TUI.
  */
 
-import { type DialogBundle, DialogRegistry } from "./cmd/cmd-dialog.ts";
+import { type DialogBundle, DialogRegistry } from "../core/cmd-dialog.ts";
 
 export enum Lang {
 	En = "en",
@@ -22,6 +25,7 @@ const enBundle: DialogBundle<Lang> = {
 		{ label: "Polski", value: Lang.Pl, hint: Lang.Pl },
 	],
 	selectCommandLabel: "Select command",
+	boolFlagsLabel: "options (flags)",
 	guide: {
 		title: "FULL CLI GUIDE",
 		usagePrefix: "Usage",
@@ -51,6 +55,7 @@ const plBundle: DialogBundle<Lang> = {
 		{ label: "Polski", value: Lang.Pl, hint: Lang.Pl },
 	],
 	selectCommandLabel: "Wybierz komendę",
+	boolFlagsLabel: "opcje (flagi)",
 	guide: {
 		title: "PEŁNY PORADNIK CLI",
 		usagePrefix: "Użycie",
@@ -73,10 +78,10 @@ const plBundle: DialogBundle<Lang> = {
 	},
 };
 
-export const dialogs = new DialogRegistry<Lang>(Lang.En, {
+export const dialogs = new DialogRegistry<Lang>( Lang.En, {
 	altScreen: ALT_SCREEN,
 	echoChoices: ECHO_CHOICES,
-}).registerAll({
+} ).registerAll( {
 	[Lang.En]: enBundle,
 	[Lang.Pl]: plBundle,
-});
+} );
