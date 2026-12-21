@@ -1,5 +1,5 @@
-# source: main (f350265)
-# pattern: ./cli/deno-old/**/*.ts
+# source: local (bb84fc4)
+# pattern: ./mod.ts, ./cli/deno-old/**/*.ts
 
 ===== FILE: ./mod.ts =====
 /**
@@ -32,13 +32,23 @@
  *
  * @module
  */
-import { exportPages } from "./cli/deno-old/export.ts";
-import { pickFreePort } from "./cli/deno-old/dev/port.ts";
-import { printRoutes, ROUTES_ARG } from "./cli/deno-old/routes.ts";
-import { DOCTOR_ARG } from "./cli/deno-old/doctor/report.ts";
-import { runSiteChecks } from "./cli/deno-old/doctor/site-checks.ts";
-import { RELOAD, RELOAD_SCRIPT, RELOAD_STREAM_PATH, reloadStream } from "./cli/deno-old/dev/reload.ts";
-import { onOpen } from "./cli/deno-old/servers/sign-in.ts";
+import {
+	DOCTOR_ARG,
+	exit,
+	exportPages,
+	getArgs,
+	onOpen,
+	pickFreePort,
+	printRoutes,
+	RELOAD,
+	RELOAD_SCRIPT,
+	RELOAD_STREAM_PATH,
+	reloadStream,
+	ROUTES_ARG,
+	runCli,
+	runSiteChecks,
+	type ServerAddress,
+} from "./cli/deno-old/runtime.ts";
 import { registerParts } from "./core/page/parts.ts";
 import { createEngine, type Engine, loadPages, type Provided } from "./core/server/start.tsx";
 import { isDevMode, setDevMode } from "./core/server/mode.ts";
@@ -55,7 +65,7 @@ export interface Server {
 	/** odpowiedź na żądanie przeglądarki */
 	readonly fetch: ( request: Request ) => Response | Promise<Response>;
 	/** wywoływane przez `deno serve` po otwarciu portu */
-	readonly onListen: ( address: Deno.Addr ) => void;
+	readonly onListen: ( address: ServerAddress ) => void;
 }
 
 /**
@@ -71,18 +81,19 @@ export async function start(
 	startFile: string,
 	provided: Provided,
 ): Promise<Server> {
+	const args = getArgs();
 	registerParts( ELEMENTS );
-	if ( Deno.args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, Deno.args.slice( 1 ) );
-	if ( Deno.args[0] === ROUTES_ARG ) {
+	if ( args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, args.slice( 1 ) );
+	if ( args[0] === ROUTES_ARG ) {
 		const [ [ , defaultTitle ], , , , , , routes ] = await loadPages(
 			startFile,
 			provided,
 		);
 		printRoutes( routes, defaultTitle );
-		Deno.exit( 0 );
+		exit( 0 );
 	}
 	// tryb dev tylko dla serwera z `deno task dev`; eksport i polecenia zawsze ściśle (core/server/mode.ts)
-	setDevMode( RELOAD && Deno.args[0] !== "ghpages" );
+	setDevMode( RELOAD && args[0] !== "ghpages" );
 	let engine: Engine;
 	try {
 		engine = await createEngine(
@@ -105,12 +116,12 @@ export async function start(
 		];
 	}
 	const [ answer, addresses ] = engine;
-	if ( Deno.args[0] === "ghpages" ) {
+	if ( args[0] === "ghpages" ) {
 		await exportPages(
 			( path ) => answer( new Request( new URL( path, "http://localhost" ) ) ),
 			addresses,
 		);
-		Deno.exit( 0 );
+		exit( 0 );
 	}
 	if ( RELOAD ) pickFreePort();
 	return {
@@ -120,14 +131,11 @@ export async function start(
 }
 
 if ( import.meta.main ) {
-	const { runCommand } = await import( "./cli/deno-old/command.ts" );
-	await runCommand( Deno.args );
-	// koniec wprost: na Windows po `list` proces sam się nie kończył, choć wszystko było już wypisane
-	Deno.exit( 0 );
+	await runCli();
 }
 
 
-===== FILE: cli/deno-old/bilingual.ts =====
+===== FILE: ./cli/deno-old/bilingual.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/bilingual.ts
@@ -145,7 +153,7 @@ export type BilingualMessage = readonly [ en: string, pl: string ];
 export const formatBilingual = ( [ en, pl ]: BilingualMessage ): string => `EN  ${en}\nPL  ${pl}`;
 
 
-===== FILE: cli/deno-old/command.ts =====
+===== FILE: ./cli/deno-old/command.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/command.ts
@@ -251,8 +259,8 @@ export async function runCommand( [
 	console.error( "    deno run -A jsr:@cis/tsx-web doctor\n" );
 	console.error(
 		formatBilingual( [
-			"Refresh types/ from the package (old versions go to __to_delete/types/):",
-			"Odświeżenie types/ z paczki (stare wersje idą do __to_delete/types/):",
+			"Refresh types/ from the package (old versions go to trash/types/):",
+			"Odświeżenie types/ z paczki (stare wersje idą do trash/types/):",
 		] ),
 	);
 	console.error( "    deno run -A jsr:@cis/tsx-web fix-types\n" );
@@ -283,7 +291,7 @@ export async function runCommand( [
 }
 
 
-===== FILE: cli/deno-old/dev/port.ts =====
+===== FILE: ./cli/deno-old/dev/port.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/dev/port.ts
@@ -344,7 +352,7 @@ function isFree( port: number ): boolean {
 }
 
 
-===== FILE: cli/deno-old/dev/reload.ts =====
+===== FILE: ./cli/deno-old/dev/reload.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/dev/reload.ts
@@ -384,7 +392,7 @@ export const reloadStream = () =>
 export const RELOAD_SCRIPT = `(()=>{let id;new EventSource("${RELOAD_STREAM_PATH}").onmessage=(e)=>{if(id&&id!==e.data)location.reload();id=e.data;};})();`;
 
 
-===== FILE: cli/deno-old/doctor/doctor.ts =====
+===== FILE: ./cli/deno-old/doctor/doctor.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/doctor/doctor.ts
@@ -494,7 +502,7 @@ export async function runDoctor(): Promise<void> {
 }
 
 
-===== FILE: cli/deno-old/doctor/report.ts =====
+===== FILE: ./cli/deno-old/doctor/report.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/doctor/report.ts
@@ -582,7 +590,7 @@ export function finish( exitCodeOnErrors = 1 ): never {
 }
 
 
-===== FILE: cli/deno-old/doctor/site-checks.ts =====
+===== FILE: ./cli/deno-old/doctor/site-checks.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/doctor/site-checks.ts
@@ -696,7 +704,7 @@ export async function runSiteChecks(
 }
 
 
-===== FILE: cli/deno-old/export.ts =====
+===== FILE: ./cli/deno-old/export.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/export.ts
@@ -889,7 +897,7 @@ async function copyDir( z: URL, target: URL ): Promise<number> {
 }
 
 
-===== FILE: cli/deno-old/init/git.ts =====
+===== FILE: ./cli/deno-old/init/git.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/init/git.ts
@@ -971,7 +979,7 @@ export async function setUpGit(
 }
 
 
-===== FILE: cli/deno-old/init/init.ts =====
+===== FILE: ./cli/deno-old/init/init.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/init/init.ts
@@ -1138,7 +1146,7 @@ function printMissing(
 }
 
 
-===== FILE: cli/deno-old/init/local-package.ts =====
+===== FILE: ./cli/deno-old/init/local-package.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/init/local-package.ts
@@ -1152,12 +1160,12 @@ function printMissing(
  * jeszcze nie być. `null`, gdy `init` pochodzi z JSR albo gdy foldery leżą na różnych dyskach Windows,
  * między którymi ścieżki względnej nie ma.
  */
+import { PACKAGE_ROOT } from "../runtime.ts";
+
 export function localPackage( directory: string ): string | null {
-	if ( !import.meta.url.startsWith( "file:" ) ) return null;
+	if ( PACKAGE_ROOT.protocol !== "file:" ) return null;
 	const windows = Deno.build.os === "windows";
-	const packageSegments = segments(
-		decodeURIComponent( new URL( "../../..", import.meta.url ).pathname ),
-	);
+	const packageSegments = segments( decodeURIComponent( PACKAGE_ROOT.pathname ) );
 	const projectSegments = segments(
 		windows ? directory.replaceAll( "\\", "/" ) : directory,
 	);
@@ -1179,7 +1187,7 @@ export function localPackage( directory: string ): string | null {
 const segments = ( path: string ): string[] => path.split( "/" ).filter( ( segment ) => segment !== "" );
 
 
-===== FILE: cli/deno-old/init/project-files.ts =====
+===== FILE: ./cli/deno-old/init/project-files.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/init/project-files.ts
@@ -1223,7 +1231,7 @@ export function denoJson(
 		...( vendor ? ( { vendor: true } as const ) : {} ),
 		tasks: {
 			start: "deno serve -A start.ts",
-			dev: "RELOAD=1 deno serve -A --watch=. --watch-exclude=dist/,__to_delete/,.git/ start.ts",
+			dev: "RELOAD=1 deno serve -A --watch=. --watch-exclude=dist/,trash/,.git/ start.ts",
 			ghpages: "deno run -A start.ts ghpages",
 		},
 		imports: {
@@ -1295,7 +1303,7 @@ warn-only = []
 }
 
 
-===== FILE: cli/deno-old/init/questions.ts =====
+===== FILE: ./cli/deno-old/init/questions.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/init/questions.ts
@@ -1409,7 +1417,7 @@ const yesNo = (
 	);
 
 
-===== FILE: cli/deno-old/libs.ts =====
+===== FILE: ./cli/deno-old/libs.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/libs.ts
@@ -1463,7 +1471,7 @@ export function printLibs( word?: string ): void {
 }
 
 
-===== FILE: cli/deno-old/new/new.ts =====
+===== FILE: ./cli/deno-old/new/new.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/new/new.ts
@@ -1628,7 +1636,7 @@ export async function createNew(
 }
 
 
-===== FILE: cli/deno-old/outdated.ts =====
+===== FILE: ./cli/deno-old/outdated.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/outdated.ts
@@ -1729,7 +1737,7 @@ export async function printOutdated(
 }
 
 
-===== FILE: cli/deno-old/remap/check.ts =====
+===== FILE: ./cli/deno-old/remap/check.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/remap/check.ts
@@ -1790,7 +1798,7 @@ export async function checkRemap( folder: string = Deno.cwd() ): Promise<void> {
 }
 
 
-===== FILE: cli/deno-old/remap/fix.ts =====
+===== FILE: ./cli/deno-old/remap/fix.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/remap/fix.ts
@@ -1892,7 +1900,7 @@ async function addBrowserImports( path: string ): Promise<readonly string[]> {
 }
 
 
-===== FILE: cli/deno-old/routes.ts =====
+===== FILE: ./cli/deno-old/routes.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/routes.ts
@@ -1989,7 +1997,49 @@ export function printRoutes(
 }
 
 
-===== FILE: cli/deno-old/servers/commands.ts =====
+===== FILE: ./cli/deno-old/runtime.ts =====
+/**
+ * @project-metadata
+ * @path ./cli/deno-old/runtime.ts
+ * @module cli/deno-old/runtime
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Punkt podłączenia środowiska uruchomieniowego Deno dla mod.ts.
+ */
+
+/** Katalog główny paczki — przy zmianie głębokości folderu runtime poprawiasz tylko `../../` tutaj. */
+export const PACKAGE_ROOT = new URL( "../../", import.meta.url );
+
+export type ServerAddress = Deno.Addr;
+
+export { exportPages } from "./export.ts";
+export { pickFreePort } from "./dev/port.ts";
+export { printRoutes, ROUTES_ARG } from "./routes.ts";
+export { DOCTOR_ARG } from "./doctor/report.ts";
+export { runSiteChecks } from "./doctor/site-checks.ts";
+export { RELOAD, RELOAD_SCRIPT, RELOAD_STREAM_PATH, reloadStream } from "./dev/reload.ts";
+export { onOpen } from "./servers/sign-in.ts";
+
+export function getArgs(): readonly string[] {
+	return Deno.args;
+}
+
+export function exit( code = 0 ): never {
+	Deno.exit( code );
+}
+
+export async function runCli(
+	args: readonly string[] = Deno.args,
+): Promise<never> {
+	const { runCommand } = await import( "./command.ts" );
+	await runCommand( args );
+	// koniec wprost: na Windows po `list` proces sam się nie kończył, choć wszystko było już wypisane
+	Deno.exit( 0 );
+}
+
+
+===== FILE: ./cli/deno-old/servers/commands.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/servers/commands.ts
@@ -2072,7 +2122,7 @@ const describe = ( { pid, port, testing, project }: ServerEntry ): string =>
 	`    ${port}  ${testing ? "testing / testy            " : "fixed address / stały adres"}  PID ${pid}  ${project}`;
 
 
-===== FILE: cli/deno-old/servers/register.ts =====
+===== FILE: ./cli/deno-old/servers/register.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/servers/register.ts
@@ -2156,7 +2206,7 @@ function registerFolder(): string | null {
 }
 
 
-===== FILE: cli/deno-old/servers/sign-in.ts =====
+===== FILE: ./cli/deno-old/servers/sign-in.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/servers/sign-in.ts
@@ -2203,7 +2253,7 @@ function path( url: string ): string {
 }
 
 
-===== FILE: cli/deno-old/types/fix.ts =====
+===== FILE: ./cli/deno-old/types/fix.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/types/fix.ts
@@ -2218,9 +2268,9 @@ import { formatBilingual } from "../bilingual.ts";
 import { projectDenoJson } from "../init/init.ts";
 import { compareTypes, TYPE_FILES } from "./type-files.ts";
 
-/** Pierwsze wolne miejsce w __to_delete/types/: `plik`, a gdy jest zajęte, `plik.1`, `plik.2`… */
+/** Pierwsze wolne miejsce w trash/types/: `plik`, a gdy jest zajęte, `plik.1`, `plik.2`… */
 async function freeTrashPath( folder: string, file: string ): Promise<string> {
-	const base = `${folder}/__to_delete/types/${file}`;
+	const base = `${folder}/trash/types/${file}`;
 	for ( let i = 0;; i++ ) {
 		const path = i === 0 ? base : `${base}.${i}`;
 		if ( !( await Deno.stat( path ).catch( () => null ) ) ) return path;
@@ -2230,7 +2280,7 @@ async function freeTrashPath( folder: string, file: string ): Promise<string> {
 /**
  * `fix-types` — odświeża types/ w projekcie plikami typów paczki (te same, które daje `init`):
  *   + brakujący plik tworzy
- *   ~ inny niż w paczce zastępuje; starą wersję najpierw przenosi do __to_delete/types/
+ *   ~ inny niż w paczce zastępuje; starą wersję najpierw przenosi do trash/types/
  *   = taki sam pomija
  * Nowy plik dostaje końce wierszy starego (LF albo CRLF). Innych plików w types/ i tsconfig.json nie dotyka.
  * Gdy projekt nie ma types/, tworzy folder: wpisanie polecenia to wyraźna prośba.
@@ -2258,7 +2308,7 @@ export async function fixTypes(): Promise<void> {
 		if ( state === "different" && projectText !== undefined ) {
 			if ( projectText.includes( "\r\n" ) ) text = text.replaceAll( "\n", "\r\n" );
 			const trash = await freeTrashPath( folder, file );
-			await Deno.mkdir( `${folder}/__to_delete/types`, { recursive: true } );
+			await Deno.mkdir( `${folder}/trash/types`, { recursive: true } );
 			await Deno.rename( path, trash );
 		}
 		await Deno.writeTextFile( path, text );
@@ -2268,15 +2318,15 @@ export async function fixTypes(): Promise<void> {
 	if ( checks.some( ( [ , state ] ) => state === "different" ) ) {
 		console.log(
 			formatBilingual( [
-				"Old versions are in __to_delete/types/.",
-				"Stare wersje są w __to_delete/types/.",
+				"Old versions are in trash/types/.",
+				"Stare wersje są w trash/types/.",
 			] ),
 		);
 	}
 }
 
 
-===== FILE: cli/deno-old/types/type-files.ts =====
+===== FILE: ./cli/deno-old/types/type-files.ts =====
 /**
  * @project-metadata
  * @path ./cli/deno-old/types/type-files.ts
@@ -2286,6 +2336,8 @@ export async function fixTypes(): Promise<void> {
  * @see https://github.com/mod-by-cis/tsx-web
  * @description ...
  */
+
+import { PACKAGE_ROOT } from "../runtime.ts";
 
 /** Deklaracje dla edytora. Deno i Ende deklarują to samo, więc projekt dostaje tylko plik programu, w którym działa polecenie. */
 export const TYPE_FILES = [
@@ -2304,7 +2356,7 @@ export type TypeFile = (typeof TYPE_FILES)[number];
  */
 export const readTypeFile = async ( file: TypeFile ): Promise<string> =>
 	await (
-		await fetch( new URL( `../../../types/${sourceName( file )}`, import.meta.url ) )
+		await fetch( new URL( `types/${sourceName( file )}`, PACKAGE_ROOT ) )
 	).text();
 
 /**

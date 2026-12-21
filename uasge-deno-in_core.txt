@@ -1,0 +1,99 @@
+# source: local (bb84fc4)
+# pattern: ./mod-new.ts, ./mod.ts, ./core/**/*.{ts|tsx}
+# scope: Deno.* + bare Deno (pomija komentarze i stringi)
+
+===== KOMENDA: Deno.Command (3) =====
+PLIK: ./core/loader/typescript.ts | LINIE: 102-106 | POZYCJA: 102:49-106:5
+PLIK: ./core/loader/without-node.ts | LINIE: 101-106 | POZYCJA: 101:22-106:5
+PLIK: ./core/loader/without-node_backup.ts | LINIE: 73 | POZYCJA: 73:22-73:104
+
+===== KOMENDA: Deno.CommandOutput (2) =====
+PLIK: ./core/loader/without-node.ts | LINIE: 99 | POZYCJA: 99:14-99:31
+PLIK: ./core/loader/without-node_backup.ts | LINIE: 71 | POZYCJA: 71:14-71:31
+
+===== KOMENDA: Deno.build.arch (4) =====
+PLIK: ./core/loader/typescript.ts | LINIE: 27 | POZYCJA: 27:41-27:55
+PLIK: ./core/loader/typescript.ts | LINIE: 155 | POZYCJA: 155:77-155:91
+PLIK: ./core/loader/typescript_backup.ts | LINIE: 21 | POZYCJA: 21:41-21:55
+PLIK: ./core/loader/typescript_backup.ts | LINIE: 33 | POZYCJA: 33:94-33:108
+
+===== KOMENDA: Deno.build.os (10) =====
+PLIK: ./core/loader/typescript.ts | LINIE: 22 | POZYCJA: 22:48-22:60
+PLIK: ./core/loader/typescript.ts | LINIE: 117 | POZYCJA: 117:7-117:19
+PLIK: ./core/loader/typescript.ts | LINIE: 130 | POZYCJA: 130:16-130:28
+PLIK: ./core/loader/typescript.ts | LINIE: 150 | POZYCJA: 150:3-150:15
+PLIK: ./core/loader/typescript.ts | LINIE: 152 | POZYCJA: 152:26-152:38
+PLIK: ./core/loader/typescript.ts | LINIE: 155 | POZYCJA: 155:104-155:116
+PLIK: ./core/loader/typescript_backup.ts | LINIE: 20 | POZYCJA: 20:48-20:60
+PLIK: ./core/loader/typescript_backup.ts | LINIE: 30 | POZYCJA: 30:29-30:41
+PLIK: ./core/loader/typescript_backup.ts | LINIE: 33 | POZYCJA: 33:66-33:78
+PLIK: ./core/loader/typescript_backup.ts | LINIE: 33 | POZYCJA: 33:121-33:133
+
+===== KOMENDA: Deno.env.get (7) =====
+PLIK: ./core/loader/typescript.ts | LINIE: 35 | POZYCJA: 35:18-35:39
+PLIK: ./core/loader/typescript.ts | LINIE: 118 | POZYCJA: 118:24-118:53
+PLIK: ./core/loader/typescript.ts | LINIE: 121 | POZYCJA: 121:19-121:49
+PLIK: ./core/loader/typescript.ts | LINIE: 123 | POZYCJA: 123:15-123:36
+PLIK: ./core/loader/typescript.ts | LINIE: 149-151 | POZYCJA: 149:15-151:2
+PLIK: ./core/loader/typescript_backup.ts | LINIE: 25 | POZYCJA: 25:9-25:30
+PLIK: ./core/loader/typescript_backup.ts | LINIE: 30 | POZYCJA: 30:15-30:82
+
+===== KOMENDA: Deno.errors.NotFound (13) =====
+PLIK: ./core/config/importmap.ts | LINIE: 33 | POZYCJA: 33:29-33:48
+PLIK: ./core/config/project.ts | LINIE: 70 | POZYCJA: 70:25-70:44
+PLIK: ./core/loader/typescript.ts | LINIE: 111 | POZYCJA: 111:25-111:44
+PLIK: ./core/loader/typescript.ts | LINIE: 178 | POZYCJA: 178:24-178:43
+PLIK: ./core/loader/typescript_backup.ts | LINIE: 55 | POZYCJA: 55:24-55:43
+PLIK: ./core/loader/without-node.ts | LINIE: 69 | POZYCJA: 69:30-69:49
+PLIK: ./core/loader/without-node.ts | LINIE: 108 | POZYCJA: 108:25-108:44
+PLIK: ./core/loader/without-node.ts | LINIE: 133 | POZYCJA: 133:25-133:44
+PLIK: ./core/loader/without-node_backup.ts | LINIE: 52 | POZYCJA: 52:30-52:49
+PLIK: ./core/loader/without-node_backup.ts | LINIE: 75 | POZYCJA: 75:25-75:44
+PLIK: ./core/loader/without-node_backup.ts | LINIE: 97 | POZYCJA: 97:25-97:44
+PLIK: ./core/page/styles.ts | LINIE: 272 | POZYCJA: 272:25-272:44
+PLIK: ./core/server/assets.ts | LINIE: 25 | POZYCJA: 25:26-25:45
+
+===== KOMENDA: Deno.makeTempDir (2) =====
+PLIK: ./core/loader/without-node.ts | LINIE: 33 | POZYCJA: 33:26-33:72
+PLIK: ./core/loader/without-node_backup.ts | LINIE: 30 | POZYCJA: 30:26-30:72
+
+===== KOMENDA: Deno.mkdir (2) =====
+PLIK: ./core/loader/without-node.ts | LINIE: 44-47 | POZYCJA: 44:10-47:4
+PLIK: ./core/loader/without-node_backup.ts | LINIE: 41 | POZYCJA: 41:10-41:109
+
+===== KOMENDA: Deno.open (1) =====
+PLIK: ./core/server/assets.ts | LINIE: 22 | POZYCJA: 22:31-22:47
+
+===== KOMENDA: Deno.readDir (5) =====
+PLIK: ./core/loader/typescript.ts | LINIE: 134 | POZYCJA: 134:31-134:53
+PLIK: ./core/loader/typescript.ts | LINIE: 169 | POZYCJA: 169:30-169:58
+PLIK: ./core/loader/typescript_backup.ts | LINIE: 46 | POZYCJA: 46:30-46:58
+PLIK: ./core/page/styles.ts | LINIE: 124 | POZYCJA: 124:29-124:53
+PLIK: ./core/server/start.tsx | LINIE: 84 | POZYCJA: 84:29-84:53
+
+===== KOMENDA: Deno.readTextFile (8) =====
+PLIK: ./core/config/importmap.ts | LINIE: 30 | POZYCJA: 30:33-30:57
+PLIK: ./core/config/project.ts | LINIE: 68 | POZYCJA: 68:16-68:60
+PLIK: ./core/loader/with-node.ts | LINIE: 59 | POZYCJA: 59:58-59:92
+PLIK: ./core/loader/without-node.ts | LINIE: 64-66 | POZYCJA: 64:12-66:6
+PLIK: ./core/loader/without-node.ts | LINIE: 131 | POZYCJA: 131:16-131:50
+PLIK: ./core/loader/without-node_backup.ts | LINIE: 50 | POZYCJA: 50:28-50:104
+PLIK: ./core/loader/without-node_backup.ts | LINIE: 95 | POZYCJA: 95:16-95:50
+PLIK: ./core/page/styles.ts | LINIE: 270 | POZYCJA: 270:16-270:39
+
+===== KOMENDA: Deno.remove (2) =====
+PLIK: ./core/loader/without-node.ts | LINIE: 75 | POZYCJA: 75:9-75:53
+PLIK: ./core/loader/without-node_backup.ts | LINIE: 58 | POZYCJA: 58:9-58:53
+
+===== KOMENDA: Deno.stat (5) =====
+PLIK: ./core/loader/typescript.ts | LINIE: 159 | POZYCJA: 159:16-159:32
+PLIK: ./core/loader/typescript_backup.ts | LINIE: 36 | POZYCJA: 36:16-36:32
+PLIK: ./core/routes/branch-files.ts | LINIE: 18 | POZYCJA: 18:16-18:32
+PLIK: ./core/routes/parts-overview.tsx | LINIE: 61 | POZYCJA: 61:26-61:80
+PLIK: ./core/server/assets.ts | LINIE: 21 | POZYCJA: 21:18-21:34
+
+===== KOMENDA: Deno.writeTextFile (2) =====
+PLIK: ./core/loader/without-node.ts | LINIE: 48 | POZYCJA: 48:10-48:68
+PLIK: ./core/loader/without-node_backup.ts | LINIE: 42 | POZYCJA: 42:10-42:68
+
+# summary: unique_commands=14 total_usages=66 files_with_deno=12
