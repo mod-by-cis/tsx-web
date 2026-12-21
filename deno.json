@@ -31,7 +31,7 @@
 	},
 	"exclude": [
 		"types/",
-		"__to_delete/"
+		"trash/"
 	],
 	"compilerOptions": {
 		"strict": true,

@@ -65,7 +65,7 @@ export const registry_tui = baseTui.registerFlows( {
 				typeof state.subcommand === "string"
 				&& newWithCssSubcommands.has( state.subcommand ),
 		),
-		...baseTui.valueSteps( Cmd.New, SubNew.Page ),
+		...Object.values( SubNew ).flatMap( ( sub ) => baseTui.valueSteps( Cmd.New, sub ) ),
 	] ),
 	[Cmd.Stop]: compactSteps( [
 		baseTui.subcommandSelectStep( Cmd.Stop ),

@@ -1,7 +1,7 @@
 # Ten plik czytają też deno fmt i deno lint: co tu jest, tego nie ruszają.
 
 # rzeczy odłożone do usunięcia
-__to_delete/
+trash/
 
 # wynik `deno task ghpages`; usuń ten wiersz, jeśli publikujesz dist/ z repozytorium
 dist/

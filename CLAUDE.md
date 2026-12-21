@@ -6,11 +6,11 @@
   Repository: https://github.com/mod-by-cis/tsx-web
 -->
 
-# Struktura TSX-WEB
+# Meta Framework TSX-WEB
 
-Plik dla Claude. Przeczytaj go przed każdą pracą w tym repozytorium.
+Plik dla Claude. ⚠️ Przeczytaj go przed każdą pracą w tym repozytorium.
 
-Opisuje strukturę ustaloną przez autora: co jest na co.
+Opisuje strukturę ustaloną przez autora.
 
 ## Stan
 
@@ -113,7 +113,7 @@ cli/
              site-checks.ts     kroki 3–6 w procesie projektu: strony, komponenty ożywiane, osierocone .css, typy
              report.ts          wiersze ok/uwaga/błąd, liczniki, podsumowanie i kod wyjścia
   types/     type-files.ts      TYPE_FILES, readTypeFile, compareTypes (init, fix-types, doctor krok 6)
-             fix.ts             fix-types: + brak, ~ inny (stary do __to_delete/types/), = taki sam
+             fix.ts             fix-types: + brak, ~ inny (stary do trash/types/), = taki sam
   remap/     check.ts, fix.ts   check-remap i fix-remap: deno.jsonc projektu a spis w mapping/
   export.ts                     zapis strony do dist/ (ghpages)
   bilingual.ts                  komunikaty EN i PL (dawniej core/common/messages.ts)

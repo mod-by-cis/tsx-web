@@ -41,7 +41,7 @@ export function denoJson(
 		...( vendor ? ( { vendor: true } as const ) : {} ),
 		tasks: {
 			start: "deno serve -A start.ts",
-			dev: "RELOAD=1 deno serve -A --watch=. --watch-exclude=dist/,__to_delete/,.git/ start.ts",
+			dev: "RELOAD=1 deno serve -A --watch=. --watch-exclude=dist/,trash/,.git/ start.ts",
 			ghpages: "deno run -A start.ts ghpages",
 		},
 		imports: {

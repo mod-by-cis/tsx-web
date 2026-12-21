@@ -103,8 +103,8 @@ export async function runCommand( [
 	console.error( "    deno run -A jsr:@cis/tsx-web doctor\n" );
 	console.error(
 		formatBilingual( [
-			"Refresh types/ from the package (old versions go to __to_delete/types/):",
-			"Odświeżenie types/ z paczki (stare wersje idą do __to_delete/types/):",
+			"Refresh types/ from the package (old versions go to trash/types/):",
+			"Odświeżenie types/ z paczki (stare wersje idą do trash/types/):",
 		] ),
 	);
 	console.error( "    deno run -A jsr:@cis/tsx-web fix-types\n" );

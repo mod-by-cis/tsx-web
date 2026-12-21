@@ -35,7 +35,10 @@ const KINDS = [
 	[ "element", /\.hydration\.tsx$/ ],
 	[ "element", /\.pipes?\.tsx$/ ],
 	[ "fragment", /\.fragments?\.tsx$/ ],
-] as const satisfies readonly (readonly [ layer: "element" | "fragment", file: RegExp ])[];
+] as const satisfies readonly (readonly [
+	layer: "element" | "fragment",
+	file: RegExp,
+])[];
 
 /** Ożywiany komponent: jego kod idzie do przeglądarki (core/loader/partial-hydration-modules.ts). */
 export const HYDRATION_FILE = /\.hydration\.tsx$/;
@@ -75,9 +78,15 @@ export async function usedModules( inputs: readonly URL[] ): Promise<string[]> {
  * Zawartość <style> dla strony. `used`: wynik `usedModules`; `layoutCss`: pliki _layout.css jej ram,
  * od zewnętrznej; `routeCss`: plik index.css obok index.tsx (dla 404 — brak). Zwraca też części paczki, których strona używa.
  */
-export async function pageStyles( used: readonly string[], layoutCss: readonly URL[], routeCss?: URL ): Promise<readonly [ css: string, usedParts: readonly PartAddress[] ]> {
+export async function pageStyles(
+	used: readonly string[],
+	layoutCss: readonly URL[],
+	routeCss?: URL,
+): Promise<readonly [ css: string, usedParts: readonly PartAddress[] ]> {
 	const usedParts = used.filter( isPart );
-	const modules = used.filter( ( url ) => !isPart( url ) && inProjectOutsideAssets( url ) );
+	const modules = used.filter(
+		( url ) => !isPart( url ) && inProjectOutsideAssets( url ),
+	);
 	/** CSS-rodzeństwo modułów strony, które należą do warstwy `w`. */
 	const siblingCss = ( w: "element" | "fragment" ) =>
 		Promise.all(
@@ -87,7 +96,10 @@ export async function pageStyles( used: readonly string[], layoutCss: readonly U
 		);
 	const parts = [
 		shellCss(),
-		layer( "element", [ ...new Set( usedParts.flatMap( ( d ) => getPart( d )[0] ) ), ...await siblingCss( "element" ) ] ),
+		layer( "element", [
+			...new Set( usedParts.flatMap( ( d ) => getPart( d )[0] ) ),
+			...( await siblingCss( "element" ) ),
+		] ),
 		layer( "fragment", await siblingCss( "fragment" ) ),
 		layer( "layout", await Promise.all( layoutCss.map( readText ) ) ),
 		layer( "route", [ routeCss ? await readText( routeCss ) : null ] ),
@@ -106,14 +118,18 @@ export async function orphanCss(): Promise<string[]> {
 /** CSS, który ma sens tylko obok pliku .tsx o tej samej nazwie. */
 const COMPONENT_CSS = /(?:\.(?:elements?|hydration|pipes?|fragments?)|^_layout)\.css$/;
 
-/** Pomijamy foldery ukryte i zaczynające się od „_” (np. __to_delete/), dist/ i web/assets/. */
+/** Pomijamy foldery ukryte i zaczynające się od „_” (np. trash/), dist/ i web/assets/. */
 async function orphanCssIn( directory: URL ): Promise<string[]> {
 	const result: string[] = [];
 	for await ( const entry of Deno.readDir( directory ) ) {
 		if ( entry.isDirectory ) {
 			const url = new URL( `${encodeURIComponent( entry.name )}/`, directory );
-			if ( /^[._]/.test( entry.name ) || url.href === inProject( "dist/" ).href || url.href === inProject( ASSETS ).href ) continue;
-			result.push( ...await orphanCssIn( url ) );
+			if (
+				/^[._]/.test( entry.name )
+				|| url.href === inProject( "dist/" ).href
+				|| url.href === inProject( ASSETS ).href
+			) continue;
+			result.push( ...( await orphanCssIn( url ) ) );
 		} else if ( COMPONENT_CSS.test( entry.name ) ) {
 			const url = new URL( encodeURIComponent( entry.name ), directory );
 			if ( !( await exists( new URL( url.href.replace( /\.css$/, ".tsx" ) ) ) ) ) result.push( path( url.href ) );
@@ -146,12 +162,16 @@ async function graph( input: URL ): Promise<Set<string>> {
 /** Lokalne moduły, których kod `code` (z pliku `url`) faktycznie używa; import przez beczkę → pliki z tymi nazwami. */
 async function dependencies( code: string, url: string ): Promise<string[]> {
 	const result: string[] = [];
-	for ( const [ , , typeOnly, clause = "", spec = "" ] of code.matchAll( IMPORT_FROM ) ) {
+	for (
+		const [ , , typeOnly, clause = "", spec = "" ] of code.matchAll(
+			IMPORT_FROM,
+		)
+	) {
 		if ( typeOnly ) continue; // `import type` / `export type … from` nie wpływa na wygląd
 		const dep = localModule( spec, url );
 		if ( dep === null ) continue;
 		if ( !isBarrel( dep ) ) result.push( dep );
-		else result.push( ...await fromBarrel( dep, clauseNames( clause ) ) );
+		else result.push( ...( await fromBarrel( dep, clauseNames( clause ) ) ) );
 	}
 	for ( const [ , spec = "" ] of code.matchAll( BARE_IMPORT ) ) {
 		const dep = localModule( spec, url );
@@ -170,14 +190,20 @@ function clauseNames( clause: string ): string[] {
 			if ( name !== "" && !name.startsWith( "type " ) ) names.push( name );
 		}
 	}
-	const rest = clause.replace( /\{[^}]*\}/, "" ).replace( /,/g, " " ).trim();
+	const rest = clause
+		.replace( /\{[^}]*\}/, "" )
+		.replace( /,/g, " " )
+		.trim();
 	if ( rest.includes( "*" ) ) names.push( "*" );
 	else if ( rest !== "" ) names.push( "default" );
 	return names;
 }
 
 /** Pliki z beczki, które eksportują podane nazwy ("*" → wszystkie). */
-async function fromBarrel( barrel: string, names: readonly string[] ): Promise<string[]> {
+async function fromBarrel(
+	barrel: string,
+	names: readonly string[],
+): Promise<string[]> {
 	const exportsMap = await barrelMap( barrel );
 	if ( names.includes( "*" ) ) return [ ...new Set( exportsMap.values() ) ];
 	const result: string[] = [];
@@ -199,7 +225,11 @@ function barrelMap( barrel: string ): Promise<Map<string, string>> {
 }
 async function buildBarrelMap( barrel: string ): Promise<Map<string, string>> {
 	const exportsMap = new Map<string, string>();
-	for ( const [ , keyword, typeOnly, clause = "", spec = "" ] of codeText( await readText( new URL( barrel ) ) ?? "" ).matchAll( IMPORT_FROM ) ) {
+	for (
+		const [ , keyword, typeOnly, clause = "", spec = "" ] of codeText(
+			( await readText( new URL( barrel ) ) ) ?? "",
+		).matchAll( IMPORT_FROM )
+	) {
 		if ( keyword !== "export" || typeOnly ) continue;
 		const file = localModule( spec, barrel );
 		if ( file === null ) continue;
@@ -213,7 +243,7 @@ async function buildBarrelMap( barrel: string ): Promise<Map<string, string>> {
 /** Nazwy eksportowane przez zwykły moduł (deklaracje i `export { … }`); `export *` nie przenosi `default`. */
 async function exportNames( file: string ): Promise<string[]> {
 	if ( isPart( file ) ) return Object.keys( await getPart( file )[1]() );
-	const code = codeText( await readText( new URL( file ) ) ?? "" );
+	const code = codeText( ( await readText( new URL( file ) ) ) ?? "" );
 	const names = [ ...code.matchAll( EXPORT_DECLARATION ) ].map( ( [ , n = "" ] ) => n );
 	for ( const [ , list = "" ] of code.matchAll( EXPORT_LIST ) ) {
 		for ( const part of list.split( "," ) ) {
@@ -250,6 +280,8 @@ async function exists( url: URL ): Promise<boolean> {
 
 /** @layer nazwa { … } z niepustych części; "" gdy nic nie ma. */
 function layer( name: string, parts: readonly (string | null)[] ): string {
-	const content = parts.filter( ( c ): c is string => c !== null && c.trim() !== "" ).join( "\n" );
+	const content = parts
+		.filter( ( c ): c is string => c !== null && c.trim() !== "" )
+		.join( "\n" );
 	return content === "" ? "" : `@layer ${name} {\n${content}\n}`;
 }

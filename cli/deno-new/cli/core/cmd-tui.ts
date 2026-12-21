@@ -8,7 +8,7 @@
  * @description Interaktywny silnik TUI (raw mode, tabele, kroki przepływu).
  */
 
-import { type CommandRegistry, type EnumValue, extractFlagEntries, extractSubEntries } from "./cmd-reg.ts";
+import { type CommandRegistry, type EnumValue, extractFlagEntries, extractSubEntries, isRequired } from "./cmd-reg.ts";
 import Deno from "../mock/deno.ts";
 
 export interface TuiSelectOption<TValue extends string = string> {
@@ -435,7 +435,8 @@ export class CommandTui<
 	): TuiStep<Record<string, unknown>> | undefined {
 		const spec = this.registry.getSpec( cmd );
 		const subEntries = extractSubEntries( spec?.subcommands );
-		if ( subEntries.length === 0 ) return undefined;
+		if ( !spec || subEntries.length === 0 ) return undefined;
+		const includeBase = subEntries.length === 1 && !isRequired( subEntries[0]?.[1] );
 		return {
 			key,
 			type: "select",
@@ -444,11 +445,21 @@ export class CommandTui<
 					?? `${cmd}`,
 			options: ( state ) => {
 				const lang = this.resolveLang( state );
-				return subEntries.map( ( [ subKey, sub ] ) => ( {
+				const subOptions = subEntries.map( ( [ subKey, sub ] ) => ( {
 					label: sub.syntax ? sub.syntax( lang ) : subKey,
 					value: subKey,
 					hint: sub.describe( lang ),
 				} ) );
+				return includeBase
+					? [
+						{
+							label: `${cmd}`,
+							value: `${cmd}`,
+							hint: spec.describe( lang ),
+						},
+						...subOptions,
+					]
+					: subOptions;
 			},
 		};
 	}
@@ -464,7 +475,10 @@ export class CommandTui<
 		const subEntries = extractSubEntries( spec.subcommands );
 		const singleSub = subEntries.length === 1;
 		const subSpec = subKey ? subEntries.find( ( [ k ] ) => k === subKey )?.[1] : subEntries[0]?.[1];
-		const matchesSub = ( state: Partial<Record<string, unknown>> ) => !subKey || singleSub || state.subcommand === subKey;
+		const matchesSub = ( state: Partial<Record<string, unknown>> ) =>
+			!subKey
+			|| ( singleSub && state.subcommand === undefined )
+			|| state.subcommand === subKey;
 
 		if ( subSpec?.acceptsValue ) {
 			steps.push( {
@@ -473,13 +487,15 @@ export class CommandTui<
 				when: matchesSub,
 				label: ( state ) => {
 					const lang = this.resolveLang( state );
-					const title = subSpec.syntax ? subSpec.syntax( lang ) : subSpec.describe( lang );
+					const title = subSpec.syntax ? subSpec.syntax( lang ) : ( subKey ?? subEntries[0]?.[0] ?? `${cmd}` );
 					return `${title} — ${subSpec.describe( lang )}`;
 				},
 				defaultValue: typeof subSpec.value?.defaultValue === "string" ? subSpec.value.defaultValue : "",
-				validate: ( val ) => {
+				validate: ( val, state ) => {
 					if (
-						( subSpec.required || subSpec.value?.required )
+						( subSpec.required
+							|| subSpec.value?.required
+							|| ( subKey !== undefined && state.subcommand === subKey ) )
 						&& val.trim() === ""
 					) return "Required";
 					if (
@@ -557,7 +573,10 @@ export class CommandTui<
 			key,
 			type: "multiselect",
 			when: when
-				?? ( ( state ) => !subKey || singleSub || state.subcommand === subKey ),
+				?? ( ( state ) =>
+					!subKey
+					|| ( singleSub && state.subcommand === undefined )
+					|| state.subcommand === subKey ),
 			label: ( state ) => {
 				const lang = this.resolveLang( state );
 				return this.boolFlagsLabelOpt?.( lang, cmd ) ?? `${cmd} — flags`;
@@ -588,7 +607,7 @@ export class CommandTui<
 				return {
 					label: spec?.syntax ? spec.syntax( lang ) : cmd,
 					value: cmd,
-					hint: spec?.describe( lang ),
+					...( spec !== undefined ? { hint: spec.describe( lang ) } : {} ),
 				};
 			} );
 		return this.select( {
