@@ -8,6 +8,8 @@
  * @description ...
  */
 
+import { PACKAGE_ROOT } from "../../runtime.ts";
+
 /** Deklaracje dla edytora. Deno i Ende deklarują to samo, więc projekt dostaje tylko plik programu, w którym działa polecenie. */
 export const TYPE_FILES = [
 	"Ende" in globalThis ? "ende.d.ts" : "deno.d.ts",
@@ -25,9 +27,7 @@ export type TypeFile = (typeof TYPE_FILES)[number];
  */
 export const readTypeFile = async ( file: TypeFile ): Promise<string> =>
 	await (
-		await fetch(
-			new URL( `../../../../../types/${sourceName( file )}`, import.meta.url ),
-		)
+		await fetch( new URL( `types/${sourceName( file )}`, PACKAGE_ROOT ) )
 	).text();
 
 /**

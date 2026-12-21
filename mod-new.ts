@@ -8,13 +8,23 @@
  * @description TSX-WEB — framework do tworzenia stron internetowych w HTML, CSS, TypeScript i Preact, bez etapu budowania.
  */
 
-import { exportPages } from "./cli/deno-new/cli/jobs/export.ts";
-import { pickFreePort } from "./cli/deno-new/cli/jobs/dev/port.ts";
-import { printRoutes, ROUTES_ARG } from "./cli/deno-new/cli/jobs/routes.ts";
-import { DOCTOR_ARG } from "./cli/deno-new/cli/jobs/doctor/report.ts";
-import { runSiteChecks } from "./cli/deno-new/cli/jobs/doctor/site-checks.ts";
-import { RELOAD, RELOAD_SCRIPT, RELOAD_STREAM_PATH, reloadStream } from "./cli/deno-new/cli/jobs/dev/reload.ts";
-import { onOpen } from "./cli/deno-new/cli/jobs/servers/sign-in.ts";
+import {
+	DOCTOR_ARG,
+	exit,
+	exportPages,
+	getArgs,
+	onOpen,
+	pickFreePort,
+	printRoutes,
+	RELOAD,
+	RELOAD_SCRIPT,
+	RELOAD_STREAM_PATH,
+	reloadStream,
+	ROUTES_ARG,
+	runCli,
+	runSiteChecks,
+	type ServerAddress,
+} from "./cli/deno-new/runtime.ts";
 import { registerParts } from "./core/page/parts.ts";
 import { createEngine, type Engine, loadPages, type Provided } from "./core/server/start.tsx";
 import { isDevMode, setDevMode } from "./core/server/mode.ts";
@@ -31,7 +41,7 @@ export interface Server {
 	/** odpowiedź na żądanie przeglądarki */
 	readonly fetch: ( request: Request ) => Response | Promise<Response>;
 	/** wywoływane przez `deno serve` po otwarciu portu */
-	readonly onListen: ( address: Deno.Addr ) => void;
+	readonly onListen: ( address: ServerAddress ) => void;
 }
 
 /**
@@ -41,17 +51,18 @@ export async function start(
 	startFile: string,
 	provided: Provided,
 ): Promise<Server> {
+	const args = getArgs();
 	registerParts( ELEMENTS );
-	if ( Deno.args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, Deno.args.slice( 1 ) );
-	if ( Deno.args[0] === ROUTES_ARG ) {
+	if ( args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, args.slice( 1 ) );
+	if ( args[0] === ROUTES_ARG ) {
 		const [ [ , defaultTitle ], , , , , , routes ] = await loadPages(
 			startFile,
 			provided,
 		);
 		printRoutes( routes, defaultTitle );
-		Deno.exit( 0 );
+		exit( 0 );
 	}
-	setDevMode( RELOAD && Deno.args[0] !== "ghpages" );
+	setDevMode( RELOAD && args[0] !== "ghpages" );
 	let engine: Engine;
 	try {
 		engine = await createEngine(
@@ -73,12 +84,12 @@ export async function start(
 		];
 	}
 	const [ answer, addresses ] = engine;
-	if ( Deno.args[0] === "ghpages" ) {
+	if ( args[0] === "ghpages" ) {
 		await exportPages(
 			( path ) => answer( new Request( new URL( path, "http://localhost" ) ) ),
 			addresses,
 		);
-		Deno.exit( 0 );
+		exit( 0 );
 	}
 	if ( RELOAD ) pickFreePort();
 	return {
@@ -88,7 +99,5 @@ export async function start(
 }
 
 if ( import.meta.main ) {
-	const { runCli } = await import( "./cli/deno-new/mod.ts" );
-	await runCli( Deno.args );
-	Deno.exit( 0 );
+	await runCli();
 }

@@ -1,0 +1,125 @@
+name = "@cis/tsx-web"
+version = "0.1.3-beta.1"
+license = "MPL-2.0"
+
+[[entry_point]]
+entry = "."
+this = "./mod.ts"
+next = "./mod-new.ts"
+
+[[entry_point]]
+entry = "./page/hydration"
+this = "./core/page/hydration.ts"
+
+[[entry_point]]
+entry = "./page/state"
+this = "./core/page/state.ts"
+
+[[entry_point]]
+entry = "./page/error-boundary"
+this = "./core/page/error-boundary.ts"
+
+[[entry_point]]
+entry = "./page/class-names"
+this = "./core/page/class-names.ts"
+
+[[entry_point]]
+entry = "./routes/guidebar"
+this = "./core/routes/guidebar.tsx"
+
+[[entry_point]]
+entry = "./routes/bindtitle"
+this = "./core/routes/bindtitle.tsx"
+
+[[entry_point]]
+entry = "./pipes/tec"
+this = "./core/pipes/Tec.pipe.tsx"
+
+[[entry_point]]
+entry = "./pipes/tex"
+this = "./core/pipes/Tex.pipe.tsx"
+
+[[entry_point]]
+entry = "./elements/table"
+this = "./elements/Table.element.tsx"
+
+[[entry_point]]
+entry = "./elements/section"
+this = "./elements/Section.elements.tsx"
+
+[[entry_point]]
+entry = "./elements/p"
+this = "./elements/Paragraph.elements.tsx"
+
+[[entry_point]]
+entry = "./elements/href-list"
+this = "./elements/HrefList.elements.tsx"
+
+[[entry_point]]
+entry = "./elements/cockpit"
+this = "./elements/Cockpit.elements.tsx"
+
+[lock]
+deno = "./deno.lock"
+ende = "./ende.lock"
+
+[exclude]
+for_publish = [
+	"!types/",
+	"CLAUDE.md",
+	".github/",
+	".gitattributes",
+	".githooks/",
+	"examples/",
+	"scripts/"
+]
+for_checked = [
+	"types/",
+	"trash/"
+]
+
+[imports]
+"@hono/hono" = "jsr:@hono/hono@^5.0.2"
+"@std/jsonc" = "jsr:@std/jsonc@^1.0.2"
+"@std/toml" = "jsr:@std/toml@^1.0.11"
+
+[compilerOptions]
+strict = true
+noUncheckedIndexedAccess = true
+exactOptionalPropertyTypes = true
+noImplicitOverride = true
+lib = [
+	"dom",
+	"dom.iterable",
+	"dom.asynciterable",
+	"deno.ns"
+]
+jsx = "react"
+jsxFactory = "h"
+jsxFragmentFactory = "Fragment"
+
+[lint.rules]
+exclude = ["verbatim-module-syntax"]
+
+[fmt]
+lineWidth = 180
+newLineKind = "auto"
+useTabs = true
+semiColons = true
+singleQuote = false
+quoteProps = "asNeeded"
+trailingCommas = "onlyMultiLine"
+"json.trailingCommas" = "never"
+bracePosition = "sameLine"
+nextControlFlowPosition = "sameLine"
+useBraces = "whenNotSingleLine"
+singleBodyPosition = "sameLine"
+spaceSurroundingProperties = true
+spaceAround = true
+operatorPosition = "nextLine"
+"typeLiteral.separatorKind" = "semiColon"
+sortNamedImports = "caseInsensitive"
+sortNamedExports = "caseInsensitive"
+"jsx.bracketPosition" = "nextLine"
+"jsx.forceNewLinesSurroundingContent" = false
+"jsx.multiLineParens" = "prefer"

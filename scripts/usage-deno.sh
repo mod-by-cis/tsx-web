@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-out_file="../branch_dist/usage-deno.txt"
-mkdir -p "$(dirname "$out_file")"
+out_dir="../branch_dist"
+mkdir -p "$out_dir"
 sha=$(git rev-parse --short HEAD 2>/dev/null || echo "local")
 
 awk_scan=$(mktemp)
@@ -378,24 +378,66 @@ END {
 }
 AWK
 
-: > "$out_file"
-: > "$raw_tmp"
-printf '# source: local (%s)\n# pattern: ./mod.ts, ./mod-new.ts, ./{cli|core|elements|mapping|templates}/**/*.{ts|tsx}\n# scope: Deno.* + bare Deno (pomija komentarze i stringi)\n\n' "$sha" >> "$out_file"
+generate_report() {
+  local out_file="$1"
+  local pattern_label="$2"
+  shift 2
 
-for f in ./mod.ts ./mod-new.ts; do
-  if [ -f "$f" ]; then
-    awk -v file="$f" -f "$awk_scan" "$f" >> "$raw_tmp"
-  fi
-done
+  : > "$out_file"
+  : > "$raw_tmp"
+  printf '# source: local (%s)\n# pattern: %s\n# scope: Deno.* + bare Deno (pomija komentarze i stringi)\n\n' "$sha" "$pattern_label" >> "$out_file"
 
-for dir in ./cli ./core ./elements ./mapping ./templates; do
-  if [ -d "$dir" ]; then
-    find "$dir" -type f \( -name '*.ts' -o -name '*.tsx' \) -print0 | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
-      awk -v file="$f" -f "$awk_scan" "$f" >> "$raw_tmp"
-    done
-  fi
-done
+  for target in "$@"; do
+    case "$target" in
+      dir-ts:*)
+        local dir="${target#dir-ts:}"
+        if [ -d "$dir" ]; then
+          find "$dir" -type f -name '*.ts' -print0 | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
+            awk -v file="$f" -f "$awk_scan" "$f" >> "$raw_tmp"
+          done
+        fi
+        ;;
+      dir-tstsx:*)
+        local dir="${target#dir-tstsx:}"
+        if [ -d "$dir" ]; then
+          find "$dir" -type f \( -name '*.ts' -o -name '*.tsx' \) -print0 | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
+            awk -v file="$f" -f "$awk_scan" "$f" >> "$raw_tmp"
+          done
+        fi
+        ;;
+      *)
+        if [ -f "$target" ]; then
+          awk -v file="$target" -f "$awk_scan" "$target" >> "$raw_tmp"
+        fi
+        ;;
+    esac
+  done
 
-LC_ALL=C sort -t$'\t' -k1,1 -k2,2 -k3,3n -k4,4n "$raw_tmp" | awk -f "$awk_fmt" >> "$out_file"
+  LC_ALL=C sort -t$'\t' -k1,1 -k2,2 -k3,3n -k4,4n "$raw_tmp" | awk -f "$awk_fmt" >> "$out_file"
+}
 
-wc -l -c "$out_file"
+generate_report \
+  "$out_dir/uasge-deno-in_cli_deno-old.txt" \
+  "./mod.ts, ./cli/deno-old/**/*.ts" \
+  "./mod.ts" "dir-ts:./cli/deno-old"
+
+generate_report \
+  "$out_dir/uasge-deno-in_cli_deno-new.txt" \
+  "./mod-new.ts, ./cli/deno-new/**/*.ts" \
+  "./mod-new.ts" "dir-ts:./cli/deno-new"
+
+generate_report \
+  "$out_dir/uasge-deno-in_core.txt" \
+  "./mod-new.ts, ./mod.ts, ./core/**/*.{ts|tsx}" \
+  "./mod-new.ts" "./mod.ts" "dir-tstsx:./core"
+
+generate_report \
+  "$out_dir/uasge-deno-in_other.txt" \
+  "./{elements|mapping|templates}/**/*.{ts|tsx}" \
+  "dir-tstsx:./elements" "dir-tstsx:./mapping" "dir-tstsx:./templates"
+
+wc -l -c \
+  "$out_dir/uasge-deno-in_cli_deno-old.txt" \
+  "$out_dir/uasge-deno-in_cli_deno-new.txt" \
+  "$out_dir/uasge-deno-in_core.txt" \
+  "$out_dir/uasge-deno-in_other.txt"

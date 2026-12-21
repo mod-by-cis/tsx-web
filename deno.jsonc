@@ -4,6 +4,7 @@
 	"license": "MPL-2.0",
 	"exports": {
 		".": "./mod.ts",
+		"./next": "./mod-new.ts",
 		"./page/hydration": "./core/page/hydration.ts",
 		"./page/state": "./core/page/state.ts",
 		"./page/error-boundary": "./core/page/error-boundary.ts",
@@ -18,9 +19,14 @@
 		"./elements/href-list": "./elements/HrefList.elements.tsx",
 		"./elements/cockpit": "./elements/Cockpit.elements.tsx"
 	},
+	"lock": {
+		"path": "./deno.lock"
+	},
+	// "importMap": "./mapping_imports.json",
 	"publish": {
 		"exclude": [
 			"!types/",
+			"This.toml",
 			"CLAUDE.md",
 			".github/",
 			".gitattributes",

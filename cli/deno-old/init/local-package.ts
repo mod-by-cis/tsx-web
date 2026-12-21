@@ -11,12 +11,12 @@
  * jeszcze nie być. `null`, gdy `init` pochodzi z JSR albo gdy foldery leżą na różnych dyskach Windows,
  * między którymi ścieżki względnej nie ma.
  */
+import { PACKAGE_ROOT } from "../runtime.ts";
+
 export function localPackage( directory: string ): string | null {
-	if ( !import.meta.url.startsWith( "file:" ) ) return null;
+	if ( PACKAGE_ROOT.protocol !== "file:" ) return null;
 	const windows = Deno.build.os === "windows";
-	const packageSegments = segments(
-		decodeURIComponent( new URL( "../../..", import.meta.url ).pathname ),
-	);
+	const packageSegments = segments( decodeURIComponent( PACKAGE_ROOT.pathname ) );
 	const projectSegments = segments(
 		windows ? directory.replaceAll( "\\", "/" ) : directory,
 	);
