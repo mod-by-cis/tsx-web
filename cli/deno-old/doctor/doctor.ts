@@ -1,12 +1,16 @@
-// @project-metadata
-// Path: cli/doctor/doctor.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./cli/deno-old/doctor/doctor.ts
+ * @module cli/deno-old/doctor/doctor
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
 
-import { compareLibraries, formatLines } from "../../core/config/library-versions.ts";
-import { CONFIG_FILE, readConfig } from "../../core/config/project.ts";
-import { setProject } from "../../core/paths/project.ts";
+import { compareLibraries, formatLines } from "../../../core/config/library-versions.ts";
+import { CONFIG_FILE, readConfig } from "../../../core/config/project.ts";
+import { setProject } from "../../../core/paths/project.ts";
 import { projectDenoJson } from "../init/init.ts";
 import { currentCounts, DOCTOR_ARG, finish, FOUND_ERRORS, report, stopped } from "./report.ts";
 
@@ -27,19 +31,38 @@ export async function runDoctor(): Promise<void> {
 	const project = await projectDenoJson( folder );
 	const hasStart = ( await Deno.stat( "start.ts" ).catch( () => null ) )?.isFile === true;
 	if ( project === null || !hasStart ) {
-		report( 1, [ "Project files", "Pliki projektu" ], "błąd", `Nie ma tu ${project === null ? "deno.json ani deno.jsonc" : "start.ts"}: uruchom w folderze projektu.` );
+		report(
+			1,
+			[ "Project files", "Pliki projektu" ],
+			"błąd",
+			`Nie ma tu ${project === null ? "deno.json ani deno.jsonc" : "start.ts"}: uruchom w folderze projektu.`,
+		);
 		stopped();
 		finish();
 	}
 	// adres file:// z ścieżki, także windowsowej (A:\…): ukośniki do przodu, URL koduje resztę
-	setProject( new URL( `file:///${folder.replaceAll( "\\", "/" ).replace( /^\//, "" )}/start.ts` ).href );
+	setProject(
+		new URL(
+			`file:///${folder.replaceAll( "\\", "/" ).replace( /^\//, "" )}/start.ts`,
+		).href,
+	);
 	try {
 		await readConfig();
 		const hasConfig = ( await Deno.stat( CONFIG_FILE ).catch( () => null ) )?.isFile === true;
 		if ( hasConfig ) report( 1, [ "Project files", "Pliki projektu" ], "ok" );
-		else report( 1, [ "Project files", "Pliki projektu" ], "uwaga", `Nie ma ${CONFIG_FILE}: silnik weźmie ustawienia domyślne.` );
+		else {report(
+				1,
+				[ "Project files", "Pliki projektu" ],
+				"uwaga",
+				`Nie ma ${CONFIG_FILE}: silnik weźmie ustawienia domyślne.`,
+			);}
 	} catch ( error ) {
-		report( 1, [ "Project files", "Pliki projektu" ], "błąd", ( error as Error ).message );
+		report(
+			1,
+			[ "Project files", "Pliki projektu" ],
+			"błąd",
+			( error as Error ).message,
+		);
 		stopped();
 		finish();
 	}
@@ -48,18 +71,37 @@ export async function runDoctor(): Promise<void> {
 	const [ missing, different ] = compareLibraries( content.imports ?? {} );
 	const fix = "Poprawka: deno run -A jsr:@cis/tsx-web fix-remap";
 	if ( different.length > 0 ) {
-		report( 2, [ "Libraries", "Biblioteki" ], "błąd", `Inny adres w ${file}; powinno być:\n${formatLines( different )}\n${fix}` );
+		report(
+			2,
+			[ "Libraries", "Biblioteki" ],
+			"błąd",
+			`Inny adres w ${file}; powinno być:\n${formatLines( different )}\n${fix}`,
+		);
 		stopped();
 		finish();
 	}
-	if ( missing.length > 0 ) report( 2, [ "Libraries", "Biblioteki" ], "uwaga", `Brakuje w ${file}:\n${formatLines( missing )}\n${fix}` );
-	else report( 2, [ "Libraries", "Biblioteki" ], "ok" );
+	if ( missing.length > 0 ) {
+		report(
+			2,
+			[ "Libraries", "Biblioteki" ],
+			"uwaga",
+			`Brakuje w ${file}:\n${formatLines( missing )}\n${fix}`,
+		);
+	} else report( 2, [ "Libraries", "Biblioteki" ], "ok" );
 
 	const [ errors, warnings ] = currentCounts();
-	const { code } = await new Deno.Command( Deno.execPath(), { args: [ "run", "-A", "start.ts", DOCTOR_ARG, `${errors}`, `${warnings}` ], stdin: "null" } ).spawn().status;
+	const { code } = await new Deno.Command( Deno.execPath(), {
+		args: [ "run", "-A", "start.ts", DOCTOR_ARG, `${errors}`, `${warnings}` ],
+		stdin: "null",
+	} ).spawn().status;
 	if ( code === 0 ) Deno.exit( 0 );
 	if ( code === FOUND_ERRORS ) Deno.exit( 1 );
-	report( 3, [ "Pages", "Strony" ], "błąd", "start.ts nie wczytał się (komunikat wyżej)." );
+	report(
+		3,
+		[ "Pages", "Strony" ],
+		"błąd",
+		"start.ts nie wczytał się (komunikat wyżej).",
+	);
 	stopped();
 	finish();
 }

@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: cli/bilingual.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./cli/deno-old/bilingual.ts
+ * @module cli/deno-old/bilingual
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
 
 /** Komunikat w dwóch językach: brytyjski angielski i polski. */
 export type BilingualMessage = readonly [ en: string, pl: string ];

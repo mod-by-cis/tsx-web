@@ -1,16 +1,20 @@
-// @project-metadata
-// Path: cli/init/project-files.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./cli/deno-old/init/project-files.ts
+ * @module cli/deno-old/init/project-files
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
 
 /** Pliki nowego projektu, których treść zależy od ustawień; stałe leżą w templates/. */
-import packageConfig from "../../deno.json" with { type: "json" };
-import type { LoaderName } from "../../core/loader/select.ts";
+import packageConfig from "../../../deno.json" with { type: "json" };
+import type { LoaderName } from "../../../core/loader/select.ts";
 import type { InitSettings } from "./questions.ts";
-import { browserImports, importLines } from "../../mapping/import-lines.ts";
-import PRE_COMMIT from "../../templates/githooks-pre-commit.sh" with { type: "text" };
-import NO_NPM from "../../templates/githooks-no-npm.sh" with { type: "text" };
+import { browserImports, importLines } from "../../../mapping/import-lines.ts";
+import PRE_COMMIT from "../../../templates/githooks-pre-commit.sh" with { type: "text" };
+import NO_NPM from "../../../templates/githooks-no-npm.sh" with { type: "text" };
 
 /** To, co `init` wpisuje do deno.json projektu. */
 export interface DenoJson {
@@ -27,11 +31,14 @@ export interface DenoJson {
 	readonly fmt: Readonly<Record<string, unknown>>;
 }
 
-export function denoJson( localPath: string | null, { withoutNode, vendor }: Pick<InitSettings, "withoutNode" | "vendor"> ): DenoJson {
+export function denoJson(
+	localPath: string | null,
+	{ withoutNode, vendor }: Pick<InitSettings, "withoutNode" | "vendor">,
+): DenoJson {
 	return {
 		...( localPath === null ? {} : { links: [ localPath ] } ),
-		...( withoutNode ? { nodeModulesDir: "none" } as const : {} ),
-		...( vendor ? { vendor: true } as const : {} ),
+		...( withoutNode ? ( { nodeModulesDir: "none" } as const ) : {} ),
+		...( vendor ? ( { vendor: true } as const ) : {} ),
 		tasks: {
 			start: "deno serve -A start.ts",
 			dev: "RELOAD=1 deno serve -A --watch=. --watch-exclude=dist/,__to_delete/,.git/ start.ts",
@@ -70,7 +77,11 @@ export default await start( import.meta.url, { preact, renderToString, hljs, kat
 export const preCommit = ( withoutNode: boolean ): string => ( withoutNode ? PRE_COMMIT + NO_NPM : PRE_COMMIT ).replaceAll( "\r\n", "\n" );
 
 /** ConfigTSXWEB.toml. JSON.stringify daje napis poprawny także w TOML (cudzysłów, te same ucieczki). */
-export function configToml( { title, language, withoutNode }: InitSettings ): string {
+export function configToml( {
+	title,
+	language,
+	withoutNode,
+}: InitSettings ): string {
 	const loader: LoaderName = withoutNode ? "loader without node" : "@deno/loader with node:fs";
 	return `# Ustawienia tsx-web
 
@@ -81,7 +92,11 @@ lang = ${JSON.stringify( language )}
 title = ${JSON.stringify( title )}
 
 # biblioteki z deno.json dostępne w przeglądarce (w ożywianych komponentach)
-browser-imports = [ ${browserImports().map( ( name ) => JSON.stringify( name ) ).join( ", " )} ]
+browser-imports = [ ${
+		browserImports()
+			.map( ( name ) => JSON.stringify( name ) )
+			.join( ", " )
+	} ]
 
 # zamiana TS/TSX na JS dla przeglądarki:
 #   "@deno/loader with node:fs"  bez dodatkowych programów, ale używa modułów node: wbudowanych w Deno

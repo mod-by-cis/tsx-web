@@ -1,12 +1,16 @@
-// @project-metadata
-// Path: cli/servers/sign-in.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./cli/deno-old/servers/sign-in.ts
+ * @module cli/deno-old/servers/sign-in
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
 
 import { formatBilingual } from "../bilingual.ts";
 import { registerServer } from "./register.ts";
-import { projectRoot } from "../../core/paths/project.ts";
+import { projectRoot } from "../../../core/paths/project.ts";
 import { RELOAD } from "../dev/reload.ts";
 
 /** Po otwarciu portu: wypisuje adres strony i wpisuje serwer do spisu dla poleceń `list` i `stop`. */
@@ -16,10 +20,20 @@ export function onOpen( address: Deno.Addr ): void {
 	console.log( `\n    http://${host}:${address.port}/\n` );
 	// spis to wygoda: gdy nie da się go zapisać (np. brak uprawnień), serwer działa dalej
 	try {
-		registerServer( { pid: Deno.pid, port: address.port, testing: RELOAD, project: path( projectRoot() ) } );
+		registerServer( {
+			pid: Deno.pid,
+			port: address.port,
+			testing: RELOAD,
+			project: path( projectRoot() ),
+		} );
 	} catch ( error ) {
 		const reason = error instanceof Error ? error.message : String( error );
-		console.warn( formatBilingual( [ `This server will not appear in "list": ${reason}`, `Tego serwera nie będzie w „list”: ${reason}` ] ) );
+		console.warn(
+			formatBilingual( [
+				`This server will not appear in "list": ${reason}`,
+				`Tego serwera nie będzie w „list”: ${reason}`,
+			] ),
+		);
 	}
 }
 

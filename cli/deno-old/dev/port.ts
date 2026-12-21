@@ -1,10 +1,11 @@
-// @project-metadata
-// Path: cli/dev/port.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
-
 /**
+ * @project-metadata
+ * @path ./cli/deno-old/dev/port.ts
+ * @module cli/deno-old/dev/port
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description
  * Wolny port dla testów (`deno task dev`): 8000, a gdy jest zajęty — pierwszy wolny po nim.
  *
  * Tylko dla testów. W produkcji adres jest ustalony z góry, więc zajęty port ma zatrzymać serwer
@@ -21,11 +22,20 @@ const MAX_ATTEMPTS = 100;
 
 /** Wybiera wolny port i podaje go `deno serve`. */
 export function pickFreePort(): void {
-	const startPort = Number( Deno.env.get( SERVE_ADDRESS_VAR )?.match( /^tcp:.*:(\d+)$/ )?.[1] ?? FIRST_PORT );
+	const startPort = Number(
+		Deno.env.get( SERVE_ADDRESS_VAR )?.match( /^tcp:.*:(\d+)$/ )?.[1] ?? FIRST_PORT,
+	);
 	for ( let port = startPort; port < startPort + MAX_ATTEMPTS; port++ ) {
 		if ( !isFree( port ) ) continue;
 		Deno.env.set( SERVE_ADDRESS_VAR, `tcp:0.0.0.0:${port}` );
-		if ( port !== startPort ) console.log( formatBilingual( [ `Port ${startPort} is in use; using ${port}.`, `Port ${startPort} jest zajęty; używam ${port}.` ] ) );
+		if ( port !== startPort ) {
+			console.log(
+				formatBilingual( [
+					`Port ${startPort} is in use; using ${port}.`,
+					`Port ${startPort} jest zajęty; używam ${port}.`,
+				] ),
+			);
+		}
 		return;
 	}
 	throw new Error(
@@ -39,7 +49,10 @@ function isFree( port: number ): boolean {
 		Deno.listen( { port } ).close();
 		return true;
 	} catch ( error ) {
-		if ( error instanceof Deno.errors.AddrInUse || error instanceof Deno.errors.PermissionDenied ) return false;
+		if (
+			error instanceof Deno.errors.AddrInUse
+			|| error instanceof Deno.errors.PermissionDenied
+		) return false;
 		throw error;
 	}
 }

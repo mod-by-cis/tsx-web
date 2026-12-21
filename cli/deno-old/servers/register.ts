@@ -1,10 +1,11 @@
-// @project-metadata
-// Path: cli/servers/register.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
-
 /**
+ * @project-metadata
+ * @path ./cli/deno-old/servers/register.ts
+ * @module cli/deno-old/servers/register
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description
  * Spis działających serwerów tsx-web na tym komputerze, dla poleceń `list` i `stop`.
  *
  * Każdy serwer ma w folderze użytkownika dwa pliki: <PID>.json z opisem i <PID>.lock, na którym trzyma
@@ -32,9 +33,15 @@ export function registerServer( server: ServerEntry ): void {
 	const folder = registerFolder();
 	if ( folder === null ) return;
 	Deno.mkdirSync( folder, { recursive: true } );
-	lock = Deno.openSync( `${folder}/${server.pid}.lock`, { create: true, write: true } );
+	lock = Deno.openSync( `${folder}/${server.pid}.lock`, {
+		create: true,
+		write: true,
+	} );
 	lock.lockSync( true );
-	Deno.writeTextFileSync( `${folder}/${server.pid}.json`, JSON.stringify( server ) );
+	Deno.writeTextFileSync(
+		`${folder}/${server.pid}.json`,
+		JSON.stringify( server ),
+	);
 }
 
 /** Serwery, które teraz działają, według portu. */
@@ -66,7 +73,9 @@ function entryFiles( folder: string ): string[] {
 }
 
 function registerFolder(): string | null {
-	const home = Deno.env.get( Deno.build.os === "windows" ? "LOCALAPPDATA" : "HOME" );
+	const home = Deno.env.get(
+		Deno.build.os === "windows" ? "LOCALAPPDATA" : "HOME",
+	);
 	if ( home === undefined ) return null;
 	return Deno.build.os === "windows" ? `${home}/tsx-web/processes` : `${home}/.local/state/tsx-web/processes`;
 }

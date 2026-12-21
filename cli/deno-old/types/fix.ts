@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: cli/types/fix.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./cli/deno-old/types/fix.ts
+ * @module cli/deno-old/types/fix
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
 
 import { formatBilingual } from "../bilingual.ts";
 import { projectDenoJson } from "../init/init.ts";
@@ -27,12 +31,17 @@ async function freeTrashPath( folder: string, file: string ): Promise<string> {
  */
 export async function fixTypes(): Promise<void> {
 	const folder = Deno.cwd();
-	if ( await projectDenoJson( folder ) === null ) {
-		console.error( formatBilingual( [ "No deno.json / deno.jsonc here: run it in the project folder.", "Nie ma tu deno.json ani deno.jsonc: uruchom w folderze projektu." ] ) );
+	if ( ( await projectDenoJson( folder ) ) === null ) {
+		console.error(
+			formatBilingual( [
+				"No deno.json / deno.jsonc here: run it in the project folder.",
+				"Nie ma tu deno.json ani deno.jsonc: uruchom w folderze projektu.",
+			] ),
+		);
 		Deno.exit( 1 );
 	}
 	await Deno.mkdir( `${folder}/types`, { recursive: true } );
-	const checks = await compareTypes( folder ) ?? [];
+	const checks = ( await compareTypes( folder ) ) ?? [];
 	for ( const [ file, state, packageText, projectText ] of checks ) {
 		const path = `${folder}/types/${file}`;
 		if ( state === "same" ) {
@@ -51,6 +60,11 @@ export async function fixTypes(): Promise<void> {
 	}
 	if ( checks.length !== TYPE_FILES.length ) Deno.exit( 1 );
 	if ( checks.some( ( [ , state ] ) => state === "different" ) ) {
-		console.log( formatBilingual( [ "Old versions are in __to_delete/types/.", "Stare wersje są w __to_delete/types/." ] ) );
+		console.log(
+			formatBilingual( [
+				"Old versions are in __to_delete/types/.",
+				"Stare wersje są w __to_delete/types/.",
+			] ),
+		);
 	}
 }

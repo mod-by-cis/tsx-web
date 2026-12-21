@@ -115,7 +115,7 @@ export async function start(
 }
 
 if ( import.meta.main ) {
-	const { runCommand } = await import( "./cli/command.ts" );
+	const { runCommand } = await import( "./cli/deno-old/command.ts" );
 	await runCommand( Deno.args );
 	// koniec wprost: na Windows po `list` proces sam się nie kończył, choć wszystko było już wypisane
 	Deno.exit( 0 );

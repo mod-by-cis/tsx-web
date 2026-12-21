@@ -1,11 +1,15 @@
-// @project-metadata
-// Path: cli/libs.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./cli/deno-old/libs.ts
+ * @module cli/deno-old/libs
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
 
-import { LIBRARIES } from "../mapping/all.ts";
-import { REMAP } from "../mapping/import-lines.ts";
+import { LIBRARIES } from "../../mapping/all.ts";
+import { REMAP } from "../../mapping/import-lines.ts";
 import { formatBilingual } from "./bilingual.ts";
 
 /**
@@ -17,12 +21,17 @@ export function printLibs( word?: string ): void {
 	const wanted = word?.toLowerCase();
 	let found = 0;
 	for ( const [ packages, , entries ] of LIBRARIES ) {
-		const shown = entries.filter( ( [ specifier, description ] ) =>
-			wanted === undefined || specifier.toLowerCase().includes( wanted ) || description.toLowerCase().includes( wanted )
+		const shown = entries.filter(
+			( [ specifier, description ] ) =>
+				wanted === undefined
+				|| specifier.toLowerCase().includes( wanted )
+				|| description.toLowerCase().includes( wanted ),
 		);
 		if ( shown.length === 0 ) continue;
 		found += shown.length;
-		console.log( `\n${packages.map( ( [ name, version ] ) => `${name} ${version}` ).join( ", " )}\n` );
+		console.log(
+			`\n${packages.map( ( [ name, version ] ) => `${name} ${version}` ).join( ", " )}\n`,
+		);
 		for ( const [ specifier, description, use ] of shown ) {
 			console.log( `  ${use.padEnd( 9 )}  ${REMAP}${specifier}` );
 			console.log( `             ${description}` );
@@ -31,5 +40,12 @@ export function printLibs( word?: string ): void {
 			console.log();
 		}
 	}
-	if ( found === 0 ) console.log( formatBilingual( [ `Nothing matches "${word}".`, `Nic nie pasuje do „${word}”.` ] ) );
+	if ( found === 0 ) {
+		console.log(
+			formatBilingual( [
+				`Nothing matches "${word}".`,
+				`Nic nie pasuje do „${word}”.`,
+			] ),
+		);
+	}
 }

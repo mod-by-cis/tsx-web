@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: cli/dev/reload.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./cli/deno-old/dev/reload.ts
+ * @module cli/deno-old/dev/reload
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
 
 /** Samoczynne przeładowanie strony po restarcie serwera (deno task dev). */
 export const RELOAD = Deno.env.get( "RELOAD" ) === "1";
@@ -21,7 +25,12 @@ export const reloadStream = () =>
 				k.enqueue( new TextEncoder().encode( `retry: 300\ndata: ${RUN_ID}\n\n` ) );
 			},
 		} ),
-		{ headers: { "content-type": "text/event-stream", "cache-control": "no-cache" } },
+		{
+			headers: {
+				"content-type": "text/event-stream",
+				"cache-control": "no-cache",
+			},
+		},
 	);
 
 /** Skrypt dla przeglądarki: inny identyfikator po ponownym połączeniu → przeładuj. */
