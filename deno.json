@@ -25,7 +25,8 @@
 			".github/",
 			".gitattributes",
 			".githooks/",
-			"examples/"
+			"examples/",
+			"scripts/"
 		]
 	},
 	"exclude": [
