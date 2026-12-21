@@ -15,7 +15,7 @@ export function localPackage( directory: string ): string | null {
 	if ( !import.meta.url.startsWith( "file:" ) ) return null;
 	const windows = Deno.build.os === "windows";
 	const packageSegments = segments(
-		decodeURIComponent( new URL( "../..", import.meta.url ).pathname ),
+		decodeURIComponent( new URL( "../../..", import.meta.url ).pathname ),
 	);
 	const projectSegments = segments(
 		windows ? directory.replaceAll( "\\", "/" ) : directory,

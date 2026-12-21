@@ -25,7 +25,7 @@ export type TypeFile = (typeof TYPE_FILES)[number];
  */
 export const readTypeFile = async ( file: TypeFile ): Promise<string> =>
 	await (
-		await fetch( new URL( `../../types/${sourceName( file )}`, import.meta.url ) )
+		await fetch( new URL( `../../../types/${sourceName( file )}`, import.meta.url ) )
 	).text();
 
 /**
