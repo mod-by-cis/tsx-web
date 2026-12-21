@@ -1,141 +1,7 @@
-# source: local (eaaa48b)
+# source: local (e57d414)
 # pattern: ./mod.ts, ./mod-new.ts, ./deno.jsonc, ./core/**/*, ./mapping/**/*, ./templates/**/*
 
 ===== FILE: ./mod.ts =====
-/**
- * @project-metadata
- * @path ./mod.ts
- * @module mod
- * @author Jan Roman Cisowski
- * @see https://orcid.org/0009-0009-2907-3792
- * @see https://github.com/mod-by-cis/tsx-web
- * @description
- * TSX-WEB — framework do tworzenia stron internetowych w HTML, CSS, TypeScript i Preact, bez etapu budowania.
- *
- * Nowy projekt: `deno run -A --reload jsr:@cis/tsx-web init nazwa-projektu`
- *
- * Plik startowy projektu:
- *
- * ```ts
- * import { start } from "@cis/tsx-web";
- * import hljs from "highlight.js/lib/common";
- * import katex from "katex";
- * import * as preact from "preact";
- * import { renderToString } from "preact-render-to-string";
- *
- * export default await start( import.meta.url, { preact, renderToString, hljs, katex } );
- * ```
- *
- * Dokumentacja: {@link https://github.com/mod-by-cis/tsx-web/wiki | wiki tsx-web} — po polsku i po angielsku.
- * Jak zacząć: {@link https://github.com/mod-by-cis/tsx-web/wiki/Nowy-projekt | Nowy projekt} (PL),
- * {@link https://github.com/mod-by-cis/tsx-web/wiki/New-project | New project} (EN).
- *
- * @module
- */
-import {
-	DOCTOR_ARG,
-	exit,
-	exportPages,
-	getArgs,
-	onOpen,
-	pickFreePort,
-	printRoutes,
-	RELOAD,
-	RELOAD_SCRIPT,
-	RELOAD_STREAM_PATH,
-	reloadStream,
-	ROUTES_ARG,
-	runCli,
-	runSiteChecks,
-	type ServerAddress,
-} from "./cli/deno-old/runtime.ts";
-import { registerParts } from "./core/page/parts.ts";
-import { createEngine, type Engine, loadPages, type Provided } from "./core/server/start.tsx";
-import { isDevMode, setDevMode } from "./core/server/mode.ts";
-import { errorPage } from "./core/page/error-page.ts";
-import { ELEMENTS } from "./elements/parts.ts";
-
-export type { Provided } from "./core/server/start.tsx";
-export type { AnyFunction, ProvidedPreact } from "./core/preact/bridge.ts";
-export type { ComponentChild, ComponentChildren, Context, FunctionComponent, VNode } from "./core/preact/types.ts";
-export type { ProvidedHljs, ProvidedKatex } from "./core/pipes/libraries.ts";
-
-/** Serwer strony: domyślny eksport pliku startowego, dla `deno serve`. */
-export interface Server {
-	/** odpowiedź na żądanie przeglądarki */
-	readonly fetch: ( request: Request ) => Response | Promise<Response>;
-	/** wywoływane przez `deno serve` po otwarciu portu */
-	readonly onListen: ( address: ServerAddress ) => void;
-}
-
-/**
- * Uruchamia stronę projektu. Tu spotykają się silnik (core/), polecenia (cli/) i elementy (elements/);
- * sam silnik o dwóch ostatnich nie wie.
- *
- *   deno serve -A start.ts         → serwer
- *   deno run -A start.ts ghpages   → eksport statyczny do dist/ (cli/export.ts)
- *   deno run -A start.ts routes    → mapa stron w terminalu (cli/routes.ts)
- *   deno run -A start.ts doctor    → kroki 3–6 polecenia doctor (cli/doctor/)
- */
-export async function start(
-	startFile: string,
-	provided: Provided,
-): Promise<Server> {
-	const args = getArgs();
-	registerParts( ELEMENTS );
-	if ( args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, args.slice( 1 ) );
-	if ( args[0] === ROUTES_ARG ) {
-		const [ [ , defaultTitle ], , , , , , routes ] = await loadPages(
-			startFile,
-			provided,
-		);
-		printRoutes( routes, defaultTitle );
-		exit( 0 );
-	}
-	// tryb dev tylko dla serwera z `deno task dev`; eksport i polecenia zawsze ściśle (core/server/mode.ts)
-	setDevMode( RELOAD && args[0] !== "ghpages" );
-	let engine: Engine;
-	try {
-		engine = await createEngine(
-			startFile,
-			provided,
-			RELOAD ? RELOAD_SCRIPT : undefined,
-		);
-	} catch ( error ) {
-		if ( !isDevMode() ) throw error;
-		// dev: serwer zostaje włączony i na każdy adres pokazuje błąd; po poprawce --watch go restartuje, a strona przeładowuje się sama
-		console.error( error );
-		const html = errorPage( error, RELOAD_SCRIPT );
-		engine = [
-			() =>
-				new Response( html, {
-					status: 500,
-					headers: { "content-type": "text/html; charset=utf-8" },
-				} ),
-			[],
-		];
-	}
-	const [ answer, addresses ] = engine;
-	if ( args[0] === "ghpages" ) {
-		await exportPages(
-			( path ) => answer( new Request( new URL( path, "http://localhost" ) ) ),
-			addresses,
-		);
-		exit( 0 );
-	}
-	if ( RELOAD ) pickFreePort();
-	return {
-		fetch: ( request ) => RELOAD && new URL( request.url ).pathname === RELOAD_STREAM_PATH ? reloadStream() : answer( request ),
-		onListen: onOpen,
-	};
-}
-
-if ( import.meta.main ) {
-	await runCli();
-}
-
-
-===== FILE: ./mod-new.ts =====
 /**
  * @project-metadata
  * @path ./mod-new.ts
@@ -244,17 +110,16 @@ if ( import.meta.main ) {
 ===== FILE: ./deno.jsonc =====
 {
 	"name": "@cis/tsx-web",
-	"version": "0.1.3-beta.1",
+	"version": "0.1.3-beta.2",
 	"license": "MPL-2.0",
 	"exports": {
 		".": "./mod.ts",
-		"./next": "./mod-new.ts",
+		"./prev": "./mod-old.ts",
 		"./page/hydration": "./core/page/hydration.ts",
 		"./page/state": "./core/page/state.ts",
 		"./page/error-boundary": "./core/page/error-boundary.ts",
 		"./page/class-names": "./core/page/class-names.ts",
 		"./routes/guidebar": "./core/routes/guidebar.tsx",
-		"./routes/bindtitle": "./core/routes/bindtitle.tsx",
 		"./pipes/tec": "./core/pipes/Tec.pipe.tsx",
 		"./pipes/tex": "./core/pipes/Tex.pipe.tsx",
 		"./elements/table": "./elements/Table.element.tsx",
@@ -1582,7 +1447,6 @@ function ownSlot( el: HTMLElement ): HTMLElement | null {
  *
  * Elementów silnik nie zna: są opcjonalne, więc zgłasza je mod.ts (`registerParts`).
  */
-import bindtitleCss from "../routes/bindtitle.css" with { type: "text" };
 import tecCss from "../pipes/Tec.pipe.css" with { type: "text" };
 import texCss from "../pipes/Tex.pipe.css" with { type: "text" };
 
@@ -1600,7 +1464,6 @@ const PARTS = new Map<PartAddress, Part>( [
 	[ "@cis/tsx-web/page/state", [ [], () => import( "./state.ts" ), "core/page/state.ts" ] ],
 	[ "@cis/tsx-web/page/error-boundary", [ [], () => import( "./error-boundary.ts" ), "core/page/error-boundary.ts" ] ],
 	[ "@cis/tsx-web/page/class-names", [ [], () => import( "./class-names.ts" ), "core/page/class-names.ts" ] ],
-	[ "@cis/tsx-web/routes/bindtitle", [ [ bindtitleCss ], () => import( "../routes/bindtitle.tsx" ), "core/routes/bindtitle.tsx" ] ],
 	[ "@cis/tsx-web/pipes/tec", [ [ tecCss ], () => import( "../pipes/Tec.pipe.tsx" ), "core/pipes/Tec.pipe.tsx" ] ],
 	[ "@cis/tsx-web/pipes/tex", [ [ texCss ], () => import( "../pipes/Tex.pipe.tsx" ), null ] ],
 ] );
@@ -2779,182 +2642,6 @@ export function textOf( children: ComponentChildren ): string {
 		return textOf( ( children.props as { children?: ComponentChildren } ).children );
 	}
 	return "";
-}
-
-
-===== FILE: ./core/routes/bindtitle.css =====
-/*
- * @project-metadata
- * Path: core/routes/bindtitle.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
- */
-
-.title {
-	display: flex;
-	align-items: baseline;
-	gap: 0.5em;
-	line-height: 1.2;
-}
-.title-prefix {
-	font-variant-numeric: tabular-nums;
-	font-weight: 600;
-	color: #6b7280;
-}
-/* kotwica #id jak w markdown: „#” po lewej, widoczny po najechaniu / fokusie */
-.title {
-	position: relative;
-	scroll-margin-top: 1rem; /* po skoku do #id nagłówek nie dotyka krawędzi */
-	/* tło wystaje tylko na początku linii (start); wystawanie na końcu (end) dawało pasek przewijania w komórce Table (overflow: auto) */
-	padding-inline-start: 0.25em;
-	margin-inline-start: -0.25em;
-	border-radius: 0.25rem;
-	transition: background-color 0.15s;
-}
-.title:hover {
-	background-color: rgb(255 255 255 / 0.04);
-}
-.title:target {
-	/* nagłówek, do którego prowadzi adres …#id */
-	background-color: rgb(79 133 216 / 0.14);
-	box-shadow: inset 3px 0 0 #4f85d8;
-}
-.title-kotwica {
-	position: absolute;
-	top: 0;
-	right: 100%;
-	padding-inline-end: 0.2em;
-	color: #6b7280;
-	text-decoration: none;
-	opacity: 0;
-	transition: opacity 0.15s;
-}
-.title:hover .title-kotwica,
-.title-kotwica:focus-visible {
-	opacity: 1;
-}
-.title-kotwica:hover {
-	color: #4f85d8;
-}
-
-
-===== FILE: ./core/routes/bindtitle.tsx =====
-// @project-metadata
-// Path: core/routes/bindtitle.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
-
-/** @jsxRuntime classic */
-/** @jsx h */
-/** @jsxFrag Fragment */
-
-/**
- * Nagłówek z kotwicą (`Title`): po najechaniu pokazuje „#”, który prowadzi dokładnie do niego.
- *
- * ```tsx
- * import { Title } from "@cis/tsx-web/routes/bindtitle";
- *
- * <Title prefix="1.1" level="h3">Wzory</Title>
- * ```
- *
- * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Nagłówki-Title | Nagłówki Title} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Headings-Title | Headings Title} (EN)
- *
- * @module
- */
-import { cx } from "../page/class-names.ts";
-import { Fragment, h } from "../preact/bridge.ts";
-import type { ComponentChildren, VNode } from "../preact/types.ts";
-import { Anchors, slug, textOf, uniqueId } from "./anchors.ts";
-
-/** Długość CSS w dozwolonej jednostce, np. "1.5rem", "24px", "2em". */
-export type TitleSize = `${number}${"rem" | "em" | "px"}`;
-
-/** Poziom nagłówka; taki znacznik powstaje na stronie. */
-export type TitleLevel = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
-
-/** Właściwości `Title`. */
-export interface TitleProps {
-	/** tekst nagłówka */
-	title: ComponentChildren;
-	/** Krótkie oznaczenie przed tekstem, np. "1.1" albo "a1". */
-	prefix?: string | undefined;
-	/** Wielkość czcionki całego nagłówka; oznaczenie skaluje się razem z nim (em). */
-	titleSize?: TitleSize | undefined;
-	/** Poziom nagłówka. Domyślnie "h2". */
-	titleLevel?: TitleLevel | undefined;
-	/** Dodatkowe klasy oznaczenia (prefix). */
-	prefixClass?: string | undefined;
-	/** Dodatkowe klasy tytułu. */
-	titleClass?: string | undefined;
-	/**
-	 * Id kotwicy (link …#id). Domyślnie z prefiksu i tekstu, np. "1.0-lektura-o-dot-gener";
-	 * podaj własne, gdy link ma przetrwać zmianę treści nagłówka.
-	 */
-	id?: string | undefined;
-	/** Wyłącza link kotwicy (`<a class="title-kotwica">`). Domyślnie `false`. */
-	hrefDisable?: boolean | undefined;
-}
-
-/**
- * Nagłówek z opcjonalnym oznaczeniem i kotwicą (#id), jak w markdown:
- * po najechaniu pojawia się „#”, który prowadzi dokładnie do tego nagłówka.
- *
- *   <Title prefix="1.1" level="h3" size="1.25rem">{nazwa}</Title>
- *   <Title id="wzory">Wzory</Title>   → …#wzory
- */
-export function Title(
-	{ title, prefix, titleSize, titleLevel: Tag = "h2", prefixClass, titleClass, id, hrefDisable = false }: TitleProps,
-): VNode {
-	const { Consumer } = Anchors();
-	const text = textOf( title );
-	return (
-		<Consumer>
-			{( used: Set<string> | null ) => {
-				const anchor = uniqueId( used, id ?? slug( prefix ? `${prefix} ${text}` : text ) );
-				return (
-					<Tag id={anchor} class={cx( "title", titleClass )} style={titleSize ? { fontSize: titleSize } : undefined}>
-						{/* link do tego miejsca; widoczny po najechaniu (bindtitle.css: .title-kotwica) */}
-
-						{hrefDisable
-							? (
-								<span
-									class="title-kotwica"
-									aria-label={`Link do sekcji: ${prefix ? `${prefix} ` : ""}${text}`}
-								>
-									#
-								</span>
-							)
-							: (
-								<a
-									class="title-kotwica"
-									href={`#${anchor}`}
-									aria-label={`Link do sekcji: ${prefix ? `${prefix} ` : ""}${text}`}
-								>
-									#
-								</a>
-							)}
-						{
-							/* ROZWAŻYĆ ⚠️ w tagu <a> — zatrzymanie propagacji kliknięcia (np. żeby klik w "#" nie zwijał <summary>):
-							* onClick={( e: MouseEvent ) => e.stopPropagation()}
-							* lub (bez zależności od typów DOM):
-							* onClick={( e: { stopPropagation(): void } ) => e.stopPropagation()}
-							*/
-						}
-						{prefix && (
-							<>
-								<span class={cx( "title-prefix", prefixClass )}>{prefix}</span>
-								{/* spacja: „1.1 Nazwa” po skopiowaniu i w czytniku ekranu */}
-								{" "}
-							</>
-						)}
-						<span class={cx( "title-text", titleClass )}>{title}</span>
-					</Tag>
-				);
-			}}
-		</Consumer>
-	);
 }
 
 
@@ -4300,7 +3987,7 @@ Desktop.ini
 
 ===== FILE: ./templates/index.tsx.txt =====
 import { RoutesGuide } from "@cis/tsx-web/routes/guidebar";
-import { Title } from "@cis/tsx-web/routes/bindtitle";
+import { Section } from "@cis/tsx-web/elements/section";
 
 /** Miejsce strony w nawigacji (guidebar). */
 export const guide = RoutesGuide( { pos: "A", name: "Start" } );
@@ -4308,7 +3995,7 @@ export const guide = RoutesGuide( { pos: "A", name: "Start" } );
 export default function WebPage() {
 	return (
 		<main class="page">
-			<Title titleLevel="h1" title="Strona działa" />
+			<Section titleLevel="h1" title="Strona działa" />
 			<p>
 				To jest plik <code>web/routes/index.tsx</code>. Nowy folder z plikiem <code>index.tsx</code> to nowa strona.
 			</p>

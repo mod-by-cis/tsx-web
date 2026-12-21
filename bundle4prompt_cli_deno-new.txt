@@ -1,111 +1,5 @@
-# source: local (eaaa48b)
+# source: local (e57d414)
 # pattern: ./mod-new.ts, ./cli/deno-new/**/*.ts
-
-===== FILE: ./mod-new.ts =====
-/**
- * @project-metadata
- * @path ./mod-new.ts
- * @module mod-new
- * @author Jan Roman Cisowski
- * @see https://orcid.org/0009-0009-2907-3792
- * @see https://github.com/mod-by-cis/tsx-web
- * @description TSX-WEB — framework do tworzenia stron internetowych w HTML, CSS, TypeScript i Preact, bez etapu budowania.
- */
-
-import {
-	DOCTOR_ARG,
-	exit,
-	exportPages,
-	getArgs,
-	onOpen,
-	pickFreePort,
-	printRoutes,
-	RELOAD,
-	RELOAD_SCRIPT,
-	RELOAD_STREAM_PATH,
-	reloadStream,
-	ROUTES_ARG,
-	runCli,
-	runSiteChecks,
-	type ServerAddress,
-} from "./cli/deno-new/runtime.ts";
-import { registerParts } from "./core/page/parts.ts";
-import { createEngine, type Engine, loadPages, type Provided } from "./core/server/start.tsx";
-import { isDevMode, setDevMode } from "./core/server/mode.ts";
-import { errorPage } from "./core/page/error-page.ts";
-import { ELEMENTS } from "./elements/parts.ts";
-
-export type { Provided } from "./core/server/start.tsx";
-export type { AnyFunction, ProvidedPreact } from "./core/preact/bridge.ts";
-export type { ComponentChild, ComponentChildren, Context, FunctionComponent, VNode } from "./core/preact/types.ts";
-export type { ProvidedHljs, ProvidedKatex } from "./core/pipes/libraries.ts";
-
-/** Serwer strony: domyślny eksport pliku startowego, dla `deno serve`. */
-export interface Server {
-	/** odpowiedź na żądanie przeglądarki */
-	readonly fetch: ( request: Request ) => Response | Promise<Response>;
-	/** wywoływane przez `deno serve` po otwarciu portu */
-	readonly onListen: ( address: ServerAddress ) => void;
-}
-
-/**
- * Uruchamia stronę projektu. Tu spotykają się silnik (core/), polecenia (cli/deno-new/) i elementy (elements/).
- */
-export async function start(
-	startFile: string,
-	provided: Provided,
-): Promise<Server> {
-	const args = getArgs();
-	registerParts( ELEMENTS );
-	if ( args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, args.slice( 1 ) );
-	if ( args[0] === ROUTES_ARG ) {
-		const [ [ , defaultTitle ], , , , , , routes ] = await loadPages(
-			startFile,
-			provided,
-		);
-		printRoutes( routes, defaultTitle, args[1] );
-		exit( 0 );
-	}
-	setDevMode( RELOAD && args[0] !== "ghpages" );
-	let engine: Engine;
-	try {
-		engine = await createEngine(
-			startFile,
-			provided,
-			RELOAD ? RELOAD_SCRIPT : undefined,
-		);
-	} catch ( error ) {
-		if ( !isDevMode() ) throw error;
-		console.error( error );
-		const html = errorPage( error, RELOAD_SCRIPT );
-		engine = [
-			() =>
-				new Response( html, {
-					status: 500,
-					headers: { "content-type": "text/html; charset=utf-8" },
-				} ),
-			[],
-		];
-	}
-	const [ answer, addresses ] = engine;
-	if ( args[0] === "ghpages" ) {
-		await exportPages(
-			( path ) => answer( new Request( new URL( path, "http://localhost" ) ) ),
-			addresses,
-		);
-		exit( 0 );
-	}
-	if ( RELOAD ) pickFreePort();
-	return {
-		fetch: ( request ) => RELOAD && new URL( request.url ).pathname === RELOAD_STREAM_PATH ? reloadStream() : answer( request ),
-		onListen: onOpen,
-	};
-}
-
-if ( import.meta.main ) {
-	await runCli();
-}
-
 
 ===== FILE: ./cli/deno-new/config/config-msg.ts =====
 /**
@@ -2665,7 +2559,7 @@ export async function compareTypes(
  */
 
 import { parse } from "@std/jsonc";
-import packageConfig from "../../../../deno.json" with { type: "json" };
+import packageConfigText from "../../../../deno.jsonc" with { type: "text" };
 import { browserImports, importLines } from "../../../../mapping/import-lines.ts";
 import index from "../../../../templates/index.tsx.txt" with { type: "text" };
 import style from "../../../../templates/styles.css" with { type: "text" };
@@ -2680,6 +2574,9 @@ import { Lang, SubInitFlag } from "../../config/config-reg.ts";
 import { PACKAGE_ROOT } from "../../runtime.ts";
 import { readTypeFile, TYPE_FILES } from "../fix-types/type-files.ts";
 import { cliArgs, pickedFlags, printDryRun, stringOption } from "../shared.ts";
+
+/** Własny deno.jsonc paczki: import jako tekst, bo import `type: "json"` nie przyjmuje komentarzy JSONC. */
+const packageConfig = parse( packageConfigText ) as { readonly version: string; readonly fmt: Readonly<Record<string, unknown>> };
 
 export interface DenoJson {
 	readonly links?: readonly string[];
