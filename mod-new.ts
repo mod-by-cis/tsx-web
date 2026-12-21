@@ -45,7 +45,7 @@ export interface Server {
 }
 
 /**
- * Uruchamia stronę projektu. Tu spotykają się silnik (core/), polecenia (cli/deno-new/cli/) i elementy (elements/).
+ * Uruchamia stronę projektu. Tu spotykają się silnik (core/), polecenia (cli/deno-new/) i elementy (elements/).
  */
 export async function start(
 	startFile: string,

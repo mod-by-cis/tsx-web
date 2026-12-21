@@ -1,16 +1,16 @@
 /**
  * @project-metadata
- * @path ./cli/deno-new/cli/jobs/doctor/site-checks.ts
- * @module cli/deno-new/cli/jobs/doctor/site-checks
+ * @path ./cli/deno-new/jobs/doctor/site-checks.ts
+ * @module cli/deno-new/jobs/doctor/site-checks
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
  * @description ...
  */
 
-import { orphanCss } from "../../../../../core/page/styles.ts";
-import { prepareBrowserModules } from "../../../../../core/loader/partial-hydration-modules.ts";
-import { type LoadedSite, loadPages, type Provided } from "../../../../../core/server/start.tsx";
+import { orphanCss } from "../../../../core/page/styles.ts";
+import { prepareBrowserModules } from "../../../../core/loader/partial-hydration-modules.ts";
+import { type LoadedSite, loadPages, type Provided } from "../../../../core/server/start.tsx";
 import { compareTypes } from "../fix-types/type-files.ts";
 import { continueCounts, finish, FOUND_ERRORS, note, report, stopped } from "./report.ts";
 

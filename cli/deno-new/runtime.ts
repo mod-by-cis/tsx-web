@@ -54,12 +54,12 @@ export async function runCli(
 		{ registry_tui },
 		{ commandHandlers },
 	] = await Promise.all( [
-		import( "./cli/core/cmd-prepare.ts" ),
-		import( "./cli/core/cmd-reg.ts" ),
-		import( "./cli/config/config-msg.ts" ),
-		import( "./cli/config/config-reg.ts" ),
-		import( "./cli/config/config-tui.ts" ),
-		import( "./cli/config/config-run.ts" ),
+		import( "./core/cmd-prepare.ts" ),
+		import( "./core/cmd-reg.ts" ),
+		import( "./config/config-msg.ts" ),
+		import( "./config/config-reg.ts" ),
+		import( "./config/config-tui.ts" ),
+		import( "./config/config-run.ts" ),
 	] );
 
 	/** Parsuje flagi główne oraz argumenty pozycyjne wiersza poleceń. */

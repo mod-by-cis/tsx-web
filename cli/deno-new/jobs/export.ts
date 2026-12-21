@@ -1,7 +1,7 @@
 /**
  * @project-metadata
- * @path ./cli/deno-new/cli/jobs/export.ts
- * @module cli/deno-new/cli/jobs/export
+ * @path ./cli/deno-new/jobs/export.ts
+ * @module cli/deno-new/jobs/export
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
@@ -19,9 +19,9 @@
  *    (@/…, /… i względne), więc kod modułów zostaje bajt w bajt taki, jak podaje serwer;
  *  - 404.html (GitHub Pages pokazuje go pod każdym nieistniejącym adresem) to odpowiedź serwera na /404.
  */
-import { browserFile, browserFiles } from "../../../../core/page/parts.ts";
-import { PACKAGE_PATH } from "../../../../core/paths/package.ts";
-import { inProject } from "../../../../core/paths/project.ts";
+import { browserFile, browserFiles } from "../../../core/page/parts.ts";
+import { PACKAGE_PATH } from "../../../core/paths/package.ts";
+import { inProject } from "../../../core/paths/project.ts";
 
 /** Przedrostek adresów: "/" albo "/repozytorium/" — zawsze z ukośnikiem na obu końcach. */
 const BASE = `/${( Deno.env.get( "BASE" ) ?? "" ).replace( /^\/+|\/+$/g, "" )}/`.replace(

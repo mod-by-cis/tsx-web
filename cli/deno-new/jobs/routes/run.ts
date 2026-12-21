@@ -1,7 +1,7 @@
 /**
  * @project-metadata
- * @path ./cli/deno-new/cli/jobs/routes/run.ts
- * @module cli/deno-new/cli/jobs/routes/run
+ * @path ./cli/deno-new/jobs/routes/run.ts
+ * @module cli/deno-new/jobs/routes/run
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
@@ -9,9 +9,12 @@
  */
 
 import type { CommandHandler } from "../../config/config-run.ts";
+import { Lang } from "../../config/config-reg.ts";
+import { ROUTES_ARG } from "../routes.ts";
 import { cliArgs, printDryRun } from "../shared.ts";
 
 export const runRoutesJob: CommandHandler = async ( prepared ) => {
+	const t = ( en: string, pl: string ): string => prepared.lang === Lang.Pl ? pl : en;
 	const args = cliArgs( prepared );
 	if ( prepared.dryRun ) {
 		printDryRun( "routes", prepared, { args } );
@@ -20,15 +23,19 @@ export const runRoutesJob: CommandHandler = async ( prepared ) => {
 	const hasConfig = ( await Deno.stat( "deno.json" ).catch( () => null ) )?.isFile
 		|| ( await Deno.stat( "deno.jsonc" ).catch( () => null ) )?.isFile;
 	const hasStart = ( await Deno.stat( "start.ts" ).catch( () => null ) )?.isFile;
-	if ( !hasConfig || !hasStart ) {
-		throw new Error(
-			"routes: uruchom w katalogu projektu z deno.json/deno.jsonc oraz start.ts.",
+	const missing = !hasConfig ? "deno.json / deno.jsonc" : hasStart ? null : "start.ts";
+	if ( missing !== null ) {
+		console.error(
+			t(
+				`No ${missing} here: run it in the project folder.`,
+				`Nie ma tu ${missing}: uruchom w folderze projektu.`,
+			),
 		);
+		Deno.exit( 1 );
 	}
-	const proc = new Deno.Command( Deno.execPath(), {
-		args: [ "run", "-A", "start.ts", "routes", ...args ],
+	const { code } = await new Deno.Command( Deno.execPath(), {
+		args: [ "run", "-A", "start.ts", ROUTES_ARG, ...args ],
 		stdin: "null",
-	} );
-	const { code } = await proc.spawn().status;
-	if ( code !== 0 ) throw new Error( `routes: proces zakończył się kodem ${code}.` );
+	} ).spawn().status;
+	if ( code !== 0 ) Deno.exit( code );
 };

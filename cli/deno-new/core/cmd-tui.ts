@@ -1,7 +1,7 @@
 /**
  * @project-metadata
- * @path ./cli/deno-new/cli/core/cmd-tui.ts
- * @module cli/deno-new/cli/core/cmd-tui
+ * @path ./cli/deno-new/core/cmd-tui.ts
+ * @module cli/deno-new/core/cmd-tui
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web

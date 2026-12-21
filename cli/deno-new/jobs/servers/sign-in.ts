@@ -1,7 +1,7 @@
 /**
  * @project-metadata
- * @path ./cli/deno-new/cli/jobs/servers/sign-in.ts
- * @module cli/deno-new/cli/jobs/servers/sign-in
+ * @path ./cli/deno-new/jobs/servers/sign-in.ts
+ * @module cli/deno-new/jobs/servers/sign-in
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
@@ -10,7 +10,7 @@
 
 import { formatBilingual } from "../bilingual.ts";
 import { registerServer } from "./register.ts";
-import { projectRoot } from "../../../../../core/paths/project.ts";
+import { projectRoot } from "../../../../core/paths/project.ts";
 import { RELOAD } from "../dev/reload.ts";
 
 /** Po otwarciu portu: wypisuje adres strony i wpisuje serwer do spisu dla poleceń `list` i `stop`. */

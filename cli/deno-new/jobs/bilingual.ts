@@ -1,7 +1,7 @@
 /**
  * @project-metadata
- * @path ./cli/deno-new/cli/jobs/bilingual.ts
- * @module cli/deno-new/cli/jobs/bilingual
+ * @path ./cli/deno-new/jobs/bilingual.ts
+ * @module cli/deno-new/jobs/bilingual
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
