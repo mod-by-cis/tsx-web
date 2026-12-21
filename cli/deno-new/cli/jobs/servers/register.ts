@@ -1,7 +1,7 @@
 /**
  * @project-metadata
- * @path ./cli/deno-new/servers/register.ts
- * @module cli/deno-new/servers/register
+ * @path ./cli/deno-new/cli/jobs/servers/register.ts
+ * @module cli/deno-new/cli/jobs/servers/register
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
