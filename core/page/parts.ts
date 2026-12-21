@@ -10,7 +10,6 @@
  *
  * Elementów silnik nie zna: są opcjonalne, więc zgłasza je mod.ts (`registerParts`).
  */
-import bindtitleCss from "../routes/bindtitle.css" with { type: "text" };
 import tecCss from "../pipes/Tec.pipe.css" with { type: "text" };
 import texCss from "../pipes/Tex.pipe.css" with { type: "text" };
 
@@ -28,7 +27,6 @@ const PARTS = new Map<PartAddress, Part>( [
 	[ "@cis/tsx-web/page/state", [ [], () => import( "./state.ts" ), "core/page/state.ts" ] ],
 	[ "@cis/tsx-web/page/error-boundary", [ [], () => import( "./error-boundary.ts" ), "core/page/error-boundary.ts" ] ],
 	[ "@cis/tsx-web/page/class-names", [ [], () => import( "./class-names.ts" ), "core/page/class-names.ts" ] ],
-	[ "@cis/tsx-web/routes/bindtitle", [ [ bindtitleCss ], () => import( "../routes/bindtitle.tsx" ), "core/routes/bindtitle.tsx" ] ],
 	[ "@cis/tsx-web/pipes/tec", [ [ tecCss ], () => import( "../pipes/Tec.pipe.tsx" ), "core/pipes/Tec.pipe.tsx" ] ],
 	[ "@cis/tsx-web/pipes/tex", [ [ texCss ], () => import( "../pipes/Tex.pipe.tsx" ), null ] ],
 ] );

@@ -9,7 +9,7 @@
  */
 
 import { parse } from "@std/jsonc";
-import packageConfig from "../../../../deno.json" with { type: "json" };
+import packageConfigText from "../../../../deno.jsonc" with { type: "text" };
 import { browserImports, importLines } from "../../../../mapping/import-lines.ts";
 import index from "../../../../templates/index.tsx.txt" with { type: "text" };
 import style from "../../../../templates/styles.css" with { type: "text" };
@@ -24,6 +24,9 @@ import { Lang, SubInitFlag } from "../../config/config-reg.ts";
 import { PACKAGE_ROOT } from "../../runtime.ts";
 import { readTypeFile, TYPE_FILES } from "../fix-types/type-files.ts";
 import { cliArgs, pickedFlags, printDryRun, stringOption } from "../shared.ts";
+
+/** Własny deno.jsonc paczki: import jako tekst, bo import `type: "json"` nie przyjmuje komentarzy JSONC. */
+const packageConfig = parse( packageConfigText ) as { readonly version: string; readonly fmt: Readonly<Record<string, unknown>> };
 
 export interface DenoJson {
 	readonly links?: readonly string[];

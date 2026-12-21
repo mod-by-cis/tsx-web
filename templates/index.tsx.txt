@@ -1,5 +1,5 @@
 import { RoutesGuide } from "@cis/tsx-web/routes/guidebar";
-import { Title } from "@cis/tsx-web/routes/bindtitle";
+import { Section } from "@cis/tsx-web/elements/section";
 
 /** Miejsce strony w nawigacji (guidebar). */
 export const guide = RoutesGuide( { pos: "A", name: "Start" } );
@@ -7,7 +7,7 @@ export const guide = RoutesGuide( { pos: "A", name: "Start" } );
 export default function WebPage() {
 	return (
 		<main class="page">
-			<Title titleLevel="h1" title="Strona działa" />
+			<Section titleLevel="h1" title="Strona działa" />
 			<p>
 				To jest plik <code>web/routes/index.tsx</code>. Nowy folder z plikiem <code>index.tsx</code> to nowa strona.
 			</p>

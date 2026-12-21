@@ -13,13 +13,13 @@ const InicjacjaNowegoZJSR = ( { collapsed, prefix, title, titleLevel }: XXXProps
 		collapsible
 		hrefDisable
 	>
-		{tec( "bash" )`deno run -A --min-dep-age=0 jsr:@cis/tsx-web@0.1.3-beta.1 init demo-01`}
+		{tec( "bash" )`deno run -A --min-dep-age=0 jsr:@cis/tsx-web@0.1.3-beta.2 init demo-01`}
 		<dl>
 			<dt>{tec`deno run -A`}</dt>
 			<dd>Polecenie uruchomienia czegoś przez deno</dd>
 			<dt>{tec`--min-dep-age=0`}</dt>
 			<dd>To pozwala na użycie świeżego wydania, młodszego niż doba.</dd>
-			<dt>{tec`jsr:@cis/tsx-web@0.1.3-beta.1`}</dt>
+			<dt>{tec`jsr:@cis/tsx-web@0.1.3-beta.2`}</dt>
 			<dd>Przy pomocy tej wersji utworzono</dd>
 			<dt>{tec`init demo-01`}</dt>
 			<dd>Polecenie utworzenia i nazwa</dd>

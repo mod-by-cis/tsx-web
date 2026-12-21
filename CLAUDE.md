@@ -25,7 +25,7 @@ autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 - Identyfikatory w kodzie (zmienne, stałe, funkcje, klasy, typy, przestrzenie nazw) są po angielsku, także te, które wpisuje użytkownik: `title` (dawniej `tytul`), `repeat`
   (`powtorz`), `texBlock` (`texBlok`), `<Tec block>` (`blok`).
 - Zadania projektu: `deno task start` (dawniej `czytaj`), `deno task dev` (`czytaj-pisz`), `deno task ghpages`. Zmienne środowiska: `RELOAD` (dawniej `PRZELADUJ`), `BASE` (`BAZA`).
-- Wersja paczki: `0.1.3-beta.1`. `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.jsonc`).
+- Wersja paczki: `0.1.3-beta.2`. `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.jsonc`).
 - Biblioteki z esm.sh ustala tsx-web: karty w `mapping/` (źródło: pole `exports` z package.json każdej paczki). `init` wpisuje z nich `imports` i `browser-imports`; każdy wiersz ma
   bliźniaka z przedrostkiem `@cis/tsx-web/remap/`. Paczka nie może eksportować niczego pod `./remap/`. Przy starcie `core/config/library-versions.ts` porównuje `deno.jsonc`
   projektu z kartami: inny adres zatrzymuje start, brak wiersza daje ostrzeżenie.
@@ -211,13 +211,13 @@ Klucze są po angielsku, komentarze po polsku: `lang` (dawniej `jezyk`), `title`
   ```powershell
   deno fmt --check; deno lint                       # to samo sprawdza publish.yml
   git add -A
-  git commit -m "0.1.3-beta.1"
+  git commit -m "0.1.3-beta.2"
   git push origin main                              # najpierw commit: tag musi leżeć na main
-  git tag -a 0.1.3-beta.1 -m "0.1.3-beta.1"         # tag z opisem: autor, data, wiadomość
-  git push origin 0.1.3-beta.1                      # to uruchamia publikację w JSR
+  git tag -a 0.1.3-beta.2 -m "0.1.3-beta.2"         # tag z opisem: autor, data, wiadomość
+  git push origin 0.1.3-beta.2                      # to uruchamia publikację w JSR
   ```
 
-  Wynik: zakładka Actions w GitHubie. Gdy publikacja się nie uda, tag można usunąć (`git tag -d 0.1.3-beta.1; git push origin :refs/tags/0.1.3-beta.1`), poprawić i wypchnąć
+  Wynik: zakładka Actions w GitHubie. Gdy publikacja się nie uda, tag można usunąć (`git tag -d 0.1.3-beta.2; git push origin :refs/tags/0.1.3-beta.2`), poprawić i wypchnąć
   ponownie. Wersji, która już weszła do JSR, nie da się opublikować drugi raz: wtedy kolejny numer (`-beta.2`).
 
 - **Gałąź `dist` (zbudowany tsx-web dla esm.sh):** gałąź osierocona, jak `gh-pages`: bez wspólnej historii z `main`, więc GitHub nie proponuje scalania. Założenie, raz (PowerShell,

@@ -6,7 +6,6 @@
 
 /** Elementy paczki dla silnika: adres importu → CSS, moduł i plik (znaczenie pól: core/page/parts.ts). */
 import type { Part, PartAddress } from "../core/page/parts.ts";
-import bindtitleCss from "../core/routes/bindtitle.css" with { type: "text" };
 import tableCss from "./Table.element.css" with { type: "text" };
 import sectionCss from "./Section.elements.css" with { type: "text" };
 import paragraphCss from "./Paragraph.elements.css" with { type: "text" };
@@ -22,11 +21,10 @@ export const ELEMENTS: readonly (readonly [ PartAddress, Part ])[] = [
 			"elements/Table.element.tsx",
 		],
 	],
-	// Section pokazuje nagłówek przez Title, więc potrzebuje też jego stylu
 	[
 		"@cis/tsx-web/elements/section",
 		[
-			[ bindtitleCss, sectionCss ],
+			[ sectionCss ],
 			() => import( "./Section.elements.tsx" ),
 			"elements/Section.elements.tsx",
 		],
