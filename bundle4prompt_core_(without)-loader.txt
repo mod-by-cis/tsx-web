@@ -1,0 +1,3087 @@
+# source: local (bb84fc4)
+# pattern: ./core/**/*.{ts|tsx|css} (bez ./core/loader/**)
+
+===== FILE: ./core/config/importmap.ts =====
+// @project-metadata
+// Path: core/config/importmap.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Import map dla przeglądarki — bez npm. Adresy bierzemy z deno.json projektu („imports”),
+ * więc przeglądarka i serwer używają tych samych modułów w tych samych wersjach,
+ * a wersje zmienia się w jednym miejscu.
+ */
+import { parse } from "@std/jsonc";
+import { browserFiles } from "../page/parts.ts";
+import { PACKAGE_PATH } from "../paths/package.ts";
+import { inProject } from "../paths/project.ts";
+
+/** Treść <script type="importmap">. */
+export interface ImportMap {
+	readonly imports: Readonly<Record<string, string>>;
+}
+
+/** Konfiguracja Deno projektu: adres pliku i jego „imports”. */
+export type DenoConfig = readonly [ file: URL, denoImports: Readonly<Record<string, string>> ];
+
+/** Czyta deno.json (albo deno.jsonc, a w projekcie tylko dla Ende: ende.json). */
+export async function readDenoConfig(): Promise<DenoConfig> {
+	for ( const name of [ "deno.json", "deno.jsonc", "ende.json" ] as const ) {
+		const file = inProject( name );
+		try {
+			const content = parse( await Deno.readTextFile( file ) ) as { imports?: Record<string, string> } | null;
+			return [ file, content?.imports ?? {} ];
+		} catch ( error ) {
+			if ( !( error instanceof Deno.errors.NotFound ) ) throw error;
+		}
+	}
+	throw new Error( `tsx-web: brak deno.json ani deno.jsonc w katalogu projektu ${inProject( "./" ).href}` );
+}
+
+/** Adres https:// z deno.json; przeglądarka nie rozumie jsr:/npm:, więc to błąd konfiguracji. */
+function importUrl( denoImports: DenoConfig[1], spec: string ): string {
+	const url = denoImports[spec];
+	if ( url === undefined || !url.startsWith( "https://" ) ) {
+		throw new Error( `deno.json(c) „imports”: „${spec}” musi wskazywać adres https:// (jest: ${url})` );
+	}
+	return url;
+}
+
+/** Import map strony: biblioteki z ConfigTSXWEB.toml („browser-imports”) i części paczki dozwolone w przeglądarce. */
+export function importMap( denoImports: DenoConfig[1], libraries: readonly string[] ): ImportMap {
+	return {
+		imports: {
+			"@/": "/",
+			...Object.fromEntries( libraries.map( ( spec ) => [ spec, importUrl( denoImports, spec ) ] ) ),
+			...Object.fromEntries( browserFiles().map( ( [ spec, file ] ) => [ spec, PACKAGE_PATH + file ] ) ),
+		},
+	};
+}
+
+/** Arkusz KaTeX z tego samego pakietu co na serwerze; czcionki ładują się względem niego. */
+export const katexStylesheet = ( denoImports: DenoConfig[1] ): string => new URL( "dist/katex.min.css", importUrl( denoImports, "katex/" ) ).href;
+
+
+===== FILE: ./core/config/library-versions.ts =====
+// @project-metadata
+// Path: core/config/library-versions.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Porównuje `imports` w deno.json projektu z kartami spisu (mapping/). Wersje bibliotek ustala tsx-web:
+ * silnik jest sprawdzony z tymi wersjami, a inna wersja Preacta albo brak ?external= psuje hooki.
+ *   inny adres niż w karcie → start się zatrzymuje i wypisuje wiersze do wpisania
+ *   brak wiersza             → ostrzeżenie z wierszami do dopisania; start idzie dalej
+ * Poprawia je samo polecenie `fix-remap` (cli/remap/fix.ts).
+ */
+import { importLines } from "../../mapping/import-lines.ts";
+import type { ImportLine } from "../../mapping/library.ts";
+import type { DenoConfig } from "./importmap.ts";
+
+/** Wiersze spisu, których projekt nie ma, i te, które mają w projekcie inny adres. */
+export type LibraryDiff = readonly [ missing: readonly ImportLine[], different: readonly ImportLine[] ];
+
+export function compareLibraries( denoImports: DenoConfig[1] ): LibraryDiff {
+	const lines = importLines();
+	return [
+		lines.filter( ( [ name ] ) => denoImports[name] === undefined ),
+		lines.filter( ( [ name, url ] ) => denoImports[name] !== undefined && denoImports[name] !== url ),
+	];
+}
+
+/** Wiersze do wklejenia w „imports”. */
+export const formatLines = ( lines: readonly ImportLine[] ): string => lines.map( ( [ name, url ] ) => `    "${name}": "${url}",` ).join( "\n" );
+
+export function checkLibraries( [ file, denoImports ]: DenoConfig ): void {
+	const [ missing, different ] = compareLibraries( denoImports );
+	const fix = "albo uruchom: deno run -A jsr:@cis/tsx-web fix-remap";
+	if ( missing.length > 0 ) {
+		console.warn( `tsx-web: w ${file.pathname} brakuje wierszy „imports” ze spisu tsx-web (${missing.length}); dopisz:\n${formatLines( missing )}\n${fix}` );
+	}
+	if ( different.length > 0 ) {
+		throw new Error( `tsx-web: w ${file.pathname} biblioteki mają inne adresy niż w spisie tsx-web; wpisz:\n${formatLines( different )}\n${fix}` );
+	}
+}
+
+
+===== FILE: ./core/config/project.ts =====
+// @project-metadata
+// Path: core/config/project.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * ConfigTSXWEB.toml — ustawienia silnika w katalogu projektu. Plik i każdy jego klucz są opcjonalne.
+ *
+ *   lang = "pl"                               ← <html lang="…">
+ *   title = "LEKTURA"                         ← <title> strony, która nie eksportuje własnego `title`
+ *   browser-imports = [ "preact", "preact/" ] ← biblioteki z deno.json dostępne w ożywianych komponentach
+ *   loader = "@deno/loader with node:fs"      ← albo "loader without node": całkowicie bez Node (core/loader/select.ts)
+ *
+ *   [dev]                                     ← tylko w deno task dev (core/server/mode.ts)
+ *   warn-only = [ "guide" ]                   ← sprawdzenia, które zamiast zatrzymać start dają ostrzeżenie
+ */
+import { parse } from "@std/toml";
+import { isLoaderName, LOADER_NAMES, type LoaderName } from "../loader/select.ts";
+import { inProject } from "../paths/project.ts";
+
+export const CONFIG_FILE = "ConfigTSXWEB.toml";
+
+/**
+ * Sprawdzenia, które w `dev` można zamienić na ostrzeżenia:
+ *   guide        zła pozycja albo numer w `guide`, ta sama pozycja w dwóch stronach — strony nie ma w nawigacji
+ *   state-scope  _state.ts spoza gałęzi strony — strona go użyje
+ *   libraries    inny adres biblioteki niż w spisie tsx-web
+ * Błędów, przy których strony nie da się narysować (np. brak domyślnego eksportu), wyłączyć się nie da.
+ */
+export const WARN_ONLY = [ "guide", "state-scope", "libraries" ] as const;
+
+export type WarnOnly = typeof WARN_ONLY[number];
+
+const isWarnOnly = ( value: unknown ): value is WarnOnly => WARN_ONLY.some( ( w ) => w === value );
+
+export interface Config {
+	readonly lang: string;
+	readonly title: string;
+	readonly "browser-imports": readonly string[];
+	readonly loader: LoaderName;
+	/** sekcja [dev]: działa tylko w deno task dev */
+	readonly dev: { readonly "warn-only": readonly WarnOnly[] };
+}
+
+const DEFAULT_CONFIG: Config = { lang: "pl", title: "tsx-web", "browser-imports": [ "preact", "preact/" ], loader: "@deno/loader with node:fs", dev: { "warn-only": [] } };
+
+/** Klucz → [czy wartość jest dobra, jaka ma być]. */
+const VALIDATORS = {
+	lang: [ ( w ) => typeof w === "string", "napisem" ],
+	title: [ ( w ) => typeof w === "string", "napisem" ],
+	"browser-imports": [ ( w ) => Array.isArray( w ) && w.every( ( x ) => typeof x === "string" ), "listą napisów" ],
+	loader: [ isLoaderName, `jednym z: ${LOADER_NAMES.map( ( n ) => `"${n}"` ).join( ", " )}` ],
+	dev: [
+		( w ) =>
+			typeof w === "object" && w !== null && !Array.isArray( w ) && Object.keys( w ).every( ( k ) => k === "warn-only" )
+			&& ( !( "warn-only" in w ) || Array.isArray( w["warn-only"] ) && w["warn-only"].every( isWarnOnly ) ),
+		`sekcją [dev] z jednym kluczem warn-only = [ … ] z wartościami: ${WARN_ONLY.map( ( n ) => `"${n}"` ).join( ", " )}`,
+	],
+} as const satisfies Readonly<Record<keyof Config, readonly [ isValid: ( value: unknown ) => boolean, expected: string ]>>;
+
+const isConfigKey = ( key: string ): key is keyof Config => Object.hasOwn( DEFAULT_CONFIG, key );
+
+/** Ustawienia projektu. Nieznany klucz (np. literówka) i zły typ wartości zatrzymują start. */
+export async function readConfig(): Promise<Config> {
+	let text: string;
+	try {
+		text = await Deno.readTextFile( inProject( CONFIG_FILE ) );
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return DEFAULT_CONFIG;
+		throw error;
+	}
+	const entries = parse( text );
+	for ( const [ key, value ] of Object.entries( entries ) ) {
+		if ( !isConfigKey( key ) ) throw new Error( `${CONFIG_FILE}: nieznany klucz „${key}” (dozwolone: ${Object.keys( DEFAULT_CONFIG ).join( ", " )})` );
+		const [ isValid, expected ] = VALIDATORS[key];
+		if ( !isValid( value ) ) throw new Error( `${CONFIG_FILE}: „${key}” musi być ${expected}` );
+	}
+	const config = { ...DEFAULT_CONFIG, ...entries } as Config;
+	return { ...config, dev: { ...DEFAULT_CONFIG.dev, ...config.dev } };
+}
+
+
+===== FILE: ./core/page/class-names.ts =====
+// @project-metadata
+// Path: core/page/class-names.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** Łączy nazwy klas CSS; puste i niepodane pomija. */
+export const cx = ( ...names: (string | false | null | undefined)[] ): string => names.filter( Boolean ).join( " " );
+
+
+===== FILE: ./core/page/code-text.ts =====
+// @project-metadata
+// Path: core/page/code-text.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Tekst modułu bez komentarzy i bez treści szablonów `…` (template literals): w ich miejscu spacje,
+ * znaki nowej linii zostają. Graf importów (core/page/styles.ts) szuka importów wyrażeniami regularnymi;
+ * bez tego wziąłby za import przykład kodu z komentarza albo z tekstu typu tec`import … from "…"`.
+ * Zwykłe napisy "…" i '…' zostają, bo w nich są adresy importów.
+ */
+export function codeText( source: string ): string {
+	const out = source.split( "" );
+	const blank = ( from: number, to: number ) => {
+		for ( let k = from; k < to; k++ ) if ( out[k] !== "\n" ) out[k] = " ";
+	};
+	/** Głębokość klamr kodu w `${ … }` każdego otwartego szablonu. */
+	const templates: number[] = [];
+	let i = 0;
+	while ( i < source.length ) {
+		const c = source[i];
+		const inTemplate = templates.length > 0 && templates[templates.length - 1] === -1;
+		if ( inTemplate ) {
+			// treść szablonu: do końca szablonu albo do `${`
+			const start = i;
+			while ( i < source.length && source[i] !== "`" && !( source[i] === "$" && source[i + 1] === "{" ) ) i += source[i] === "\\" ? 2 : 1;
+			blank( start, i );
+			if ( source[i] === "`" ) {
+				out[i] = " ";
+				templates.pop();
+				i++;
+			} else if ( i < source.length ) {
+				blank( i, i + 2 );
+				templates[templates.length - 1] = 0;
+				i += 2;
+			}
+			continue;
+		}
+		if ( c === "/" && source[i + 1] === "/" ) {
+			const end = source.indexOf( "\n", i );
+			const to = end === -1 ? source.length : end;
+			blank( i, to );
+			i = to;
+		} else if ( c === "/" && source[i + 1] === "*" ) {
+			const end = source.indexOf( "*/", i + 2 );
+			const to = end === -1 ? source.length : end + 2;
+			blank( i, to );
+			i = to;
+		} else if ( c === '"' || c === "'" ) {
+			i++;
+			while ( i < source.length && source[i] !== c && source[i] !== "\n" ) i += source[i] === "\\" ? 2 : 1;
+			i++;
+		} else if ( c === "`" ) {
+			out[i] = " ";
+			templates.push( -1 );
+			i++;
+		} else {
+			if ( templates.length > 0 ) {
+				// kod w `${ … }`: klamry liczymy, żeby wiedzieć, gdzie wraca treść szablonu
+				const depth = templates[templates.length - 1] ?? 0;
+				if ( c === "{" ) templates[templates.length - 1] = depth + 1;
+				else if ( c === "}" ) {
+					if ( depth === 0 ) {
+						out[i] = " ";
+						templates[templates.length - 1] = -1;
+					} else templates[templates.length - 1] = depth - 1;
+				}
+			}
+			i++;
+		}
+	}
+	return out.join( "" );
+}
+
+
+===== FILE: ./core/page/dev-notices.ts =====
+// @project-metadata
+// Path: core/page/dev-notices.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { h } from "../preact/bridge.ts";
+import type { VNode } from "../preact/types.ts";
+
+/**
+ * Komunikaty trybu dev (core/server/mode.ts) na samej stronie. Style są w atrybutach `style`, a nie w CSS:
+ * mają być widoczne także wtedy, gdy zepsuty jest CSS projektu, i nie wchodzą w warstwy.
+ */
+
+/** Atrybut <html> w trybie dev: po nim przeglądarka wie, że może pokazywać błędy na stronie. */
+export const DEV_ATTR = "data-dev";
+
+/** Skrypt wewnątrz paska: „×” usuwa pasek. */
+const CLOSE_SCRIPT = `(()=>{const bar=document.currentScript.parentElement;bar.querySelector("button").onclick=()=>bar.remove();})();`;
+
+const CLOSE = "position:absolute;top:.25rem;right:.5rem;border:0;background:none;font:inherit;font-size:1.2rem;cursor:pointer";
+
+/**
+ * Żółty pasek na górze strony: błędy zamienione na ostrzeżenia przez [dev] warn-only.
+ * Ma przypominać, żeby sprawdzenie włączyć z powrotem; „×” chowa go do następnego wczytania.
+ */
+export function DevWarnings( { warnings }: { warnings: readonly string[] } ): VNode | null {
+	if ( warnings.length === 0 ) return null;
+	return h(
+		"div",
+		{
+			"data-dev-warnings": "",
+			style: "position:relative;background:#fff3c4;color:#3d2e00;border-bottom:2px solid #e0b400;padding:.5rem 2.5rem .5rem 1rem;font:14px/1.4 system-ui,sans-serif",
+		},
+		h( "strong", null, "[dev] warn-only — ostrzeżenia zamiast błędów (ConfigTSXWEB.toml):" ),
+		h( "ul", { style: "margin:.25rem 0 0;padding-left:1.25rem" }, ...warnings.map( ( w ) => h( "li", { style: "white-space:pre-wrap" }, w ) ) ),
+		h( "button", { type: "button", "aria-label": "zamknij", style: CLOSE }, "×" ),
+		// renderToString pomija atrybuty on…, więc przycisk dostaje obsługę z małego skryptu obok
+		h( "script", { dangerouslySetInnerHTML: { __html: CLOSE_SCRIPT } } ),
+	);
+}
+
+/**
+ * Czerwony panel w prawym dolnym rogu: błędy ożywiania komponentów w przeglądarce.
+ * Kolejne błędy dopisują się do tego samego panelu. Tylko w trybie dev; poza nim zostaje sama konsola.
+ */
+export function showBrowserError( src: string, error: unknown ): void {
+	if ( typeof document === "undefined" || !document.documentElement.hasAttribute( DEV_ATTR ) ) return;
+	let list = document.querySelector<HTMLElement>( "[data-dev-errors] ul" );
+	if ( list === null ) {
+		const panel = document.createElement( "div" );
+		panel.dataset.devErrors = "";
+		panel.style.cssText =
+			"position:fixed;right:1rem;bottom:1rem;z-index:2147483647;max-width:min(40rem,90vw);max-height:50vh;overflow:auto;background:#fde8e8;color:#5c0a0a;border:2px solid #c81e1e;border-radius:.5rem;padding:.5rem 2.5rem .5rem 1rem;font:14px/1.4 system-ui,sans-serif;box-shadow:0 .25rem 1rem #0003";
+		const title = document.createElement( "strong" );
+		title.textContent = "Błąd ożywiania (szczegóły w konsoli):";
+		list = document.createElement( "ul" );
+		list.style.cssText = "margin:.25rem 0 0;padding-left:1.25rem";
+		const close = document.createElement( "button" );
+		close.type = "button";
+		close.ariaLabel = "zamknij";
+		close.textContent = "×";
+		close.style.cssText = CLOSE;
+		close.onclick = () => panel.remove();
+		panel.append( title, list, close );
+		document.body.append( panel );
+	}
+	const item = document.createElement( "li" );
+	item.style.whiteSpace = "pre-wrap";
+	item.textContent = `${src}: ${error instanceof Error ? error.message : String( error )}`;
+	list.append( item );
+}
+
+
+===== FILE: ./core/page/error-boundary.ts =====
+// @project-metadata
+// Path: core/page/error-boundary.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Osłona błędów: `ErrorBoundary` zamyka błąd wybranego miejsca strony, a reszta strony się rysuje.
+ *
+ * Działa na serwerze i w przeglądarce. W `deno task dev` pokazuje w tym miejscu czerwoną ramkę z komunikatem.
+ *
+ * ```tsx
+ * import { ErrorBoundary } from "@cis/tsx-web/page/error-boundary";
+ *
+ * <ErrorBoundary name="wykres 3D"><Wykres3D /></ErrorBoundary>
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Ożywianie-Hydration#osłona-errorboundary | Ożywianie Hydration#osłona errorboundary} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Hydration#guard-errorboundary | Hydration#guard errorboundary} (EN)
+ *
+ * @module
+ */
+import { h, preact, type ProvidedPreact } from "../preact/bridge.ts";
+import type { ComponentChildren, FunctionComponent, VNode } from "../preact/types.ts";
+import { isDevMode } from "../server/mode.ts";
+import { DEV_ATTR, showBrowserError } from "./dev-notices.ts";
+
+/** Granica błędów: dziecko i to, co pokazać, gdy dziecko rzuci błąd. */
+export interface HydrationBoundaryProps {
+	/** adres pliku komponentu — do komunikatu w konsoli */
+	readonly src: string;
+	/** HTML narysowany przez serwer: zostaje na stronie, gdy komponent w przeglądarce zawiedzie */
+	readonly serverHtml: string;
+	/** ożywiany komponent */
+	readonly children?: ComponentChildren;
+}
+
+/**
+ * Granica błędów wokół każdego ożywianego komponentu (core/page/partial-hydration-runtime.ts).
+ * Błąd jednego komponentu w przeglądarce nie psuje reszty strony: w jego miejscu zostaje HTML z serwera,
+ * jak bez JavaScriptu, element dostaje atrybut data-hydration-error, a błąd trafia do konsoli
+ * (w trybie dev także do panelu w rogu strony, core/page/dev-notices.ts).
+ *
+ * Preact łapie błędy tylko w komponentach-klasach (getDerivedStateFromError), więc klasa powstaje
+ * z `Component` podanego Preacta — paczka nie ma własnego egzemplarza.
+ */
+export function hydrationBoundary( preact: ProvidedPreact ): FunctionComponent<HydrationBoundaryProps> {
+	class HydrationBoundary extends preact.Component {
+		declare props: HydrationBoundaryProps;
+		declare state: { error?: unknown };
+		static getDerivedStateFromError( error: unknown ): { error: unknown } {
+			return { error };
+		}
+		componentDidCatch( error: unknown ): void {
+			console.error( `tsx-web: błąd w ${this.props.src}`, error );
+			showBrowserError( this.props.src, error );
+		}
+		render(): ComponentChildren {
+			if ( this.state.error === undefined ) return this.props.children;
+			return h( "div", {
+				"data-hydration-error": String( this.state.error ),
+				style: "display:contents",
+				dangerouslySetInnerHTML: { __html: this.props.serverHtml },
+			} );
+		}
+	}
+	return HydrationBoundary as unknown as FunctionComponent<HydrationBoundaryProps>;
+}
+
+/** Właściwości ErrorBoundary: nazwa do komunikatu i osłaniane dzieci. */
+export interface ErrorBoundaryProps {
+	/** nazwa miejsca w komunikacie, np. "wykres 3D" */
+	readonly name: string;
+	/** osłaniane miejsce strony */
+	readonly children?: ComponentChildren;
+}
+
+/** Czy to strona w trybie dev: na serwerze z core/server/mode.ts, w przeglądarce z atrybutu <html>. */
+const devPage = (): boolean => typeof document === "undefined" ? isDevMode() : document.documentElement.hasAttribute( DEV_ATTR );
+
+/** Klasa granicy z podanego Preacta; powstaje przy pierwszym użyciu, bo Preact przychodzi dopiero ze startu. */
+let boundaryClass: FunctionComponent<ErrorBoundaryProps> | undefined;
+
+function boundary(): FunctionComponent<ErrorBoundaryProps> {
+	if ( boundaryClass !== undefined ) return boundaryClass;
+	class Boundary extends preact().Component {
+		declare props: ErrorBoundaryProps;
+		declare state: { error?: unknown };
+		static getDerivedStateFromError( error: unknown ): { error: unknown } {
+			return { error };
+		}
+		componentDidCatch( error: unknown ): void {
+			console.error( `tsx-web: ErrorBoundary „${this.props.name}”:`, error );
+		}
+		render(): ComponentChildren {
+			const { error } = this.state;
+			if ( error === undefined ) return this.props.children;
+			if ( !devPage() ) return null;
+			return h(
+				"div",
+				{
+					"data-error-boundary": this.props.name,
+					style: "border:2px solid #c81e1e;background:#fde8e8;color:#5c0a0a;border-radius:.4rem;padding:.5rem 1rem;font:14px/1.4 system-ui,sans-serif",
+				},
+				h( "strong", null, this.props.name ),
+				`: ${error instanceof Error ? error.message : String( error )}`,
+			);
+		}
+	}
+	return boundaryClass = Boundary as unknown as FunctionComponent<ErrorBoundaryProps>;
+}
+
+/**
+ * Osłona wybranego miejsca strony: gdy coś w środku rzuci błąd, wysypuje się tylko to miejsce,
+ * a reszta strony się rysuje — na serwerze i w przeglądarce (także wewnątrz ożywianego komponentu).
+ *
+ *   import { ErrorBoundary } from "@cis/tsx-web/page/error-boundary";
+ *   <ErrorBoundary name="wykres 3D"><Wykres3D /></ErrorBoundary>
+ *
+ * W trybie dev w miejscu dzieci jest czerwona ramka z nazwą i komunikatem; poza nim — puste miejsce.
+ * Błąd zawsze trafia do terminala (serwer) albo konsoli (przeglądarka).
+ * Na serwerze działa dzięki `options.errorBoundaries = true`, które ustawia silnik (preact-render-to-string 6.8.4).
+ */
+export function ErrorBoundary( props: ErrorBoundaryProps ): VNode {
+	return h( boundary(), props );
+}
+
+
+===== FILE: ./core/page/error-page.ts =====
+// @project-metadata
+// Path: core/page/error-page.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { shellCss } from "./styles.ts";
+
+const escape = ( text: string ) => text.replaceAll( "&", "&amp;" ).replaceAll( "<", "&lt;" ).replaceAll( ">", "&gt;" ).replaceAll( '"', "&quot;" );
+
+/**
+ * Strona błędu trybu dev (core/server/mode.ts): komunikat, plik i ślad stosu.
+ * Należy do silnika: składa ją zwykły napis i ma tylko CSS powłoki, bez ram, stylów i Preacta projektu,
+ * bo to one mogą być zepsute. `headScript` (przeładowanie) sprawia, że po poprawce strona wraca sama.
+ *
+ * `address`: adres strony, której rysowanie się wysypało; bez niego to błąd przy starcie serwera.
+ */
+export function errorPage( error: unknown, headScript: string | undefined, address?: string ): string {
+	const heading = address === undefined ? "Błąd przy starcie serwera" : `Błąd przy rysowaniu strony ${address}`;
+	const message = error instanceof Error ? error.message : String( error );
+	const stack = error instanceof Error && error.stack !== undefined ? error.stack : message;
+	return `<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escape( heading )}</title>
+<style>${shellCss()}
+[data-error-page]{max-width:60rem;margin:2rem auto;padding:0 1rem;font:15px/1.5 system-ui,sans-serif;color:#5c0a0a}
+[data-error-page] h1{font-size:1.4rem;border-bottom:3px solid #c81e1e;padding-bottom:.25rem}
+[data-error-page] pre{background:#fde8e8;border:1px solid #c81e1e;border-radius:.4rem;padding:1rem;overflow:auto;white-space:pre-wrap}
+</style>
+${headScript === undefined ? "" : `<script>${headScript}</script>`}
+</head>
+<body>
+<main data-error-page>
+<h1>${escape( heading )}</h1>
+<p><strong>${escape( message )}</strong></p>
+<pre>${escape( stack )}</pre>
+<p>Po zapisaniu poprawki strona przeładuje się sama.</p>
+</main>
+</body>
+</html>`;
+}
+
+
+===== FILE: ./core/page/hydration.ts =====
+// @project-metadata
+// Path: core/page/hydration.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Ożywianie (hydration): komponent narysowany na serwerze, który ożywa w przeglądarce i reaguje na użytkownika.
+ *
+ * Plik komponentu musi mieć końcówkę `.hydration.tsx` i leżeć w projekcie poza `web/assets/`.
+ *
+ * ```tsx
+ * import { useState } from "@cis/tsx-web/remap/preact/hooks";
+ * import { hydrate } from "@cis/tsx-web/page/hydration";
+ *
+ * export default hydrate( import.meta.url, function Licznik() {
+ * 	const [ n, setN ] = useState( 0 );
+ * 	return <button type="button" onClick={() => setN( n + 1 )}>{n}</button>;
+ * } );
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Ożywianie-Hydration | Ożywianie Hydration} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Hydration | Hydration} (EN)
+ *
+ * @module
+ */
+import { h } from "../preact/bridge.ts";
+import { projectRoot } from "../paths/project.ts";
+import type { ComponentChildren, FunctionComponent } from "../preact/types.ts";
+
+const IS_BROWSER = typeof document !== "undefined";
+
+/** Oznacza dzieci komponentu narysowane na serwerze (core/page/partial-hydration-runtime.ts). */
+export const SLOT_ATTR = "data-hydration-slot";
+
+/**
+ * Komponent, który ożywa w przeglądarce. W pliku dowolnym pliku *.hydration.tsx w katalogu projektu (poza web/assets/):
+ *
+ *   export default hydrate( import.meta.url, function Licznik( props ) { … } );
+ *
+ * Serwer rysuje komponent w środku <div data-hydration="/web/…/X.hydration.tsx" data-props="{…}">.
+ * Przeglądarka dostaje sam komponent; core/page/partial-hydration-runtime.ts importuje plik spod tego adresu i ożywia go.
+ *
+ * Dane wejściowe muszą dać się zapisać jako JSON. Wyjątkiem są `children`: serwer zamienia je na HTML,
+ * a komponent ich nie rysuje od nowa, więc nie reagują na użytkownika (ożywiane komponenty w ich środku ożywają osobno).
+ *
+ * Trzeci argument, `prepare`, zamienia na serwerze dane wejściowe W na dane komponentu P, zanim powstanie JSON —
+ * dla tego, czego JSON nie uniesie (funkcje, JSX w atrybucie). Działa tylko na serwerze, ale jego moduł trafia
+ * do przeglądarki razem z komponentem, więc może importować tylko to, co tam działa.
+ */
+export function hydrate<P extends object>(
+	moduleUrl: string,
+	Component: FunctionComponent<P>,
+): FunctionComponent<P>;
+/**
+ * Wersja z `prepare`: na serwerze zamienia dane wejściowe W na dane komponentu P, zanim powstanie JSON
+ * (dla funkcji i JSX w atrybutach, których JSON nie uniesie).
+ */
+export function hydrate<W extends object, P extends object>(
+	moduleUrl: string,
+	Component: FunctionComponent<P>,
+	prepare: ( input: W ) => P,
+): FunctionComponent<W>;
+export function hydrate<W extends object, P extends object>(
+	moduleUrl: string,
+	Component: FunctionComponent<P>,
+	prepare?: ( input: W ) => P,
+): FunctionComponent<P> | FunctionComponent<W> {
+	if ( IS_BROWSER ) return Component;
+	const ROOT = projectRoot();
+	if ( !moduleUrl.startsWith( ROOT ) ) {
+		throw new Error( `component outside the project: ${moduleUrl}` );
+	}
+	const src = "/" + moduleUrl.slice( ROOT.length );
+	const Wrapped: FunctionComponent<W> = ( input ) => {
+		const { children, ...props } = ( prepare ? prepare( input ) : input ) as P & { children?: ComponentChildren };
+		return h(
+			"div",
+			{
+				"data-hydration": src,
+				"data-props": JSON.stringify( props ),
+				style: "display:contents",
+			},
+			h(
+				Component,
+				{
+					...props,
+					children: children == null ? children : h(
+						"div",
+						{ [SLOT_ATTR]: "", style: "display:contents" },
+						children,
+					),
+				} as unknown as P,
+			),
+		);
+	};
+	return Wrapped;
+}
+
+
+===== FILE: ./core/page/partial-hydration-runtime.ts =====
+// @project-metadata
+// Path: core/page/partial-hydration-runtime.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { hydrationBoundary } from "./error-boundary.ts";
+import { showBrowserError } from "./dev-notices.ts";
+import { SLOT_ATTR } from "./hydration.ts";
+import { type ProvidedHljs, provideHljs } from "../pipes/libraries.ts";
+import { h, type ProvidedPreact, providePreact } from "../preact/bridge.ts";
+import type { FunctionComponent } from "../preact/types.ts";
+
+/**
+ * Ożywia fragmenty strony, a nie całą stronę: <div data-hydration="/web/…/X.hydration.tsx"> dostaje domyślny eksport tego modułu.
+ * Preact (i highlight.js, gdy ożywiany komponent używa Tec) podaje moduł startowy przeglądarki — core/loader/partial-hydration-modules.ts.
+ * Każdy komponent ożywa osobno, w granicy błędów: błąd jednego (także przy wczytaniu modułu) nie zatrzymuje pozostałych.
+ */
+export async function runHydration( preact: ProvidedPreact, hljs?: ProvidedHljs ): Promise<void> {
+	providePreact( preact );
+	provideHljs( hljs );
+	const components = document.querySelectorAll<HTMLElement>( "[data-hydration]" );
+	const HydrationBoundary = hydrationBoundary( preact );
+
+	await Promise.allSettled( [ ...components ].map( async ( el ) => {
+		const src = el.dataset.hydration ?? "";
+		const serverHtml = el.innerHTML;
+		let mod: { default: FunctionComponent };
+		try {
+			mod = await import( `/${src.slice( 1 )}` );
+		} catch ( error ) {
+			el.dataset.hydrationError = String( error );
+			console.error( `tsx-web: nie udało się wczytać ${src}`, error );
+			showBrowserError( src, error );
+			return;
+		}
+		const props = JSON.parse( el.dataset.props ?? "{}" );
+		const slot = ownSlot( el );
+		if ( slot ) {
+			// Dzieci narysowane na serwerze wracają jako ten sam HTML: Preact nie rusza innerHTML
+			// przy ożywianiu ani później, dopóki napis się nie zmieni.
+			props.children = h( "div", {
+				[SLOT_ATTR]: "",
+				style: "display:contents",
+				dangerouslySetInnerHTML: { __html: slot.innerHTML },
+			} );
+		}
+		preact.hydrate( h( HydrationBoundary, { src, serverHtml }, h( mod.default, props ) ), el );
+	} ) );
+}
+
+/** Miejsce na dzieci tego komponentu, a nie innego, zagnieżdżonego w środku. */
+function ownSlot( el: HTMLElement ): HTMLElement | null {
+	for ( const s of el.querySelectorAll<HTMLElement>( `[${SLOT_ATTR}]` ) ) {
+		if ( s.closest( "[data-hydration]" ) === el ) return s;
+	}
+	return null;
+}
+
+
+===== FILE: ./core/page/parts.ts =====
+// @project-metadata
+// Path: core/page/parts.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Części paczki, które strona importuje wprost: rozszerzenia składni (pipes), Title, ożywianie, stan, osłona błędów i elementy.
+ * CSS części trafia na stronę tylko wtedy, gdy strona jej używa (core/page/styles.ts).
+ *
+ * Elementów silnik nie zna: są opcjonalne, więc zgłasza je mod.ts (`registerParts`).
+ */
+import bindtitleCss from "../routes/bindtitle.css" with { type: "text" };
+import tecCss from "../pipes/Tec.pipe.css" with { type: "text" };
+import texCss from "../pipes/Tex.pipe.css" with { type: "text" };
+
+/** Adres importu części, np. "@cis/tsx-web/pipes/tec". */
+export type PartAddress = `@cis/tsx-web/${string}`;
+
+/**
+ * [CSS, moduł, plik]. Moduł jest potrzebny, by poznać nazwy w reeksporcie `_ANY.ts`.
+ * Plik (od katalogu paczki) dostaje przeglądarka, gdy części używa ożywiany komponent; null — część działa tylko na serwerze.
+ */
+export type Part = readonly [ css: readonly string[], module: () => Promise<object>, file: string | null ];
+
+const PARTS = new Map<PartAddress, Part>( [
+	[ "@cis/tsx-web/page/hydration", [ [], () => import( "./hydration.ts" ), "core/page/hydration.ts" ] ],
+	[ "@cis/tsx-web/page/state", [ [], () => import( "./state.ts" ), "core/page/state.ts" ] ],
+	[ "@cis/tsx-web/page/error-boundary", [ [], () => import( "./error-boundary.ts" ), "core/page/error-boundary.ts" ] ],
+	[ "@cis/tsx-web/page/class-names", [ [], () => import( "./class-names.ts" ), "core/page/class-names.ts" ] ],
+	[ "@cis/tsx-web/routes/bindtitle", [ [ bindtitleCss ], () => import( "../routes/bindtitle.tsx" ), "core/routes/bindtitle.tsx" ] ],
+	[ "@cis/tsx-web/pipes/tec", [ [ tecCss ], () => import( "../pipes/Tec.pipe.tsx" ), "core/pipes/Tec.pipe.tsx" ] ],
+	[ "@cis/tsx-web/pipes/tex", [ [ texCss ], () => import( "../pipes/Tex.pipe.tsx" ), null ] ],
+] );
+
+/** Dodaje części spoza silnika, np. elementy. */
+export function registerParts( parts: Iterable<readonly [ PartAddress, Part ]> ): void {
+	for ( const [ address, part ] of parts ) PARTS.set( address, part );
+}
+
+export const isPart = ( address: string ): address is PartAddress => PARTS.has( address as PartAddress );
+
+export function getPart( address: PartAddress ): Part {
+	const part = PARTS.get( address );
+	if ( part === undefined ) throw new Error( `${address}: paczka nie ma takiej części` );
+	return part;
+}
+
+/** Plik części, którego może użyć ożywiany komponent; null — to nie część paczki albo działa tylko na serwerze. */
+export const browserFile = ( address: string ): string | null => isPart( address ) ? getPart( address )[2] : null;
+
+/** Wszystkie części dostępne w przeglądarce: [adres importu, plik]. */
+export const browserFiles = (): (readonly [ address: PartAddress, file: string ])[] =>
+	[ ...PARTS ].flatMap( ( [ address, [ , , file ] ] ) => file === null ? [] : [ [ address, file ] as const ] );
+
+
+===== FILE: ./core/page/shell.css =====
+/*
+ * @project-metadata
+ * Path: core/page/shell.css
+ * Author: Jan Roman Cisowski
+ * ORCID: https://orcid.org/0009-0009-2907-3792
+ * Repository: https://github.com/mod-by-cis/tsx-web
+ */
+
+html,
+body {
+	background-color: #101116;
+	color: #cfcfd0;
+	color-scheme: dark;
+}
+
+body {
+	margin: 0;
+	font-family: system-ui, sans-serif;
+}
+
+.page {
+	max-width: 54rem;
+	margin: 0 auto;
+	padding: 2rem 1rem;
+}
+/* core/routes/not-found.tsx — mapa stron na stronie 404 */
+.mapa-stron {
+	line-height: 1.8;
+	& ul {
+		padding-inline-start: 1.5rem;
+	}
+}
+.mapa-stron-plik,
+.mapa-stron-folder {
+	color: #6b7280;
+	font-family: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+	font-size: 0.85em;
+}
+.mapa-stron-plik {
+	margin-inline-start: 0.5rem;
+}
+
+
+===== FILE: ./core/page/shell.tsx =====
+// @project-metadata
+// Path: core/page/shell.tsx
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/** @jsxFrag Fragment */
+
+import { GuidebarShell, type SiteGuide } from "../routes/guidebar.tsx";
+import { Anchors } from "../routes/anchors.ts";
+import type { ImportMap } from "../config/importmap.ts";
+import { STICKY_BARS } from "./sticky-bars.ts";
+import { BROWSER_START } from "../paths/package.ts";
+import { h } from "../preact/bridge.ts";
+import { DEV_ATTR, DevWarnings } from "./dev-notices.ts";
+import type { ComponentChildren, VNode } from "../preact/types.ts";
+
+export interface PageShellProps {
+	title: string;
+	/** język strony: <html lang="…"> */
+	language: string;
+	css?: string;
+	/** adres arkusza KaTeX; tylko na stronach, które używają Tex */
+	katexCss?: string | undefined;
+	importMap: ImportMap;
+	guide: SiteGuide;
+	address: string;
+	/** dodatkowy skrypt, np. samoczynne przeładowanie przy testach */
+	headScript?: string | undefined;
+	/** tryb dev (core/server/mode.ts): atrybut na <html> i pasek ostrzeżeń z [dev] warn-only */
+	dev?: boolean;
+	warnings?: readonly string[];
+	children?: ComponentChildren;
+}
+
+export function PageShell( { title, language, css, katexCss, importMap, guide, address, headScript, dev = false, warnings = [], children }: PageShellProps ): VNode {
+	const { Provider } = Anchors();
+	return (
+		<html lang={language} {...( dev ? { [DEV_ATTR]: "" } : {} )}>
+			<head>
+				<meta charset="utf-8" />
+				<meta name="viewport" content="width=device-width, initial-scale=1" />
+				<title>{title}</title>
+				<link rel="icon" href="/favicon.ico" />
+				{katexCss !== undefined && <link rel="stylesheet" href={katexCss} />}
+				{/* CSS strony w warstwach shell < element < fragment < layout < route (core/page/styles.ts); /styles.css poza warstwami wygrywa */}
+				{css && <style dangerouslySetInnerHTML={{ __html: css }} />}
+				<link rel="stylesheet" href="/styles.css" />
+				<script
+					type="importmap"
+					dangerouslySetInnerHTML={{ __html: JSON.stringify( importMap ) }}
+				/>
+				<script type="module" src={BROWSER_START} />
+				<script dangerouslySetInnerHTML={{ __html: STICKY_BARS }} />
+				{headScript !== undefined && <script dangerouslySetInnerHTML={{ __html: headScript }} />}
+			</head>
+			{/* świeży zbiór kotwic na każde renderowanie strony: unikalne id nagłówków */}
+			<body>
+				{dev && <DevWarnings warnings={warnings} />}
+				{/* nawigacja z eksportów `guide` stron (core/routes/guidebar.tsx); `address` otwiera gałąź bieżącej strony */}
+				<GuidebarShell guide={guide} address={address} />
+				<Provider value={new Set()}>{children}</Provider>
+			</body>
+		</html>
+	);
+}
+
+
+===== FILE: ./core/page/state.ts =====
+// @project-metadata
+// Path: core/page/state.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Stan gałęzi stron: sygnał, którego wartość przetrwa przejście na inną stronę (sessionStorage).
+ *
+ * Używa się go w pliku `web/routes/…/_state.ts`; obejmuje stronę w tym folderze i strony pod nią.
+ *
+ * ```tsx
+ * import { signal } from "@cis/tsx-web/remap/@preact/signals";
+ * import { sessionState } from "@cis/tsx-web/page/state";
+ *
+ * export const counter = sessionState( import.meta.url, "counter", signal( 0 ) );
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Pliki-projektu | Pliki projektu} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Project-files | Project files} (EN)
+ *
+ * @module
+ */
+/** Wartość, którą da się zapisać jako JSON. */
+export type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
+
+/** To, czego potrzeba z sygnału @preact/signals: wartość i powiadamianie o jej zmianie. */
+export interface StoredSignal<T extends Json> {
+	/** bieżąca wartość */
+	value: T;
+	/** woła `fn` przy każdej zmianie; zwraca funkcję, która to kończy */
+	subscribe( fn: ( value: T ) => void ): () => void;
+}
+
+const IS_BROWSER = typeof document !== "undefined";
+
+/**
+ * Sygnał, którego wartość przetrwa przejście na inną stronę: zapisana w sessionStorage, do zamknięcia karty.
+ * Używaj w pliku web/routes/…/_state.ts; obejmuje on stronę w tym folderze i strony pod nią (core/routes/state-scope.ts).
+ *
+ *   import { signal } from "@preact/signals";
+ *   import { sessionState } from "@cis/tsx-web/page/state";
+ *   export const licznik = sessionState( import.meta.url, "licznik", signal( 0 ) );
+ *
+ * Sygnał tworzy projekt, bo @preact/signals pobiera z esm.sh, a paczka z JSR nie może tego zrobić sama.
+ * Klucz w sessionStorage to adres pliku i `name`. Na serwerze funkcja zwraca sygnał bez zmian:
+ * serwer rysuje wartość początkową, a przeglądarka po ożywieniu pokazuje zapisaną.
+ */
+export function sessionState<S extends StoredSignal<Json>>( moduleUrl: string, name: string, signal: S ): S {
+	if ( !IS_BROWSER ) return signal;
+	const key = `${new URL( moduleUrl ).pathname}#${name}`;
+	const saved = sessionStorage.getItem( key );
+	if ( saved !== null ) signal.value = JSON.parse( saved );
+	signal.subscribe( ( value ) => sessionStorage.setItem( key, JSON.stringify( value ) ) );
+	return signal;
+}
+
+
+===== FILE: ./core/page/sticky-bars.ts =====
+// @project-metadata
+// Path: core/page/sticky-bars.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Skrypt dla przeglądarki: sumy wysokości przyklejonych listew → zmienne CSS na <html>:
+ *   [data-listwa="gora"] (np. nawigacja z core/routes/guidebar.tsx) → --listwa-gora
+ *   [data-listwa="dol"]  (np. FootBar)  → --listwa-dol
+ * Z nich Table liczy wiersze "fill…" (wysokość ekranu między listwami). ResizeObserver
+ * odświeża wartości, gdy listwa zmieni wysokość (np. pojawi się pasek przewijania).
+ */
+export const STICKY_BARS =
+	`(()=>{const r=document.documentElement;const measure=()=>{for(const s of["gora","dol"]){let h=0;for(const e of document.querySelectorAll('[data-listwa="'+s+'"]'))h+=e.getBoundingClientRect().height;r.style.setProperty("--listwa-"+s,h+"px");}};addEventListener("DOMContentLoaded",()=>{const o=new ResizeObserver(measure);for(const e of document.querySelectorAll("[data-listwa]"))o.observe(e,{box:"border-box"});measure();});})();`;
+
+
+===== FILE: ./core/page/styles.ts =====
+// @project-metadata
+// Path: core/page/styles.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * CSS strony złożony z plików-rodzeństwa, w warstwach kaskady (od najsłabszej):
+ *
+ *   shell     core/page/shell.css (w paczce) — baza każdej strony
+ *             core/routes/guidebar.css (w paczce) — nawigacja każdej strony
+ *   element   Tec, Tex, Title i elementy z paczki — części, których strona używa (core/page/parts.ts)
+ *             X.element(s).css, X.hydration.css, X.pipe(s).css — komponenty, których strona używa
+ *   fragment  X.fragment(s).css                  — fragmenty, których strona używa
+ *   layout    web/routes/…/_layout.css           — ramy gałęzi, od zewnętrznej do wewnętrznej
+ *   route     web/routes/…/index.css             — tylko ta jedna strona
+ *   (bez warstwy) web/assets/styles.css         — zawsze wygrywa: ręczne poprawki użytkownika
+ *
+ * Komponenty i fragmenty mogą leżeć gdziekolwiek w katalogu projektu, poza web/assets/.
+ * Silnik rozpoznaje je po końcówce nazwy; ich .tsx musi być w grafie importów strony albo jej ram.
+ *
+ * Warstwa późniejsza wygrywa z wcześniejszą niezależnie od siły selektorów, więc styl strony
+ * zawsze nadpisze styl ramy, rama — fragmentu, fragment — komponentu, a komponent — bazę.
+ */
+
+import { codeText } from "./code-text.ts";
+import guidebarCss from "../routes/guidebar.css" with { type: "text" };
+import pageCss from "./shell.css" with { type: "text" };
+import { getPart, isPart, type PartAddress } from "./parts.ts";
+import { inProject, projectRoot } from "../paths/project.ts";
+
+/** [warstwa, plik]: X.<końcówka>.tsx gdziekolwiek w projekcie → jego X.<końcówka>.css w warstwie. */
+const KINDS = [
+	[ "element", /\.elements?\.tsx$/ ],
+	[ "element", /\.hydration\.tsx$/ ],
+	[ "element", /\.pipes?\.tsx$/ ],
+	[ "fragment", /\.fragments?\.tsx$/ ],
+] as const satisfies readonly (readonly [
+	layer: "element" | "fragment",
+	file: RegExp,
+])[];
+
+/** Ożywiany komponent: jego kod idzie do przeglądarki (core/loader/partial-hydration-modules.ts). */
+export const HYDRATION_FILE = /\.hydration\.tsx$/;
+
+/** Folder, którego serwer nie przetwarza, tylko podaje pliki takie, jakie są. */
+export const ASSETS = "web/assets/";
+
+/** Moduł projektu, który może być komponentem: w katalogu projektu, ale nie w web/assets/. */
+const inProjectOutsideAssets = ( url: string ) => url.startsWith( projectRoot() ) && !url.startsWith( inProject( ASSETS ).href );
+
+/**
+ * Beczka: plik `_ANY.ts` z samymi reeksportami (`export * from "./X.element.tsx";`). Import z beczki
+ * dołącza do grafu tylko pliki, które eksportują zaimportowane nazwy — CSS pozostałych nie trafia na stronę.
+ */
+export const BARREL = "_ANY.ts";
+const isBarrel = ( url: string ) => url.endsWith( `/${BARREL}` );
+
+/** Statyczny import lub reeksport: [import|export, "type " (same typy), klauzula, specyfikator]. */
+const IMPORT_FROM = /\b(import|export)\s+(type\s+)?([^;'"()=]*?)\s*from\s*["']([^"']+)["']/g;
+/** Import bez nazw: `import "x"` i `import("x")`. */
+const BARE_IMPORT = /\bimport\s*(?:\(\s*)?["']([^"']+)["']/g;
+/** Nazwy eksportowane przez moduł: deklaracje i `export { a, b as c }` (bez `from`). */
+const EXPORT_DECLARATION = /\bexport\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|class|const|let|var|enum|interface|type)\s+([A-Za-z_$][\w$]*)/g;
+const EXPORT_LIST = /\bexport\s*\{([^}]*)\}\s*(?!\s*from)/g;
+
+/**
+ * Wszystkie lokalne moduły (URL-e file:) i części paczki osiągalne importami z `inputs`
+ * (index.tsx strony i jej ramy _layout.tsx), posortowane; beczki rozwiązane po nazwach.
+ */
+export async function usedModules( inputs: readonly URL[] ): Promise<string[]> {
+	const result = new Set<string>();
+	for ( const input of inputs ) for ( const url of await graph( input ) ) result.add( url );
+	return [ ...result ].toSorted();
+}
+
+/**
+ * Zawartość <style> dla strony. `used`: wynik `usedModules`; `layoutCss`: pliki _layout.css jej ram,
+ * od zewnętrznej; `routeCss`: plik index.css obok index.tsx (dla 404 — brak). Zwraca też części paczki, których strona używa.
+ */
+export async function pageStyles(
+	used: readonly string[],
+	layoutCss: readonly URL[],
+	routeCss?: URL,
+): Promise<readonly [ css: string, usedParts: readonly PartAddress[] ]> {
+	const usedParts = used.filter( isPart );
+	const modules = used.filter(
+		( url ) => !isPart( url ) && inProjectOutsideAssets( url ),
+	);
+	/** CSS-rodzeństwo modułów strony, które należą do warstwy `w`. */
+	const siblingCss = ( w: "element" | "fragment" ) =>
+		Promise.all(
+			modules
+				.filter( ( url ) => KINDS.some( ( [ layer, file ] ) => layer === w && file.test( url ) ) )
+				.map( ( url ) => readText( new URL( url.replace( /\.tsx$/, ".css" ) ) ) ),
+		);
+	const parts = [
+		shellCss(),
+		layer( "element", [
+			...new Set( usedParts.flatMap( ( d ) => getPart( d )[0] ) ),
+			...( await siblingCss( "element" ) ),
+		] ),
+		layer( "fragment", await siblingCss( "fragment" ) ),
+		layer( "layout", await Promise.all( layoutCss.map( readText ) ) ),
+		layer( "route", [ routeCss ? await readText( routeCss ) : null ] ),
+	];
+	return [ parts.filter( ( c ) => c !== "" ).join( "\n" ), usedParts ];
+}
+
+/** Kolejność warstw i baza każdej strony; cały CSS strony 404. */
+export const shellCss = (): string => `@layer shell, element, fragment, layout, route;\n${layer( "shell", [ pageCss, guidebarCss ] )}`;
+
+/** CSS komponentów, fragmentów i ram bez rodzeństwa .tsx — ostrzeżenie przy starcie serwera. */
+export async function orphanCss(): Promise<string[]> {
+	return await orphanCssIn( new URL( projectRoot() ) );
+}
+
+/** CSS, który ma sens tylko obok pliku .tsx o tej samej nazwie. */
+const COMPONENT_CSS = /(?:\.(?:elements?|hydration|pipes?|fragments?)|^_layout)\.css$/;
+
+/** Pomijamy foldery ukryte i zaczynające się od „_” (np. trash/), dist/ i web/assets/. */
+async function orphanCssIn( directory: URL ): Promise<string[]> {
+	const result: string[] = [];
+	for await ( const entry of Deno.readDir( directory ) ) {
+		if ( entry.isDirectory ) {
+			const url = new URL( `${encodeURIComponent( entry.name )}/`, directory );
+			if (
+				/^[._]/.test( entry.name )
+				|| url.href === inProject( "dist/" ).href
+				|| url.href === inProject( ASSETS ).href
+			) continue;
+			result.push( ...( await orphanCssIn( url ) ) );
+		} else if ( COMPONENT_CSS.test( entry.name ) ) {
+			const url = new URL( encodeURIComponent( entry.name ), directory );
+			if ( !( await exists( new URL( url.href.replace( /\.css$/, ".tsx" ) ) ) ) ) result.push( path( url.href ) );
+		}
+	}
+	return result;
+}
+
+// ——— pomocnicze ———
+
+/** Moduły osiągalne importami z jednego pliku. */
+async function graph( input: URL ): Promise<Set<string>> {
+	const visited = new Set<string>();
+	const queue = [ input.href ];
+	for ( let url = queue.pop(); url !== undefined; url = queue.pop() ) {
+		if ( visited.has( url ) ) continue;
+		if ( isPart( url ) ) {
+			visited.add( url );
+			continue;
+		}
+		const source = await readText( new URL( url ) );
+		const code = source === null ? null : codeText( source );
+		if ( code === null ) continue; // import znaleziony wyrażeniem w tekście — pomijamy
+		visited.add( url );
+		for ( const dep of await dependencies( code, url ) ) if ( !visited.has( dep ) ) queue.push( dep );
+	}
+	return visited;
+}
+
+/** Lokalne moduły, których kod `code` (z pliku `url`) faktycznie używa; import przez beczkę → pliki z tymi nazwami. */
+async function dependencies( code: string, url: string ): Promise<string[]> {
+	const result: string[] = [];
+	for (
+		const [ , , typeOnly, clause = "", spec = "" ] of code.matchAll(
+			IMPORT_FROM,
+		)
+	) {
+		if ( typeOnly ) continue; // `import type` / `export type … from` nie wpływa na wygląd
+		const dep = localModule( spec, url );
+		if ( dep === null ) continue;
+		if ( !isBarrel( dep ) ) result.push( dep );
+		else result.push( ...( await fromBarrel( dep, clauseNames( clause ) ) ) );
+	}
+	for ( const [ , spec = "" ] of code.matchAll( BARE_IMPORT ) ) {
+		const dep = localModule( spec, url );
+		if ( dep !== null ) result.push( ...( isBarrel( dep ) ? await fromBarrel( dep, [ "*" ] ) : [ dep ] ) );
+	}
+	return result;
+}
+
+/** Nazwy z klauzuli importu/reeksportu: `{ a, b as c, type d }` → [a, b]; `* as x`, `*` → ["*"]; `x` → ["default"]. */
+function clauseNames( clause: string ): string[] {
+	const names: string[] = [];
+	const braces = clause.match( /\{([^}]*)\}/ );
+	if ( braces ) {
+		for ( const part of ( braces[1] ?? "" ).split( "," ) ) {
+			const [ name = "" ] = part.trim().split( /\s+as\s+/ );
+			if ( name !== "" && !name.startsWith( "type " ) ) names.push( name );
+		}
+	}
+	const rest = clause
+		.replace( /\{[^}]*\}/, "" )
+		.replace( /,/g, " " )
+		.trim();
+	if ( rest.includes( "*" ) ) names.push( "*" );
+	else if ( rest !== "" ) names.push( "default" );
+	return names;
+}
+
+/** Pliki z beczki, które eksportują podane nazwy ("*" → wszystkie). */
+async function fromBarrel(
+	barrel: string,
+	names: readonly string[],
+): Promise<string[]> {
+	const exportsMap = await barrelMap( barrel );
+	if ( names.includes( "*" ) ) return [ ...new Set( exportsMap.values() ) ];
+	const result: string[] = [];
+	for ( const name of names ) {
+		const file = exportsMap.get( name );
+		if ( file !== undefined ) result.push( file );
+		// z części paczki znamy tylko wartości, więc nieznana nazwa może być jego typem (typ nie wpływa na wygląd)
+		else if ( ![ ...exportsMap.values() ].some( isPart ) ) console.warn( `${path( barrel )}: żaden plik nie eksportuje „${name}”` );
+	}
+	return result;
+}
+
+/** nazwa → plik, który ją eksportuje; z reeksportów beczki (także beczek zagnieżdżonych). */
+const barrelMaps = new Map<string, Promise<Map<string, string>>>();
+function barrelMap( barrel: string ): Promise<Map<string, string>> {
+	let exportsMap = barrelMaps.get( barrel );
+	if ( exportsMap === undefined ) barrelMaps.set( barrel, exportsMap = buildBarrelMap( barrel ) );
+	return exportsMap;
+}
+async function buildBarrelMap( barrel: string ): Promise<Map<string, string>> {
+	const exportsMap = new Map<string, string>();
+	for (
+		const [ , keyword, typeOnly, clause = "", spec = "" ] of codeText(
+			( await readText( new URL( barrel ) ) ) ?? "",
+		).matchAll( IMPORT_FROM )
+	) {
+		if ( keyword !== "export" || typeOnly ) continue;
+		const file = localModule( spec, barrel );
+		if ( file === null ) continue;
+		const names = clauseNames( clause );
+		const exported = isBarrel( file ) ? await barrelMap( file ) : new Map( ( await exportNames( file ) ).map( ( n ) => [ n, file ] as const ) );
+		for ( const [ name, sourceFile ] of exported ) if ( names.includes( "*" ) || names.includes( name ) ) exportsMap.set( name, sourceFile );
+	}
+	return exportsMap;
+}
+
+/** Nazwy eksportowane przez zwykły moduł (deklaracje i `export { … }`); `export *` nie przenosi `default`. */
+async function exportNames( file: string ): Promise<string[]> {
+	if ( isPart( file ) ) return Object.keys( await getPart( file )[1]() );
+	const code = codeText( ( await readText( new URL( file ) ) ) ?? "" );
+	const names = [ ...code.matchAll( EXPORT_DECLARATION ) ].map( ( [ , n = "" ] ) => n );
+	for ( const [ , list = "" ] of code.matchAll( EXPORT_LIST ) ) {
+		for ( const part of list.split( "," ) ) {
+			const [ , alias = part.trim() ] = part.trim().split( /\s+as\s+/ );
+			if ( alias !== "" && !alias.startsWith( "type " ) ) names.push( alias.trim() );
+		}
+	}
+	return names;
+}
+
+/** Ścieżka względem projektu, do komunikatów. */
+const path = ( url: string ) => url.startsWith( projectRoot() ) ? decodeURIComponent( url.slice( projectRoot().length ) ) : url;
+
+/** URL lokalnego modułu .ts/.tsx, część paczki (np. "@cis/tsx-web/elements/table") albo null (import map, https, jsr, json…). */
+function localModule( spec: string, importer: string ): string | null {
+	if ( isPart( spec ) ) return spec;
+	const url = spec.startsWith( "@/" ) ? inProject( spec.slice( 2 ) ) : spec.startsWith( "./" ) || spec.startsWith( "../" ) ? new URL( spec, importer ) : null;
+	return url !== null && /\.tsx?$/.test( url.pathname ) ? url.href : null;
+}
+
+/** Treść pliku albo null, gdy go nie ma (CSS jest opcjonalny). */
+async function readText( url: URL ): Promise<string | null> {
+	try {
+		return await Deno.readTextFile( url );
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return null;
+		throw error;
+	}
+}
+
+async function exists( url: URL ): Promise<boolean> {
+	return ( await readText( url ) ) !== null;
+}
+
+/** @layer nazwa { … } z niepustych części; "" gdy nic nie ma. */
+function layer( name: string, parts: readonly (string | null)[] ): string {
+	const content = parts
+		.filter( ( c ): c is string => c !== null && c.trim() !== "" )
+		.join( "\n" );
+	return content === "" ? "" : `@layer ${name} {\n${content}\n}`;
+}
+
+
+===== FILE: ./core/paths/import-file.ts =====
+// @project-metadata
+// Path: core/paths/import-file.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Wczytuje moduł projektu (strony, ramy, części) spod adresu file://…
+ *
+ * Adres idzie do `import()` jako gotowy napis (`URL.href`), a nie jako szablon `file://${…}`. Z szablonem
+ * paczka pobrana z JSR szukała na Windows strony pod https://jsr.io//A:/…/index.tsx zamiast w projekcie;
+ * lokalnie (paczka przez `links`) działało, więc testy tego nie złapały.
+ *
+ * `deno publish` ostrzega tu, że import jest „nieanalizowalny”. Tak ma być: pełny adres file:// nie potrzebuje
+ * mapy importów, więc działa tak samo z JSR, jak z dysku.
+ */
+export function importFile<T>( file: URL ): Promise<T> {
+	return import( file.href );
+}
+
+
+===== FILE: ./core/paths/package.ts =====
+// @project-metadata
+// Path: core/paths/package.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Położenie paczki na dysku albo w sieci i na stronie.
+ * Pliki paczki leżą poza projektem (po publikacji pod https://jsr.io/…), więc serwer podaje je
+ * przeglądarce pod osobnym przedrostkiem, obok plików projektu (/web/…).
+ */
+
+import { inProject, projectRoot } from "./project.ts";
+
+/** Katalog paczki: https://jsr.io/@cis/tsx-web/<wersja>/ albo lokalny file:///…/tsx-web/. */
+export const PACKAGE_ROOT: string = new URL( "../../", import.meta.url ).href;
+
+/** Przedrostek adresów paczki na stronie, np. /@tsx-web/core/page/partial-hydration-runtime.ts. */
+export const PACKAGE_PATH = "/@tsx-web/";
+
+/** Moduł, od którego zaczyna przeglądarka; nie jest plikiem, jego treść tworzy core/loader/partial-hydration-modules.ts. */
+export const BROWSER_START = `${PACKAGE_PATH}start.ts` as const;
+
+/** Adres na stronie → adres pliku: /@tsx-web/… w paczce, reszta w projekcie. */
+export function fileFromPath( path: string ): string {
+	return path.startsWith( PACKAGE_PATH ) ? new URL( path.slice( PACKAGE_PATH.length ), PACKAGE_ROOT ).href : inProject( `.${path}` ).href;
+}
+
+/** Adres pliku → adres na stronie (odwrotność `fileFromPath`). */
+export function browserPath( file: string ): string {
+	return file.startsWith( PACKAGE_ROOT ) ? PACKAGE_PATH + file.slice( PACKAGE_ROOT.length ) : "/" + file.slice( projectRoot().length );
+}
+
+/** Czy plik należy do projektu albo do paczki. */
+export const isLocal = ( file: string ): boolean => file.startsWith( projectRoot() ) || file.startsWith( PACKAGE_ROOT );
+
+
+===== FILE: ./core/paths/project.ts =====
+// @project-metadata
+// Path: core/paths/project.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Katalog projektu (adres file:///…/ z ukośnikiem na końcu). Silnik leży w paczce, a nie obok strony,
+ * więc nie może liczyć go od własnego położenia. Dostaje go z pliku startowego.
+ */
+let directory: string | undefined;
+
+/** Ustawia katalog projektu: ten, w którym leży plik startowy. */
+export function setProject( startUrl: string ): void {
+	directory = new URL( "./", startUrl ).href;
+}
+
+/** Katalog projektu; błąd, gdy silnik jeszcze nie wystartował. */
+export function projectRoot(): string {
+	if ( directory === undefined ) throw new Error( "tsx-web: nieznany katalog projektu — najpierw start( import.meta.url, … )" );
+	return directory;
+}
+
+/** Adres pliku albo folderu projektu, np. `inProject( "web/routes/" )`. */
+export const inProject = ( path: string ): URL => new URL( path, projectRoot() );
+
+
+===== FILE: ./core/pipes/Tec.pipe.css =====
+/*
+ * @project-metadata
+ * Path: core/pipes/Tec.pipe.css
+ * Author: Jan Roman Cisowski
+ * ORCID: https://orcid.org/0009-0009-2907-3792
+ * Repository: https://github.com/mod-by-cis/tsx-web
+ */
+
+/* Tec.pipe.tsx — kod wyświetlany dosłownie */
+.tec {
+	/* tło kodu: odrobinę jaśniejsze od tła strony (#101116), żeby kod się wyróżniał */
+	--tec-tlo: #21232c;
+	--tec-tekst: #e4e4e6;
+	--tec-tekst-hover-actio: #a2f2d8;
+	font-family: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+	font-size: 0.9em;
+	tab-size: 2;
+	color: var(--tec-tekst);
+	background-color: var(--tec-tlo);
+	&:hover,
+	&:active {
+		color: var(--tec-tekst-hover-actio);
+	}
+}
+code.tec {
+	/* w linii: zachowane spacje, łamanie długich fragmentów */
+	padding: 0.1em 0.6em;
+	border-radius: 0.3rem;
+	white-space: pre-wrap;
+	/* po złamaniu wiersza każdy kawałek ma własne tło, zaokrąglenie i margines */
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+pre.tec-blok {
+	/* blok: dokładne odstępy i znaki nowej linii, przewijanie w poziomie zamiast łamania */
+	margin-block: 0.75rem;
+	padding: 0.85rem 1.1rem;
+	border-radius: 0.5rem;
+	line-height: 1.5;
+	overflow-x: auto;
+}
+pre.tec-blok code {
+	font: inherit;
+}
+pre.tec-blok.tec-przyciety {
+	/* widthTrim="50%": blok staje w rzędzie obok sąsiednich; odstęp jest wliczony w podaną szerokość,
+	   więc 2 × 50% (albo 60% + 40%) mieści się w jednym rzędzie, a kolejne bloki przechodzą do następnego */
+	--tec-odstep: 0.5rem;
+	display: inline-block;
+	vertical-align: top;
+	box-sizing: border-box;
+	width: calc(var(--tec-szerokosc) - var(--tec-odstep));
+	margin-inline: calc(var(--tec-odstep) / 2);
+}
+
+/* kolorowanie składni (Tec z lang="…"; klasy nadaje highlight.js) */
+.tec .hljs-keyword,
+.tec .hljs-literal,
+.tec .hljs-symbol,
+.tec .hljs-variable.language_,
+.tec .hljs-tag,
+.tec .hljs-name {
+	color: #569cd6;
+}
+.tec .hljs-built_in,
+.tec .hljs-type,
+.tec .hljs-title.class_,
+.tec .hljs-title.class_.inherited__ {
+	color: #4ec9b0;
+}
+.tec .hljs-title,
+.tec .hljs-title.function_ {
+	color: #dcdcaa;
+}
+.tec .hljs-attr,
+.tec .hljs-attribute,
+.tec .hljs-property,
+.tec .hljs-variable,
+.tec .hljs-params {
+	color: #9cdcfe;
+}
+.tec .hljs-string {
+	color: #ce9178;
+}
+.tec .hljs-subst {
+	/* ${…} w szablonie: zwykły kolor kodu */
+	color: var(--tec-tekst);
+}
+.tec .hljs-number {
+	color: #b5cea8;
+}
+.tec .hljs-regexp {
+	color: #d16969;
+}
+.tec .hljs-meta,
+.tec .hljs-keyword.control_ {
+	color: #c586c0;
+}
+.tec .hljs-selector-class,
+.tec .hljs-selector-id,
+.tec .hljs-selector-tag {
+	color: #d7ba7d;
+}
+.tec .hljs-comment,
+.tec .hljs-quote {
+	color: #6a9955;
+	font-style: italic;
+}
+
+
+===== FILE: ./core/pipes/Tec.pipe.tsx =====
+// @project-metadata
+// Path: core/pipes/Tec.pipe.tsx
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/** @jsxFrag Fragment */
+
+/**
+ * Rura Tec: kod pokazany dosłownie, z kolorami składni albo bez.
+ *
+ * Rura to szablon z tagiem: `` tec`…` `` albo `` tec( "ts" )`…` ``; bloki wielolinijkowe: `` tecs( "ts" )`…` ``.
+ *
+ * ```tsx
+ * import { tec, tecs } from "@cis/tsx-web/pipes/tec";
+ *
+ * <p>Zmienna {tec( "ts" )`const x = 1;`}</p>
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Kod-Tec | Kod Tec} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Code-Tec | Code Tec} (EN)
+ *
+ * @module
+ */
+import { cx } from "../page/class-names.ts";
+import { providedHljs } from "./libraries.ts";
+import { h } from "../preact/bridge.ts";
+import type { VNode } from "../preact/types.ts";
+
+/**
+ * Kod wyświetlany dosłownie (jako tekst, nie renderowany). Bez `lang` Preact sam zamienia
+ * <, & i " na encje; z `lang` koloruje highlight.js, który też zamienia je na encje —
+ * w obu przypadkach nic z treści nie stanie się znacznikiem HTML.
+ * Działa i na serwerze, i w ożywianym komponencie (highlight.js podaje projekt w pliku startowym).
+ *
+ *   W linii (<code>):              {tec`const x = { a: 1 };`}
+ *   W linii, z kolorami:           {tec("ts")`const x: number = 1;`}
+ *   Blok wielolinijkowy (<pre>):   {tecs`
+ *                                     function f<T>(x: T): T {
+ *                                       return x;
+ *                                     }
+ *                                   `}
+ *   Blok z kolorami:               {tecs("typescript")`…`}
+ *   Bloki obok siebie:             {tecs({ lang: "json", widthTrim: "50%" })`…`}
+ *                                  {tecs({ lang: "json", widthTrim: "50%" })`…`}
+ *   Jako komponent:                <Tec blok lang="typescript" widthTrim="50%">{tekst}</Tec>
+ *
+ * Szablony biorą treść dosłownie (String.raw): klamry, <…> i ukośniki (\n, \d) nie wymagają ucieczek.
+ * Wyjątki — jak w każdym szablonie JS: odwrotny apostrof piszesz \` , a dosłowne ${ piszesz \${ .
+ * Samo ${wyrażenie} to wstawka JavaScriptu (np. wartość policzona w kodzie strony).
+ */
+
+/** Nazwy i aliasy języków (wg definicji highlight.js 11.12.0); PEŁNA LISTA W : https://github.com/highlightjs/highlight.js/blob/main/SUPPORTED_LANGUAGES.md; same definicje są w "highlight.js/lib/common", które podaje projekt. */
+export type TecLanguage =
+	| "bash"
+	| "css"
+	| "javascript"
+	| "json"
+	| "rust"
+	| "typescript"
+	| "xml"
+	| "ts"
+	| "tsx"
+	| "mts"
+	| "cts"
+	| "js"
+	| "jsx"
+	| "mjs"
+	| "cjs"
+	| "jsonc"
+	| "json5"
+	| "html"
+	| "sh"
+	| "zsh"
+	| "rs";
+"powershell";
+
+/** Szerokość bloku dla `widthTrim`, np. "50%", "40rem", "80ch". */
+export type Width = `${number}${"%" | "rem" | "em" | "ch" | "px"}`;
+
+/** Wspólne właściwości `Tec`. */
+export interface TecCommon {
+	/** kod do pokazania dosłownie */
+	children: string;
+	/** język do kolorowania składni, np. "typescript" albo "ts"; bez niego — zwykły tekst */
+	lang?: TecLanguage;
+}
+
+/** Właściwości `Tec`: kod w linii albo blok, z szerokością tylko dla bloku. */
+export type TecProps =
+	& TecCommon
+	& (
+		| {
+			/** blok wielolinijkowy (<pre>) zamiast kodu w linii (<code>) */
+			block: true;
+			/**
+			 * szerokość bloku, np. "50%"; blok z widthTrim staje w rzędzie obok sąsiednich bloków z widthTrim.
+			 * Odstęp między blokami jest wliczony w szerokość, więc 2 × "50%" (albo "60%" + "40%") mieści się w jednym rzędzie.
+			 */
+			widthTrim?: Width;
+		}
+		| { block?: false; widthTrim?: never }
+	);
+
+/** Kod pokazany dosłownie: w linii (<code>) albo w bloku (<pre>), z kolorami, gdy podasz `lang`. */
+export function Tec( { children, block = false, lang, widthTrim }: TecProps ): VNode {
+	const language = lang === undefined ? undefined : `language-${lang}`;
+	const code = ( className: string | undefined ) =>
+		lang === undefined
+			? <code class={className}>{children}</code>
+			: <code class={cx( className, language )} dangerouslySetInnerHTML={{ __html: providedHljs().highlight( children, { language: lang, ignoreIllegals: true } ).value }} />;
+	if ( !block ) return code( "tec" );
+	if ( widthTrim === undefined ) return <pre class="tec tec-blok">{code(undefined)}</pre>;
+	return <pre class="tec tec-blok tec-przyciety" style={`--tec-szerokosc: ${widthTrim}`}>{code(undefined)}</pre>;
+}
+
+/** Funkcja-tag szablonu: `` tag`…` `` daje węzeł JSX. */
+export type TemplateTag = ( s: TemplateStringsArray, ...w: unknown[] ) => VNode;
+
+/** Kod w linii: {tec`…`} albo z kolorami {tec("ts")`…`}. */
+export function tec( lang: TecLanguage ): TemplateTag;
+/** Kod w linii bez kolorów: {tec`…`}. */
+export function tec( s: TemplateStringsArray, ...w: unknown[] ): VNode;
+export function tec( a: TecLanguage | TemplateStringsArray, ...w: unknown[] ): VNode | TemplateTag {
+	if ( typeof a === "string" ) return ( s, ...w2 ) => <Tec lang={a}>{verbatim( s, w2 )}</Tec>;
+	return <Tec>{verbatim( a, w )}</Tec>;
+}
+/** Wynik `tec`: węzeł JSX albo tag, gdy podano język. */
+export type OutTec = VNode | TemplateTag;
+
+/** Opcje bloku dla {tecs({ … })`…`}: język i szerokość. */
+export interface TecsOptions {
+	/** język do kolorowania składni */
+	lang?: TecLanguage;
+	/** szerokość bloku, np. "50%" */
+	widthTrim?: Width;
+}
+
+/**
+ * Kod wielolinijkowy: {tecs`…`}, {tecs("typescript")`…`} albo {tecs({ lang: "typescript", widthTrim: "50%" })`…`}
+ * — bez pierwszej/ostatniej pustej linii i bez wspólnego wcięcia.
+ */
+export function tecs( options: TecLanguage | TecsOptions ): TemplateTag;
+/** Kod wielolinijkowy bez kolorów: {tecs`…`}. */
+export function tecs( s: TemplateStringsArray, ...w: unknown[] ): VNode;
+export function tecs( a: TecLanguage | TecsOptions | TemplateStringsArray, ...w: unknown[] ): VNode | TemplateTag {
+	if ( isTemplate( a ) ) return <Tec block>{dedent( verbatim( a, w ) )}</Tec>;
+	const options: TecsOptions = typeof a === "string" ? { lang: a } : a;
+	return ( s, ...w2 ) => <Tec block {...options}>{dedent( verbatim( s, w2 ) )}</Tec>;
+}
+
+/** Szablon tagowany (tecs`…`) — w odróżnieniu od nazwy języka i obiektu opcji ma `raw`. */
+const isTemplate = ( a: unknown ): a is TemplateStringsArray => Array.isArray( a ) && "raw" in a;
+
+/** Treść szablonu dosłownie; \` → ` i \${ → ${ (inne ukośniki zostają, np. /\d+/). */
+export function verbatim( s: TemplateStringsArray, w: readonly unknown[] ): string {
+	return String.raw( s, ...w ).replace( /\\`/g, "`" ).replace( /\\\$\{/g, "${" );
+}
+
+/**
+ * Usuwa pustą pierwszą i ostatnią linię (te przy backtickach) oraz wcięcie wspólne
+ * dla wszystkich niepustych linii — kod może być wcięty razem z otaczającym TSX.
+ */
+export function dedent( text: string ): string {
+	const lines = text.split( "\n" );
+	if ( lines.length > 1 && lines[0]?.trim() === "" ) lines.shift();
+	if ( lines.length > 1 && lines.at( -1 )?.trim() === "" ) lines.pop();
+	const indents = lines.filter( ( l ) => l.trim() !== "" ).map( ( l ) => l.length - l.trimStart().length );
+	const common = indents.length > 0 ? Math.min( ...indents ) : 0;
+	return lines.map( ( l ) => l.slice( common ) ).join( "\n" );
+}
+
+
+===== FILE: ./core/pipes/Tex.pipe.css =====
+/*
+ * @project-metadata
+ * Path: core/pipes/Tex.pipe.css
+ * Author: Jan Roman Cisowski
+ * ORCID: https://orcid.org/0009-0009-2907-3792
+ * Repository: https://github.com/mod-by-cis/tsx-web
+ */
+
+
+===== FILE: ./core/pipes/Tex.pipe.tsx =====
+// @project-metadata
+// Path: core/pipes/Tex.pipe.tsx
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/** @jsxFrag Fragment */
+
+/**
+ * Rura Tex: wzory w LaTeX, rysowane przez KaTeX na serwerze.
+ *
+ * Rura to szablon z tagiem: `` tex`…` `` w linii albo `` texBlock`…` `` w osobnym bloku.
+ *
+ * ```tsx
+ * import { tex, texBlock } from "@cis/tsx-web/pipes/tex";
+ *
+ * <p>Pole koła: {tex`\pi r^2`}</p>
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Wzory-Tex | Wzory Tex} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Formulae-Tex | Formulae Tex} (EN)
+ *
+ * @module
+ */
+import { providedKatex } from "./libraries.ts";
+import { h } from "../preact/bridge.ts";
+import type { VNode } from "../preact/types.ts";
+
+/**
+ * Wzór KaTeX renderowany na serwerze: do przeglądarki idzie gotowy HTML
+ * (+ arkusz KaTeX, dołączany tylko do stron z Tex), bez JS. Tylko po stronie serwera —
+ * w ożywianym komponencie nie zadziała (katex nie jest w import mapie przeglądarki).
+ * Błąd składni nie przerywa renderowania: KaTeX pokazuje go na czerwono.
+ */
+export function Tex(
+	{ children, display = false }: { children: string; display?: boolean },
+): VNode {
+	const html = providedKatex().renderToString( children, {
+		displayMode: display,
+		throwOnError: false,
+	} );
+	return display ? <div class="tex tex-blok" dangerouslySetInnerHTML={{ __html: html }} /> : <span class="tex" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/**
+ * Wzór w linii jako szablon: {tex`\Psi_{10_{sosa}}`}. Treść jest brana
+ * dosłownie (String.raw), więc klamry i ukośniki (\frac, \times) nie
+ * wymagają ucieczek. Jedyny wyjątek: `${…}` to wstawka JavaScriptu.
+ */
+export const tex = ( s: TemplateStringsArray, ...w: unknown[] ): VNode => <Tex>{String.raw( s, ...w )}</Tex>;
+
+/** Wzór blokowy (wyśrodkowany, w osobnej linii): {texBlock`…`}. */
+export const texBlock = ( s: TemplateStringsArray, ...w: unknown[] ): VNode => <Tex display>{String.raw( s, ...w )}</Tex>;
+
+
+===== FILE: ./core/pipes/libraries.ts =====
+// @project-metadata
+// Path: core/pipes/libraries.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Biblioteki podane przez projekt: highlight.js dla Tec i KaTeX dla Tex.
+ * Powód ten sam co w core/preact/bridge.ts: paczka nie może ich sama pobrać z https://esm.sh.
+ */
+
+/** To, czego Tec potrzebuje z "highlight.js/lib/common". */
+export interface ProvidedHljs {
+	/** koloruje kod; `value` to HTML z klasami hljs */
+	highlight( code: string, options: { language: string; ignoreIllegals?: boolean } ): { value: string };
+}
+
+/** To, czego Tex potrzebuje z "katex". */
+export interface ProvidedKatex {
+	/** rysuje wzór LaTeX jako HTML */
+	renderToString( formula: string, options?: { displayMode?: boolean; throwOnError?: boolean } ): string;
+}
+
+let hljs: ProvidedHljs | undefined;
+let katex: ProvidedKatex | undefined;
+
+export function provideHljs( library: ProvidedHljs | undefined ): void {
+	hljs = library;
+}
+
+export function provideKatex( library: ProvidedKatex | undefined ): void {
+	katex = library;
+}
+
+export function providedHljs(): ProvidedHljs {
+	if ( hljs === undefined ) throw new Error( `Tec z kolorami potrzebuje highlight.js — w pliku startowym: import hljs from "highlight.js/lib/common" i start( …, { …, hljs } )` );
+	return hljs;
+}
+
+export function providedKatex(): ProvidedKatex {
+	if ( katex === undefined ) throw new Error( `Tex potrzebuje KaTeX — w pliku startowym: import katex from "katex" i start( …, { …, katex } )` );
+	return katex;
+}
+
+
+===== FILE: ./core/preact/bridge.ts =====
+// @project-metadata
+// Path: core/preact/bridge.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Preact podany przez projekt — jedyne miejsce, przez które silnik, pipes i elementy go używają.
+ *
+ * Paczka z JSR nie może sama pobrać Preact z https://esm.sh (blokuje to i publikacja, i Deno przy uruchomieniu).
+ * Pobiera go projekt i podaje w pliku startowym. Dzięki temu strona i silnik mają jeden i ten sam egzemplarz,
+ * a bez tego nie działałyby hooki ani konteksty.
+ *
+ * Pliki .tsx paczki zamieniają JSX na `h( … )` z tego pliku (pragmy `@jsxRuntime classic`, `@jsx h`, `@jsxFrag Fragment`).
+ */
+import type { ComponentChildren, Context, FunctionComponent, VNode } from "./types.ts";
+
+/** Dowolna funkcja: silnik przekazuje ją dalej, nie zagląda w jej typ. */
+// deno-lint-ignore no-explicit-any
+export type AnyFunction = ( ...args: any[] ) => any;
+
+/** To, czego silnik potrzebuje z modułu "preact" (wystarczy `import * as preact from "preact"`). */
+export interface ProvidedPreact {
+	/** tworzy węzeł JSX: `h( znacznik, właściwości, …dzieci )` */
+	readonly h: AnyFunction;
+	/** tworzy kontekst (np. dla kotwic nagłówków) */
+	readonly createContext: AnyFunction;
+	/** ożywia HTML z serwera w przeglądarce */
+	readonly hydrate: AnyFunction;
+	/** klasa komponentu — do granicy błędów (core/page/error-boundary.ts) */
+	// deno-lint-ignore no-explicit-any
+	readonly Component: new ( ...args: any[] ) => any;
+	/** ustawienia Preacta; silnik włącza `errorBoundaries`, żeby granice błędów działały też w renderToString */
+	readonly options: { errorBoundaries?: boolean };
+}
+
+let provided: ProvidedPreact | undefined;
+
+/** Zapamiętuje Preact projektu; woła to `start( … )` na serwerze i `runHydration( … )` w przeglądarce. */
+export function providePreact( preact: ProvidedPreact ): void {
+	provided = preact;
+}
+
+/** Podany Preact; błąd, gdy komponent paczki użyto przed `start( … )`. */
+export function preact(): ProvidedPreact {
+	if ( provided === undefined ) throw new Error( "tsx-web: brak Preact — plik startowy musi go podać: start( import.meta.url, { preact, renderToString } )" );
+	return provided;
+}
+
+type Attributes = Readonly<Record<string, unknown>>;
+
+/** Węzeł JSX z podanego Preact. */
+export function h( component: unknown, props: object | null, ...children: ComponentChildren[] ): VNode {
+	return preact().h( component, props, ...children );
+}
+// Przestrzeń JSX dla plików .tsx paczki: nazwy znaczników są sprawdzane, ich atrybuty nie.
+export declare namespace h {
+	namespace JSX {
+		type Element = VNode;
+		// deno-lint-ignore no-explicit-any
+		type ElementType = keyof HTMLElementTagNameMap | FunctionComponent<any>;
+		type IntrinsicElements = { [Z in keyof HTMLElementTagNameMap]: Attributes };
+		interface ElementChildrenAttribute {
+			children: unknown;
+		}
+		interface IntrinsicAttributes {
+			key?: string | number;
+		}
+	}
+}
+
+/** Fragment <>…</>: same dzieci, bez własnego znacznika. */
+export function Fragment( { children }: { children?: ComponentChildren } ): ComponentChildren {
+	return children;
+}
+
+/** Kontekst tworzony przy pierwszym użyciu, czyli już po podaniu Preact. */
+export function lazyContext<T>( defaultValue: T ): () => Context<T> {
+	let cached: Context<T> | undefined;
+	return () => cached ??= preact().createContext( defaultValue ) as Context<T>;
+}
+
+
+===== FILE: ./core/preact/types.ts =====
+// @project-metadata
+// Path: core/preact/types.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Własne typy silnika zgodne strukturalnie z typami Preact 11.
+ * JSR nie przyjmuje importów https:// (także `import type`), więc paczka nie może wziąć typów z esm.sh.
+ * Zgodność działa w obie strony: komponent projektu pasuje do silnika, a komponent paczki do JSX projektu.
+ */
+
+/** Węzeł JSX — wynik `h( … )`. */
+export interface VNode {
+	/** znacznik albo komponent */
+	// deno-lint-ignore no-explicit-any
+	type: any;
+	/** właściwości, razem z `children` */
+	// deno-lint-ignore no-explicit-any
+	props: any;
+	/** klucz na liście rodzeństwa */
+	// deno-lint-ignore no-explicit-any
+	key: any;
+}
+
+/** Jedno dziecko w JSX. */
+export type ComponentChild = VNode | object | string | number | bigint | boolean | null | undefined;
+/** Wszystko, co może stać między znacznikami JSX. */
+export type ComponentChildren = ComponentChild[] | ComponentChild;
+
+/** Komponent-funkcja. */
+export interface FunctionComponent<P = object> {
+	// deno-lint-ignore no-explicit-any
+	( props: P & { readonly children?: ComponentChildren; readonly key?: any }, context?: any ): ComponentChildren;
+	/** nazwa w narzędziach programisty */
+	displayName?: string;
+}
+
+/** Kontekst Preact: dostawca wartości i jej odbiorca. */
+export interface Context<T> {
+	/** podaje wartość komponentom w środku */
+	Provider: FunctionComponent<{ value: T }>;
+	/** odbiera wartość od najbliższego Provider */
+	Consumer: FunctionComponent<{ children: ( value: T ) => ComponentChildren }>;
+}
+
+
+===== FILE: ./core/routes/anchors.ts =====
+// @project-metadata
+// Path: core/routes/anchors.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { lazyContext } from "../preact/bridge.ts";
+import type { ComponentChildren, Context } from "../preact/types.ts";
+
+/**
+ * Kotwice (#id) nagłówków jednej strony — narzędzie frameworka dla strony.
+ * core/page/shell.tsx podaje świeży zbiór na każde renderowanie; element (np. Title) rezerwuje
+ * w nim swoje id, a powtórzone dostaje sufiks -1, -2 … (jak w markdown).
+ * Bez dostawcy (null) id nie są pilnowane pod kątem powtórzeń.
+ */
+export const Anchors: () => Context<Set<string> | null> = lazyContext<Set<string> | null>( null );
+
+/**
+ * Tekst → id kotwicy: małe litery; zostają litery (także polskie), cyfry, „.”, „_”, „-”;
+ * odstępy → „-”, pozostała interpunkcja znika.
+ *   "1.0:: LEKTURA O \"dot-gener\"" → "1.0-lektura-o-dot-gener"
+ */
+export function slug( text: string ): string {
+	const s = text
+		.normalize( "NFC" )
+		.toLowerCase()
+		.replace( /[^\p{L}\p{N}\s._-]/gu, "" )
+		.trim()
+		.replace( /\s+/g, "-" )
+		.replace( /-{2,}/g, "-" )
+		.replace( /^-+|-+$/g, "" );
+	return s === "" ? "sekcja" : s;
+}
+
+/** Pierwsze wolne id: "x", potem "x-1", "x-2" …; rezerwuje je w zbiorze. */
+export function uniqueId( used: Set<string> | null, id: string ): string {
+	if ( used === null ) return id;
+	let result = id;
+	for ( let n = 1; used.has( result ); n++ ) result = `${id}-${n}`;
+	used.add( result );
+	return result;
+}
+
+/** Sam tekst z dzieci JSX, rekurencyjnie: <>LEKTURA <em>x</em></> → "LEKTURA x". */
+export function textOf( children: ComponentChildren ): string {
+	if ( children == null || typeof children === "boolean" ) return "";
+	if ( typeof children === "string" || typeof children === "number" || typeof children === "bigint" ) return String( children );
+	if ( Array.isArray( children ) ) return children.map( textOf ).join( "" );
+	if ( typeof children === "object" && "props" in children ) {
+		return textOf( ( children.props as { children?: ComponentChildren } ).children );
+	}
+	return "";
+}
+
+
+===== FILE: ./core/routes/bindtitle.css =====
+/*
+ * @project-metadata
+ * Path: core/routes/bindtitle.css
+ * Author: Jan Roman Cisowski
+ * ORCID: https://orcid.org/0009-0009-2907-3792
+ * Repository: https://github.com/mod-by-cis/tsx-web
+ */
+
+.title {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5em;
+	line-height: 1.2;
+}
+.title-prefix {
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	color: #6b7280;
+}
+/* kotwica #id jak w markdown: „#” po lewej, widoczny po najechaniu / fokusie */
+.title {
+	position: relative;
+	scroll-margin-top: 1rem; /* po skoku do #id nagłówek nie dotyka krawędzi */
+	/* tło wystaje tylko na początku linii (start); wystawanie na końcu (end) dawało pasek przewijania w komórce Table (overflow: auto) */
+	padding-inline-start: 0.25em;
+	margin-inline-start: -0.25em;
+	border-radius: 0.25rem;
+	transition: background-color 0.15s;
+}
+.title:hover {
+	background-color: rgb(255 255 255 / 0.04);
+}
+.title:target {
+	/* nagłówek, do którego prowadzi adres …#id */
+	background-color: rgb(79 133 216 / 0.14);
+	box-shadow: inset 3px 0 0 #4f85d8;
+}
+.title-kotwica {
+	position: absolute;
+	top: 0;
+	right: 100%;
+	padding-inline-end: 0.2em;
+	color: #6b7280;
+	text-decoration: none;
+	opacity: 0;
+	transition: opacity 0.15s;
+}
+.title:hover .title-kotwica,
+.title-kotwica:focus-visible {
+	opacity: 1;
+}
+.title-kotwica:hover {
+	color: #4f85d8;
+}
+
+
+===== FILE: ./core/routes/bindtitle.tsx =====
+// @project-metadata
+// Path: core/routes/bindtitle.tsx
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/** @jsxFrag Fragment */
+
+/**
+ * Nagłówek z kotwicą (`Title`): po najechaniu pokazuje „#”, który prowadzi dokładnie do niego.
+ *
+ * ```tsx
+ * import { Title } from "@cis/tsx-web/routes/bindtitle";
+ *
+ * <Title prefix="1.1" level="h3">Wzory</Title>
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Nagłówki-Title | Nagłówki Title} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Headings-Title | Headings Title} (EN)
+ *
+ * @module
+ */
+import { cx } from "../page/class-names.ts";
+import { Fragment, h } from "../preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../preact/types.ts";
+import { Anchors, slug, textOf, uniqueId } from "./anchors.ts";
+
+/** Długość CSS w dozwolonej jednostce, np. "1.5rem", "24px", "2em". */
+export type TitleSize = `${number}${"rem" | "em" | "px"}`;
+
+/** Poziom nagłówka; taki znacznik powstaje na stronie. */
+export type TitleLevel = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+
+/** Właściwości `Title`. */
+export interface TitleProps {
+	/** tekst nagłówka */
+	title: ComponentChildren;
+	/** Krótkie oznaczenie przed tekstem, np. "1.1" albo "a1". */
+	prefix?: string | undefined;
+	/** Wielkość czcionki całego nagłówka; oznaczenie skaluje się razem z nim (em). */
+	titleSize?: TitleSize | undefined;
+	/** Poziom nagłówka. Domyślnie "h2". */
+	titleLevel?: TitleLevel | undefined;
+	/** Dodatkowe klasy oznaczenia (prefix). */
+	prefixClass?: string | undefined;
+	/** Dodatkowe klasy tytułu. */
+	titleClass?: string | undefined;
+	/**
+	 * Id kotwicy (link …#id). Domyślnie z prefiksu i tekstu, np. "1.0-lektura-o-dot-gener";
+	 * podaj własne, gdy link ma przetrwać zmianę treści nagłówka.
+	 */
+	id?: string | undefined;
+	/** Wyłącza link kotwicy (`<a class="title-kotwica">`). Domyślnie `false`. */
+	hrefDisable?: boolean | undefined;
+}
+
+/**
+ * Nagłówek z opcjonalnym oznaczeniem i kotwicą (#id), jak w markdown:
+ * po najechaniu pojawia się „#”, który prowadzi dokładnie do tego nagłówka.
+ *
+ *   <Title prefix="1.1" level="h3" size="1.25rem">{nazwa}</Title>
+ *   <Title id="wzory">Wzory</Title>   → …#wzory
+ */
+export function Title(
+	{ title, prefix, titleSize, titleLevel: Tag = "h2", prefixClass, titleClass, id, hrefDisable = false }: TitleProps,
+): VNode {
+	const { Consumer } = Anchors();
+	const text = textOf( title );
+	return (
+		<Consumer>
+			{( used: Set<string> | null ) => {
+				const anchor = uniqueId( used, id ?? slug( prefix ? `${prefix} ${text}` : text ) );
+				return (
+					<Tag id={anchor} class={cx( "title", titleClass )} style={titleSize ? { fontSize: titleSize } : undefined}>
+						{/* link do tego miejsca; widoczny po najechaniu (bindtitle.css: .title-kotwica) */}
+
+						{hrefDisable
+							? (
+								<span
+									class="title-kotwica"
+									aria-label={`Link do sekcji: ${prefix ? `${prefix} ` : ""}${text}`}
+								>
+									#
+								</span>
+							)
+							: (
+								<a
+									class="title-kotwica"
+									href={`#${anchor}`}
+									aria-label={`Link do sekcji: ${prefix ? `${prefix} ` : ""}${text}`}
+								>
+									#
+								</a>
+							)}
+						{
+							/* ROZWAŻYĆ ⚠️ w tagu <a> — zatrzymanie propagacji kliknięcia (np. żeby klik w "#" nie zwijał <summary>):
+							* onClick={( e: MouseEvent ) => e.stopPropagation()}
+							* lub (bez zależności od typów DOM):
+							* onClick={( e: { stopPropagation(): void } ) => e.stopPropagation()}
+							*/
+						}
+						{prefix && (
+							<>
+								<span class={cx( "title-prefix", prefixClass )}>{prefix}</span>
+								{/* spacja: „1.1 Nazwa” po skopiowaniu i w czytniku ekranu */}
+								{" "}
+							</>
+						)}
+						<span class={cx( "title-text", titleClass )}>{title}</span>
+					</Tag>
+				);
+			}}
+		</Consumer>
+	);
+}
+
+
+===== FILE: ./core/routes/branch-files.ts =====
+// @project-metadata
+// Path: core/routes/branch-files.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { inProject } from "../paths/project.ts";
+
+/**
+ * Pliki o nazwie `name` w folderze strony i w każdym folderze nad nim, aż do web/routes/,
+ * od zewnętrznego do wewnętrznego. Tak działają _layout.tsx i _state.ts: obejmują swój folder i wszystko pod nim.
+ */
+export async function branchFiles( pageFile: URL, name: string ): Promise<URL[]> {
+	const root = inProject( "web/routes/" ).href;
+	const found: URL[] = [];
+	for ( let folder = new URL( "./", pageFile ); folder.href.startsWith( root ); folder = new URL( "../", folder ) ) {
+		const file = new URL( name, folder );
+		if ( ( await Deno.stat( file ).catch( () => null ) )?.isFile ) found.unshift( file );
+		if ( folder.href === root ) break;
+	}
+	return found;
+}
+
+
+===== FILE: ./core/routes/guidebar.css =====
+/*
+ * @project-metadata
+ * Path: core/routes/guidebar.css
+ * Author: Jan Roman Cisowski
+ * ORCID: https://orcid.org/0009-0009-2907-3792
+ * Repository: https://github.com/mod-by-cis/tsx-web
+ */
+
+/* core/routes/guidebar.tsx — nawigacja: belka główna i belki otwartej gałęzi pod nią */
+.guidebar {
+	position: sticky;
+	top: 0;
+	z-index: 100;
+	/* szerokość treści strony (.page: 54rem i po 1rem odstępu na wąskim ekranie) */
+	width: min(54rem, 100% - 2rem);
+	margin-inline: auto;
+	/* półprzezroczyste tło strony + rozmycie treści przewijanej pod nawigacją */
+	background-color: rgb(16 17 22 / 0.75);
+	backdrop-filter: blur(12px) saturate(1.4);
+	border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.guidebar-belka {
+	display: flex;
+	flex-direction: row;
+	gap: 0.25rem;
+	overflow-x: auto;
+	white-space: nowrap;
+	padding: 0.5rem 1rem;
+	/* każdy poziom niżej trochę jaśniejszy; otwarta zakładka ma kolor belki pod nią */
+	background-color: rgb(255 255 255 / calc(var(--glebokosc, 0) * 0.04));
+	/* cienki ciemny pasek przewijania; dojechanie do końca belki nie przewija strony */
+	scrollbar-width: thin;
+	scrollbar-color: #3a3d4a transparent;
+	overscroll-behavior-x: contain;
+	/* przy przewijaniu belka zatrzymuje się na początku elementu */
+	scroll-snap-type: x proximity;
+	scroll-padding-inline: 1rem;
+
+	&[hidden] {
+		display: none;
+	}
+
+	& a,
+	& button {
+		flex: none;
+		scroll-snap-align: start;
+		padding: 0.35rem 0.8rem;
+		border: 0;
+		border-radius: 999px;
+		background: none;
+		color: #9a9ba3;
+		font: inherit;
+		font-size: 0.9rem;
+		font-weight: 500;
+		text-decoration: none;
+		cursor: pointer;
+		transition: color 0.15s, background-color 0.15s;
+	}
+	& a:hover,
+	& button:hover {
+		color: #e4e4e6;
+		background-color: rgb(255 255 255 / 0.06);
+	}
+	& a:focus-visible,
+	& button:focus-visible {
+		outline: 2px solid #4f85d8;
+		outline-offset: -2px;
+	}
+	/* bieżąca strona */
+	& [aria-current="page"] {
+		color: #fff;
+		background-color: rgb(79 133 216 / 0.22);
+		box-shadow: inset 0 0 0 1px rgb(79 133 216 / 0.45);
+	}
+	/* otwarta grupa: zakładka zlana z belką pod nią (sięga do dolnej krawędzi swojej belki) */
+	& .guidebar-otwarty,
+	& .guidebar-otwarty:hover {
+		margin-bottom: -0.5rem;
+		padding-bottom: calc(0.35rem + 0.5rem);
+		border-radius: 0.5rem 0.5rem 0 0;
+		color: #e4e4e6;
+		background-color: rgb(255 255 255 / 0.04);
+	}
+	& .guidebar-otwarty[aria-current="page"] {
+		color: #fff;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.guidebar-belka a,
+	.guidebar-belka button {
+		transition: none;
+	}
+}
+
+
+===== FILE: ./core/routes/guidebar.tsx =====
+// @project-metadata
+// Path: core/routes/guidebar.tsx
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/** @jsxFrag Fragment */
+
+/**
+ * Nawigacja (guidebar): miejsce strony w pasku nawigacji, sprawdzane przez kompilator.
+ *
+ * Strona eksportuje `guide`; silnik buduje z tych eksportów nawigację każdej strony.
+ *
+ * ```tsx
+ * import { RoutesGuide } from "@cis/tsx-web/routes/guidebar";
+ *
+ * export const guide = RoutesGuide( { pos: "A1", name: "Wzory", tag: "1.1" } );
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Nawigacja-RoutesGuide | Nawigacja RoutesGuide} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Navigation-RoutesGuide | Navigation RoutesGuide} (EN)
+ *
+ * @module
+ */
+import { Fragment, h } from "../preact/bridge.ts";
+import type { VNode } from "../preact/types.ts";
+
+/**
+ * Nawigacja (guidebar) każdej strony, budowana automatycznie z eksportów `guide` w plikach web/routes/…/index.tsx.
+ *
+ *   export const guide = RoutesGuide( { pos: "B1", name: "O LOCI", tag: "1.5" } );
+ *
+ *   pos  — miejsce w nawigacji (wymagane). Człony to ciągi znaków jednego rodzaju: wielkie litery,
+ *          potem na zmianę cyfry i małe litery: "A1a2a3" → A › 1 › a › 2 › a › 3, "A12" → A › 12.
+ *          Wspólny początek grupuje: "B1" i "B2" leżą w grupie "B".
+ *   name — wyświetlana nazwa; bez niej adres strony.
+ *   tag  — numer rozdziału przed nazwą: "1.5:. O LOCI".
+ *
+ * Strona bez `guide` działa, ale w nawigacji jej nie ma. Grupa bez własnej strony (są "B1", nie ma "B")
+ * nie ma linku; jej napis to pozycja. Każdy poziom to osobna belka pod spodem; serwer otwiera
+ * gałąź bieżącej strony, a mały skrypt przełącza belki po kliknięciu grupy bez linku.
+ */
+
+// ——— typy: pozycja i numer sprawdzane przez kompilator ———
+
+/** Wielka litera A–Z. */
+export type Upper =
+	| "A"
+	| "B"
+	| "C"
+	| "D"
+	| "E"
+	| "F"
+	| "G"
+	| "H"
+	| "I"
+	| "J"
+	| "K"
+	| "L"
+	| "M"
+	| "N"
+	| "O"
+	| "P"
+	| "Q"
+	| "R"
+	| "S"
+	| "T"
+	| "U"
+	| "V"
+	| "W"
+	| "X"
+	| "Y"
+	| "Z";
+/** Mała litera a–z. */
+export type Lower = Lowercase<Upper>;
+/** Cyfra 0–9. */
+export type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
+
+/** Reszta pozycji po pierwszej wielkiej literze; `T` — rodzaj bieżącego ciągu: W (wielkie), C (cyfry), M (małe). */
+export type PositionRest<S extends string, T extends "W" | "C" | "M"> = S extends "" ? true
+	: S extends `${infer Z}${infer R}` ? Z extends Upper ? T extends "W" ? PositionRest<R, "W"> : false
+		: Z extends Digit ? PositionRest<R, "C">
+		: Z extends Lower ? T extends "W" ? false : PositionRest<R, "M">
+		: false
+	: false;
+
+/** `S`, jeśli to poprawna pozycja; inaczej opis błędu, który kompilator pokaże przy `pos`. */
+export type Position<S extends string> = S extends `${Upper}${infer R}` ? PositionRest<R, "W"> extends true ? S : PositionError : PositionError;
+/** Komunikat błędu `pos`, który kompilator pokazuje zamiast typu. */
+export type PositionError = "❌ pos: wielkie litery, potem na zmianę cyfry i małe litery, np. A, B1, A1a2a3";
+
+/** Reszta numeru; `T` — K (po kropce albo na początku: musi być cyfra), D (po cyfrze). */
+export type TagNumberRest<S extends string, T extends "K" | "D"> = S extends "" ? T extends "D" ? true : false
+	: S extends `${infer Z}${infer R}` ? Z extends Digit ? TagNumberRest<R, "D"> : Z extends "." ? T extends "D" ? TagNumberRest<R, "K"> : false : false
+	: false;
+
+/** `S`, jeśli to poprawny numer rozdziału (cyfry rozdzielone kropkami); inaczej opis błędu. */
+export type TagNumber<S extends string> = TagNumberRest<S, "K"> extends true ? S : "❌ tag: cyfry rozdzielone kropkami, np. 1, 1.5, 2.0.1";
+
+/** Miejsce strony w nawigacji (to, co eksportuje index.tsx jako `guide`). */
+export interface RoutesGuide {
+	/** miejsce w nawigacji: wielkie litery, potem na zmianę cyfry i małe litery, np. "A", "B1", "A1a2" */
+	readonly pos: string;
+	/** napis w nawigacji; domyślnie adres strony */
+	readonly name?: string;
+	/** numer rozdziału przed napisem, np. "1.5" */
+	readonly tag?: string;
+}
+
+/**
+ * Miejsce strony w nawigacji, ze sprawdzeniem `pos` i `tag` przez kompilator:
+ *   export const guide = RoutesGuide( { pos: "A", name: "Wzory", tag: "1.0" } );
+ */
+export function RoutesGuide<const P extends string, const T extends string = never>( guide: { pos: Position<P>; name?: string; tag?: TagNumber<T> } ): RoutesGuide {
+	return guide;
+}
+
+// ——— drzewo nawigacji (raz, przy starcie serwera) ———
+
+/** Węzeł nawigacji: pozycja, strona [adres, napis] (grupa bez strony jej nie ma) i dzieci w kolejności pozycji. */
+export interface GuideNode {
+	/** pozycja węzła, np. "A1" */
+	readonly pos: string;
+	/** strona na tej pozycji: [adres, napis]; grupa bez własnej strony jej nie ma */
+	page?: readonly [ address: string, label: string ];
+	/** węzły o jeden poziom głębiej */
+	readonly children: GuideNode[];
+}
+
+/** Nawigacja całego serwisu: korzeń, węzeł każdej strony z `guide` i adresy wszystkich stron (do rozpoznania 404). */
+export interface SiteGuide {
+	/** korzeń drzewa (pozycja "") */
+	readonly root: GuideNode;
+	/** węzeł strony według jej adresu */
+	readonly byAddress: ReadonlyMap<string, GuideNode>;
+	/** adresy wszystkich stron, także tych bez `guide` */
+	readonly pages: ReadonlySet<string>;
+}
+
+const POSITION_PATTERN = /^[A-Z]+(?:[0-9]+[a-z]+)*[0-9]*$/;
+const TAG_PATTERN = /^[0-9]+(?:\.[0-9]+)*$/;
+const SEGMENT = /[A-Z]+|[0-9]+|[a-z]+/g;
+
+/** Człony pozycji: "A12b" → ["A", "12", "b"]. */
+const segments = ( pos: string ): string[] => pos.match( SEGMENT ) ?? [];
+
+/** Kolejność rodzeństwa: cyfry liczbowo (2 przed 10), litery alfabetycznie. */
+function compare( a: GuideNode, b: GuideNode ): number {
+	const [ x = "", y = "" ] = [ segments( a.pos ).at( -1 ), segments( b.pos ).at( -1 ) ];
+	return /^[0-9]/.test( x ) && /^[0-9]/.test( y ) ? Number( x ) - Number( y ) : x < y ? -1 : x > y ? 1 : 0;
+}
+
+/**
+ * Drzewo nawigacji z wpisów [adres, guide, plik] stron. Błędy zatrzymują serwer przy starcie:
+ * zła pozycja albo numer (gdy ktoś ominął `RoutesGuide`) i dwie strony na tej samej pozycji.
+ * Z `warn` (w dev, gdy `warn-only` ma "guide") błąd nie zatrzymuje startu: trafia do `warn`, a strony nie ma w nawigacji.
+ */
+export function buildSiteGuide(
+	entries: readonly (readonly [ address: string, guide: RoutesGuide, file: string ])[],
+	allAddresses: readonly string[],
+	warn?: ( message: string ) => void,
+): SiteGuide {
+	const root: GuideNode = { pos: "", children: [] };
+	const nodes = new Map<string, GuideNode>( [ [ "", root ] ] );
+	const files = new Map<string, string>();
+	const byAddress = new Map<string, GuideNode>();
+	/** Węzeł pozycji; brakujące grupy po drodze powstają same. */
+	const nodeAt = ( pos: string ): GuideNode => {
+		const existingNode = nodes.get( pos );
+		if ( existingNode ) return existingNode;
+		const c = segments( pos );
+		const created: GuideNode = { pos, children: [] };
+		nodeAt( c.slice( 0, -1 ).join( "" ) ).children.push( created );
+		nodes.set( pos, created );
+		return created;
+	};
+	for ( const [ address, { pos, name, tag }, file ] of entries ) {
+		const previous = files.get( pos );
+		const problem = !POSITION_PATTERN.test( pos )
+			? `${file}: guide.pos "${pos}" — wielkie litery, potem na zmianę cyfry i małe litery, np. A, B1, A1a2a3`
+			: tag !== undefined && !TAG_PATTERN.test( tag )
+			? `${file}: guide.tag "${tag}" — cyfry rozdzielone kropkami, np. 1.5`
+			: previous !== undefined
+			? `guide.pos "${pos}" jest w dwóch stronach: ${previous} i ${file}`
+			: undefined;
+		if ( problem !== undefined ) {
+			if ( warn === undefined ) throw new Error( problem );
+			warn( problem );
+			continue;
+		}
+		files.set( pos, file );
+		const w = nodeAt( pos );
+		const labelText = name ?? address;
+		w.page = [ address, tag === undefined ? labelText : `${tag}:. ${labelText}` ];
+		byAddress.set( address, w );
+	}
+	for ( const w of nodes.values() ) w.children.sort( compare );
+	return { root, byAddress, pages: new Set( allAddresses ) };
+}
+
+// ——— widok ———
+
+/** Pozycje od korzenia do `pos` włącznie: "A1a" → ["A", "A1", "A1a"]. */
+function path( pos: string ): string[] {
+	const c = segments( pos );
+	return c.map( ( _, i ) => c.slice( 0, i + 1 ).join( "" ) );
+}
+
+/** Węzły z dziećmi, w głąb (rodzic przed dziećmi) — w tej kolejności belki stoją jedna pod drugą. */
+function withChildren( w: GuideNode, depth: number ): (readonly [ nodeAt: GuideNode, depth: number ])[] {
+	return w.children.length === 0 ? [] : [ [ w, depth ], ...w.children.flatMap( ( d ) => withChildren( d, depth + 1 ) ) ];
+}
+
+/** Dane paska nawigacji. */
+export interface GuidebarShellProps {
+	/** nawigacja całego serwisu */
+	guide: SiteGuide;
+	/** adres bieżącego żądania: strona otwiera swoją gałąź; adres spoza stron (404) zaznacza „?” */
+	address: string;
+}
+
+/** Nawigacja na górze strony: belka główna i belki otwartej gałęzi pod nią (data-listwa="gora" — patrz core/page/sticky-bars.ts). */
+export function GuidebarShell( { guide, address }: GuidebarShellProps ): VNode {
+	const currentNode = guide.byAddress.get( address );
+	const openPositions = new Set( currentNode ? path( currentNode.pos ) : [] );
+	// belka główna jest zawsze (choćby z samym „?”), pod nią belki grup
+	const bars = [ [ guide.root, 0 ] as const, ...guide.root.children.flatMap( ( d ) => withChildren( d, 1 ) ) ];
+	/** Węzeł jest otwarty, gdy leży na ścieżce i ma pod sobą belkę. */
+	const isOpen = ( w: GuideNode ) => openPositions.has( w.pos ) && w.children.length > 0;
+	return (
+		<>
+			<nav class="guidebar" aria-label="Nawigacja po stronach" data-listwa="gora">
+				{bars.map( ( [ bar, depth ] ) => (
+					<div class="guidebar-belka" data-grupa={bar.pos} style={`--glebokosc: ${depth}`} hidden={depth > 0 && !openPositions.has( bar.pos )}>
+						{depth === 0 && (
+							<a href="/404" class="guidebar-mapa" title="Mapa stron" aria-current={guide.pages.has( address ) ? undefined : "page"}>
+								?
+							</a>
+						)}
+						{bar.children.map( ( w ) =>
+							w.page
+								? (
+									<a href={w.page[0]} data-pos={w.pos} class={isOpen( w ) ? "guidebar-otwarty" : undefined} aria-current={w === currentNode ? "page" : undefined}>
+										{w.page[1]}
+									</a>
+								)
+								: (
+									<button type="button" data-pos={w.pos} class={isOpen( w ) ? "guidebar-otwarty" : undefined} aria-expanded={isOpen( w ) ? "true" : "false"}>
+										{w.pos}
+									</button>
+								)
+						)}
+					</div>
+				) )}
+			</nav>
+			<script dangerouslySetInnerHTML={{ __html: TOGGLE_SCRIPT }} />
+		</>
+	);
+}
+
+/**
+ * Skrypt dla przeglądarki (bez Preact): klik w grupę bez linku otwiera jej gałąź, a ponowny klik ją zamyka.
+ * Grupa, w której leży bieżąca strona, otwiera się aż do niej. Linki przenoszą na swoją stronę, a ta otwiera
+ * gałąź już na serwerze. Skrypt stoi tuż za <nav>.
+ */
+const TOGGLE_SCRIPT =
+	`(()=>{const nav=document.currentScript.previousElementSibling;const segments=p=>p.match(/[A-Z]+|[0-9]+|[a-z]+/g)||[];const openPos=p=>{const c=segments(p);const s=new Set(c.map((_,i)=>c.slice(0,i+1).join("")));for(const b of nav.querySelectorAll(".guidebar-belka"))b.hidden=b.dataset.grupa!==""&&!s.has(b.dataset.grupa);for(const e of nav.querySelectorAll("[data-pos]")){const o=s.has(e.dataset.pos)&&nav.querySelector('.guidebar-belka[data-grupa="'+e.dataset.pos+'"]')!==null;e.classList.toggle("guidebar-otwarty",o);if(e.localName==="button")e.setAttribute("aria-expanded",String(o));}};const current=nav.querySelector('[aria-current="page"][data-pos]')?.dataset.pos??"";nav.addEventListener("click",e=>{const b=e.target.closest("button[data-pos]");if(!b)return;const p=b.dataset.pos;const c=segments(current);const inGroup=c.some((_,i)=>c.slice(0,i+1).join("")===p);openPos(b.classList.contains("guidebar-otwarty")?segments(p).slice(0,-1).join(""):inGroup?current:p);});})();`;
+
+
+===== FILE: ./core/routes/layouts.ts =====
+// @project-metadata
+// Path: core/routes/layouts.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { branchFiles } from "./branch-files.ts";
+
+/** Plik ramy w folderze trasy. Folder zaczynający się od „_” nie jest adresem, więc nazwa nie koliduje ze stroną. */
+export const LAYOUT_FILE = "_layout.tsx";
+
+/**
+ * Ramy strony: pliki _layout.tsx w folderze jej index.tsx i w każdym folderze nad nim, aż do web/routes/,
+ * od zewnętrznej (web/routes/_layout.tsx) do wewnętrznej. Rama obejmuje swoją stronę i strony pod nią:
+ *
+ *   export default function Rama( { children } ) { return <div class="dokumentacja">{children}</div>; }
+ */
+export function findLayouts( pageFile: URL ): Promise<URL[]> {
+	return branchFiles( pageFile, LAYOUT_FILE );
+}
+
+
+===== FILE: ./core/routes/not-found.tsx =====
+// @project-metadata
+// Path: core/routes/not-found.tsx
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/** @jsxFrag Fragment */
+
+import { Fragment, h } from "../preact/bridge.ts";
+import type { VNode } from "../preact/types.ts";
+
+/**
+ * Strona 404 generowana automatycznie: adres, którego nie ma, i mapa wszystkich stron
+ * (drzewo plików index.tsx z web/routes — ta sama lista, z której core/server/start.tsx buduje adresy).
+ */
+
+export interface Error404PageNotFoundProps {
+	/** adres, którego szukano */
+	address: string;
+	/** adresy wszystkich stron, np. ["/", "/dokumentacja", "/o-dokumentacji"] */
+	pages: readonly string[];
+}
+
+export function Error404PageNotFound( { address, pages }: Error404PageNotFoundProps ): VNode {
+	const existing = new Set( pages );
+	return (
+		<main class="page strona-404">
+			<h1>404 — nie ma takiej strony</h1>
+			<p>
+				Pod adresem <code>{address}</code> nic nie ma. Dostępne strony:
+			</p>
+			<ul class="mapa-stron">
+				<li>
+					<PageLink address="/" existing={existing} />
+					<Branch prefix="" pages={pages.filter( ( s ) => s !== "/" )} existing={existing} />
+				</li>
+			</ul>
+		</main>
+	);
+}
+
+/** Podstrony pod `prefix` (np. "/a" → "/a/b", "/a/c/d"), pogrupowane po kolejnym członie adresu. */
+function Branch( { prefix, pages, existing }: { prefix: string; pages: readonly string[]; existing: ReadonlySet<string> } ) {
+	const names = [ ...new Set( pages.map( ( s ) => s.slice( prefix.length + 1 ).split( "/", 1 )[0] ?? "" ) ) ];
+	if ( names.length === 0 ) return null;
+	return (
+		<ul>
+			{names.map( ( name ) => {
+				const address = `${prefix}/${name}`;
+				return (
+					<li>
+						<PageLink address={address} existing={existing} />
+						<Branch prefix={address} pages={pages.filter( ( s ) => s.startsWith( `${address}/` ) )} existing={existing} />
+					</li>
+				);
+			} )}
+		</ul>
+	);
+}
+
+/** Link do strony i jej plik; folder bez index.tsx (tylko pośredni człon adresu) — sam tekst. */
+function PageLink( { address, existing }: { address: string; existing: ReadonlySet<string> } ) {
+	const file = `web/routes${address === "/" ? "" : address}/index.tsx`;
+	return existing.has( address )
+		? (
+			<>
+				<a href={encodeURI( address )}>{address}</a> <span class="mapa-stron-plik">{file}</span>
+			</>
+		)
+		: <span class="mapa-stron-folder">{address}</span>;
+}
+
+
+===== FILE: ./core/routes/parts-overview.tsx =====
+// @project-metadata
+// Path: core/routes/parts-overview.tsx
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/** @jsxFrag Fragment */
+
+import { Fragment, h } from "../preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../preact/types.ts";
+import { ErrorBoundary } from "../page/error-boundary.ts";
+import { getPart, isPart, type PartAddress } from "../page/parts.ts";
+import { projectRoot } from "../paths/project.ts";
+import { importFile } from "../paths/import-file.ts";
+
+/**
+ * Strona /__parts w trybie dev (core/server/mode.ts): wszystkie części, których używają strony i ich ramy,
+ * z podglądem. Adres zaczyna się od „_”, więc nie zderzy się z żadną stroną projektu (taki folder nie jest adresem),
+ * a dwa podkreślenia mówią, że należy do silnika, tak jak /__reload.
+ */
+export const PARTS_PATH = "/__parts";
+
+/** Rodzaj części: końcówka pliku projektu albo część paczki. */
+export type PartKind = "element" | "fragment" | "pipe" | "hydration" | "paczka";
+
+/** Pliki projektu, które są częściami, po końcówce nazwy (core/page/styles.ts zna te same). */
+const PROJECT_KINDS = [
+	[ "element", /\.elements?\.tsx$/ ],
+	[ "fragment", /\.fragments?\.tsx$/ ],
+	[ "pipe", /\.pipes?\.tsx$/ ],
+	[ "hydration", /\.hydration\.tsx$/ ],
+] as const satisfies readonly (readonly [ PartKind, RegExp ])[];
+
+/** Część na liście: [rodzaj, plik albo adres importu, strony, które jej używają, czy ma CSS, podgląd]. */
+export type PartRow = readonly [ kind: PartKind, name: string, pages: readonly string[], hasCss: boolean, preview: (() => ComponentChildren) | undefined ];
+
+/**
+ * Zbiera części z grafów importów stron: [adres strony, moduły jej grafu]. Podgląd to eksport `preview`
+ * pliku części, funkcja bez argumentów zwracająca przykład użycia:
+ *
+ *   export const preview = () => <Karta>przykładowa treść</Karta>;
+ */
+export async function collectParts( pages: readonly (readonly [ address: string, used: readonly string[] ])[] ): Promise<PartRow[]> {
+	const users = new Map<string, string[]>();
+	for ( const [ address, used ] of pages ) {
+		for ( const url of used ) {
+			const kind = isPart( url ) ? "paczka" : PROJECT_KINDS.find( ( [ , file ] ) => file.test( url ) )?.[0];
+			if ( kind === undefined ) continue;
+			users.set( url, [ ...users.get( url ) ?? [], address ] );
+		}
+	}
+	const rows: PartRow[] = [];
+	for ( const [ url, addresses ] of users ) {
+		if ( isPart( url ) ) {
+			rows.push( [ "paczka", url, addresses, getPart( url as PartAddress )[0].length > 0, undefined ] );
+			continue;
+		}
+		const kind = PROJECT_KINDS.find( ( [ , file ] ) => file.test( url ) )?.[0] ?? "element";
+		const hasCss = ( await Deno.stat( new URL( url.replace( /\.tsx$/, ".css" ) ) ).catch( () => null ) )?.isFile === true;
+		const module = await importFile<{ preview?: unknown }>( new URL( url ) );
+		const preview = typeof module.preview === "function" ? module.preview as () => ComponentChildren : undefined;
+		rows.push( [ kind, decodeURIComponent( url.slice( projectRoot().length ) ), addresses, hasCss, preview ] );
+	}
+	const order: readonly PartKind[] = [ "element", "fragment", "pipe", "hydration", "paczka" ];
+	return rows.toSorted( ( [ k1, n1 ], [ k2, n2 ] ) => order.indexOf( k1 ) - order.indexOf( k2 ) || n1.localeCompare( n2 ) );
+}
+
+/** Treść strony /__parts: tabela części, a pod nią podgląd każdej, która eksportuje `preview`, w osobnej ErrorBoundary. */
+export function PartsOverview( { rows }: { rows: readonly PartRow[] } ): VNode {
+	const withPreview = rows.filter( ( [ , , , , preview ] ) => preview !== undefined );
+	return (
+		<main data-parts-overview style="padding:1rem;font:15px/1.5 system-ui,sans-serif">
+			<h1>Części projektu ({rows.length})</h1>
+			<p>
+				Tylko w <code>deno task dev</code>. Podgląd ma część, której plik eksportuje <code>preview</code>, np. <code>{"export const preview = () => <Karta>treść</Karta>;"}</code>
+			</p>
+			<table style="border-collapse:collapse">
+				<thead>
+					<tr>
+						{[ "rodzaj", "plik / adres importu", "strony", "CSS", "podgląd" ].map( ( t ) => (
+							<th key={t} style="text-align:left;padding:.25rem .75rem;border-bottom:2px solid #888">{t}</th>
+						) )}
+					</tr>
+				</thead>
+				<tbody>
+					{rows.map( ( [ kind, name, pages, hasCss, preview ] ) => (
+						<tr key={name}>
+							<td style="padding:.25rem .75rem">{kind}</td>
+							<td style="padding:.25rem .75rem">
+								<code>{name}</code>
+							</td>
+							<td style="padding:.25rem .75rem">
+								{pages.map( ( a, i ) => (
+									<Fragment key={a}>
+										{i > 0 && ", "}
+										<a href={a}>{a}</a>
+									</Fragment>
+								) )}
+							</td>
+							<td style="padding:.25rem .75rem">{hasCss ? "tak" : "—"}</td>
+							<td style="padding:.25rem .75rem">{preview === undefined ? "—" : <a href={`#${anchor( name )}`}>tak</a>}</td>
+						</tr>
+					) )}
+				</tbody>
+			</table>
+			{withPreview.map( ( [ kind, name, , , preview ] ) => (
+				<section key={name} id={anchor( name )} style="margin-top:2rem">
+					<h2 style="font-size:1.1rem">
+						{kind}: <code>{name}</code>
+					</h2>
+					<div style="border:1px dashed #888;padding:1rem">
+						<ErrorBoundary name={name}>{preview && <Preview run={preview} />}</ErrorBoundary>
+					</div>
+				</section>
+			) )}
+		</main>
+	);
+}
+
+/** Woła `preview` dopiero przy rysowaniu, wewnątrz ErrorBoundary: błąd w samym `preview` też zostaje w ramce. */
+function Preview( { run }: { run: () => ComponentChildren } ): ComponentChildren {
+	return run();
+}
+
+const anchor = ( name: string ) => `part-${name.replace( /[^\p{L}\p{N}]+/gu, "-" )}`;
+
+
+===== FILE: ./core/routes/state-scope.ts =====
+// @project-metadata
+// Path: core/routes/state-scope.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { projectRoot } from "../paths/project.ts";
+import { branchFiles } from "./branch-files.ts";
+
+/** Plik stanu w folderze trasy: sygnały wspólne dla tej strony i stron pod nią (core/page/state.ts). */
+export const STATE_FILE = "_state.ts";
+
+/** Pliki _state.ts, które obejmują stronę: w folderze jej index.tsx i nad nim, od zewnętrznego. */
+export function findStates( pageFile: URL ): Promise<URL[]> {
+	return branchFiles( pageFile, STATE_FILE );
+}
+
+/**
+ * Sprawdza, czy strona używa tylko stanu ze swojej gałęzi: każdy _state.ts w jej grafie importów
+ * musi leżeć w folderze jej index.tsx albo w folderze nad nim. Inaczej start się zatrzymuje.
+ */
+export function checkStateScope( pageFile: URL, used: readonly string[] ): void {
+	const pageFolder = new URL( "./", pageFile ).href;
+	for ( const url of used ) {
+		if ( !url.endsWith( `/${STATE_FILE}` ) ) continue;
+		const stateFolder = new URL( "./", url ).href;
+		if ( !pageFolder.startsWith( stateFolder ) ) {
+			throw new Error(
+				`${relative( pageFile.href )} używa ${relative( url )}, który leży poza jej gałęzią — ${STATE_FILE} obejmuje tylko strony w swoim folderze i pod nim`,
+			);
+		}
+	}
+}
+
+const relative = ( url: string ) => decodeURIComponent( url.slice( projectRoot().length ) );
+
+
+===== FILE: ./core/server/assets.ts =====
+// @project-metadata
+// Path: core/server/assets.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import type { MiddlewareHandler } from "@hono/hono";
+
+/**
+ * Podaje pliki z podanego katalogu (np. web/assets/: obrazy, czcionki, style), wyłącznie na API Deno.
+ * Ścieżka katalogu jest adresem URL (zwykle względem import.meta.url), więc nie zależy
+ * od katalogu roboczego. Zapytanie spoza katalogu (np. /../deno.json) → dalej (404).
+ * `cache-control: no-cache`: przeglądarka zawsze pyta o świeżą wersję — edycja na żywo.
+ */
+export function serveAssets( directory: URL ): MiddlewareHandler {
+	const base = directory.href.endsWith( "/" ) ? directory : new URL( directory.href + "/" );
+	return async ( c, next ) => {
+		const file = new URL( "." + c.req.path, base );
+		if ( !file.href.startsWith( base.href ) ) return await next();
+		try {
+			if ( !( await Deno.stat( file ) ).isFile ) return await next();
+			const { readable } = await Deno.open( file );
+			return c.body( readable, 200, { "content-type": contentType( file.pathname ), "cache-control": "no-cache" } );
+		} catch ( error ) {
+			if ( error instanceof Deno.errors.NotFound ) return await next();
+			throw error;
+		}
+	};
+}
+
+const CONTENT_TYPES: Readonly<Record<string, string>> = {
+	css: "text/css; charset=utf-8",
+	js: "text/javascript; charset=utf-8",
+	json: "application/json; charset=utf-8",
+	html: "text/html; charset=utf-8",
+	txt: "text/plain; charset=utf-8",
+	svg: "image/svg+xml",
+	ico: "image/x-icon",
+	png: "image/png",
+	jpg: "image/jpeg",
+	jpeg: "image/jpeg",
+	webp: "image/webp",
+	gif: "image/gif",
+	woff2: "font/woff2",
+	woff: "font/woff",
+	ttf: "font/ttf",
+	pdf: "application/pdf",
+};
+
+function contentType( path: string ): string {
+	const dot = path.lastIndexOf( "." );
+	return ( dot >= 0 ? CONTENT_TYPES[path.slice( dot + 1 ).toLowerCase()] : undefined ) ?? "application/octet-stream";
+}
+
+
+===== FILE: ./core/server/mode.ts =====
+// @project-metadata
+// Path: core/server/mode.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Tryb pisania strony (`deno task dev`). Ustawia go mod.ts ze zmiennej RELOAD; silnik nie czyta zmiennych sam.
+ * W tym trybie:
+ *   - błąd przy starcie i przy rysowaniu strony pokazuje strona błędu (core/page/error-page.ts), a nie terminal i goły 500;
+ *   - sprawdzenia z [dev] warn-only (core/config/project.ts) dają ostrzeżenie na pasku zamiast zatrzymać start;
+ *   - ErrorBoundary pokazuje w miejscu komponentu czerwoną ramkę z błędem (core/page/error-boundary.ts);
+ *   - błąd ożywiania pokazuje się w rogu strony (core/page/dev-notices.ts).
+ * `start`, `ghpages`, `routes` i `doctor` działają zawsze ściśle.
+ */
+let dev = false;
+
+export function setDevMode( on: boolean ): void {
+	dev = on;
+}
+
+export const isDevMode = (): boolean => dev;
+
+
+===== FILE: ./core/server/start.tsx =====
+// @project-metadata
+// Path: core/server/start.tsx
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/** @jsxFrag Fragment */
+
+import { type Context, Hono } from "@hono/hono";
+import { Error404PageNotFound } from "../routes/not-found.tsx";
+import { type Config, readConfig, type WarnOnly } from "../config/project.ts";
+import { buildSiteGuide, type RoutesGuide, type SiteGuide } from "../routes/guidebar.tsx";
+import { checkLibraries } from "../config/library-versions.ts";
+import { isDevMode } from "./mode.ts";
+import { errorPage } from "../page/error-page.ts";
+import { type DenoConfig, importMap, katexStylesheet, readDenoConfig } from "../config/importmap.ts";
+import { type ProvidedHljs, type ProvidedKatex, provideHljs, provideKatex } from "../pipes/libraries.ts";
+import { PageShell } from "../page/shell.tsx";
+import { h, type ProvidedPreact, providePreact } from "../preact/bridge.ts";
+import { inProject, setProject } from "../paths/project.ts";
+import { importFile } from "../paths/import-file.ts";
+import { serveAssets } from "./assets.ts";
+import { ASSETS, HYDRATION_FILE, orphanCss, pageStyles, shellCss, usedModules } from "../page/styles.ts";
+import { findLayouts } from "../routes/layouts.ts";
+import { collectParts, PARTS_PATH, PartsOverview } from "../routes/parts-overview.tsx";
+import { checkStateScope, findStates } from "../routes/state-scope.ts";
+import { prepareBrowserModules } from "../loader/partial-hydration-modules.ts";
+import type { ComponentChildren, FunctionComponent, VNode } from "../preact/types.ts";
+
+/** Biblioteki, które projekt podaje silnikowi (powód: core/preact/bridge.ts). */
+export interface Provided {
+	/** `import * as preact from "preact"` */
+	readonly preact: ProvidedPreact;
+	/** `import { renderToString } from "preact-render-to-string"` */
+	// deno-lint-ignore no-explicit-any
+	readonly renderToString: ( node: any ) => string;
+	/** `import hljs from "highlight.js/lib/common"` — potrzebne, gdy strona używa Tec z kolorami */
+	readonly hljs?: ProvidedHljs;
+	/** `import katex from "katex"` — potrzebne, gdy strona używa Tex */
+	readonly katex?: ProvidedKatex;
+}
+
+/** Działający silnik: odpowiada na zapytania i zna adresy wszystkich stron. */
+export type Engine = readonly [ answer: ( request: Request ) => Response | Promise<Response>, addresses: readonly string[] ];
+
+/** Strona wczytana przez silnik: adres, plik, moduł, ramy z modułami i graf importów strony z ramami. */
+type LoadedPage = readonly [ address: string, file: URL, pageModule: PageModule, layouts: readonly (readonly [ file: URL, pageModule: LayoutModule ])[], used: readonly string[] ];
+
+/** Wynik loadPages: ustawienia projektu, deno.json, ożywiane komponenty, strony, adresy, nawigacja i opis stron. */
+export type LoadedSite = readonly [
+	config: readonly [ language: string, defaultTitle: string, browserImports: readonly string[], loader: Config["loader"] ],
+	denoConfig: DenoConfig,
+	hydrated: readonly string[],
+	pages: readonly LoadedPage[],
+	addresses: readonly string[],
+	guide: SiteGuide,
+	routes: readonly RouteInfo[],
+	/** błędy zamienione na ostrzeżenia przez [dev] warn-only; poza trybem dev zawsze puste */
+	warnings: readonly string[],
+];
+
+/** Strona tak, jak ją widzi silnik: adres, własny `title` (albo brak), `guide`, ramy i pliki stanu od zewnętrznych (dla polecenia `routes`). */
+export type RouteInfo = readonly [ address: string, title: string | undefined, guide: RoutesGuide | undefined, layouts: readonly URL[], states: readonly URL[] ];
+
+/**
+ * Moduł strony: domyślny eksport to komponent; opcjonalny `export const title = "…"` to <title>,
+ * a opcjonalny `export const guide = RoutesGuide( { pos, name?, tag? } )` — jej miejsce w nawigacji (core/routes/guidebar.tsx).
+ */
+interface PageModule {
+	readonly default: FunctionComponent;
+	readonly title?: string;
+	readonly guide?: RoutesGuide;
+}
+
+/** Moduł ramy (_layout.tsx): domyślny eksport to komponent, który dostaje stronę jako `children`. */
+interface LayoutModule {
+	readonly default: FunctionComponent<{ children?: ComponentChildren }>;
+}
+
+/** [adres, plik] każdego index.tsx w katalogu i podkatalogach; folder zaczynający się od „_” nie jest adresem. */
+async function* findPages( directory: URL, address: string ): AsyncGenerator<readonly [ address: string, file: URL ]> {
+	for await ( const entry of Deno.readDir( directory ) ) {
+		if ( entry.isFile && entry.name === "index.tsx" ) yield [ address === "" ? "/" : address, new URL( "index.tsx", directory ) ];
+		else if ( entry.isDirectory && !entry.name.startsWith( "_" ) ) yield* findPages( new URL( `${encodeURIComponent( entry.name )}/`, directory ), `${address}/${entry.name}` );
+	}
+}
+
+/**
+ * Wczytuje strony projektu tak, jak widzi je silnik: ustawia projekt i biblioteki, szuka stron i ich ram,
+ * sprawdza zasięg _state.ts, importuje moduły stron i ram i buduje nawigację. Błędy zatrzymują start.
+ * Kodu przeglądarki nie przygotowuje: to robi createEngine, a polecenie `routes` (cli/routes.ts) go nie potrzebuje.
+ * `checkVersions = false`: bez porównania bibliotek ze spisem, bo `doctor` (cli/doctor/) robi to sam, wcześniej.
+ */
+export async function loadPages( startFile: string, { preact, hljs, katex }: Provided, checkVersions = true ): Promise<LoadedSite> {
+	// najpierw to, z czego korzystają moduły stron i części paczki
+	setProject( startFile );
+	providePreact( preact );
+	provideHljs( hljs );
+	provideKatex( katex );
+	// granice błędów (ErrorBoundary) także w renderToString; preact-render-to-string ma je domyślnie wyłączone
+	preact.options.errorBoundaries = true;
+
+	const { lang: language, title: defaultTitle, "browser-imports": browserImports, loader, dev } = await readConfig();
+	// [dev] warn-only: w trybie dev te błędy nie zatrzymują startu, tylko trafiają do terminala i na pasek strony
+	const softened: readonly WarnOnly[] = isDevMode() ? dev["warn-only"] : [];
+	const warnings: string[] = [];
+	const warn = ( message: string ) => {
+		warnings.push( message );
+		console.warn( `tsx-web [dev] warn-only: ${message}` );
+	};
+	const check = ( kind: WarnOnly, run: () => void ) => {
+		try {
+			run();
+		} catch ( error ) {
+			if ( !softened.includes( kind ) ) throw error;
+			warn( ( error as Error ).message );
+		}
+	};
+	const [ denoConfigFile, denoImports ] = await readDenoConfig();
+	if ( checkVersions ) check( "libraries", () => checkLibraries( [ denoConfigFile, denoImports ] ) );
+
+	const pageFiles = ( await Array.fromAsync( findPages( inProject( "web/routes/" ), "" ) ) ).toSorted( ( [ a ], [ b ] ) => a.localeCompare( b ) );
+	// ramy i graf importów każdej strony: z grafów bierzemy ożywiane komponenty i sprawdzamy zasięg _state.ts
+	const graphs = await Promise.all( pageFiles.map( async ( [ , file ] ) => {
+		const layouts = await findLayouts( file );
+		const used = await usedModules( [ file, ...layouts ] );
+		check( "state-scope", () => checkStateScope( file, used ) );
+		return [ layouts, used ] as const;
+	} ) );
+	const hydrated = [ ...new Set( graphs.flatMap( ( [ , used ] ) => used.filter( ( url ) => HYDRATION_FILE.test( url ) ) ) ) ].toSorted();
+	for ( const url of hydrated ) {
+		if ( url.startsWith( inProject( ASSETS ).href ) ) {
+			throw new Error( `${url}: ożywiany komponent nie może leżeć w ${ASSETS} — serwer podaje stamtąd pliki bez zamiany na JavaScript` );
+		}
+	}
+	// najpierw wszystkie moduły: nawigacja potrzebuje wpisów wszystkich stron, zanim przyjdzie pierwsze żądanie
+	const loadedPages: LoadedPage[] = [];
+	for ( const [ [ address, file ], [ layouts, used ] ] of pageFiles.map( ( s, i ) => [ s, graphs[i] ?? [ [], [] ] ] as const ) ) {
+		const pageModule = await importFile<PageModule>( file );
+		if ( typeof pageModule.default !== "function" ) throw new Error( `${file.pathname}: brak domyślnego eksportu komponentu strony` );
+		const layoutModules: (readonly [ URL, LayoutModule ])[] = [];
+		for ( const layout of layouts ) {
+			const m = await importFile<LayoutModule>( layout );
+			if ( typeof m.default !== "function" ) throw new Error( `${layout.pathname}: brak domyślnego eksportu komponentu ramy` );
+			layoutModules.push( [ layout, m ] );
+		}
+		loadedPages.push( [ address, file, pageModule, layoutModules, used ] );
+	}
+	const pageAddresses = pageFiles.map( ( [ address ] ) => address );
+	const guide = buildSiteGuide(
+		loadedPages.flatMap( ( [ address, file, { guide } ] ) => guide === undefined ? [] : [ [ address, guide, file.pathname ] as const ] ),
+		pageAddresses,
+		softened.includes( "guide" ) ? warn : undefined,
+	);
+
+	const routes = await Promise.all(
+		loadedPages.map( async (
+			[ address, file, { title, guide }, layouts ],
+		): Promise<RouteInfo> => [ address, title, guide, layouts.map( ( [ url ] ) => url ), await findStates( file ) ] ),
+	);
+	return [ [ language, defaultTitle, browserImports, loader ], [ denoConfigFile, denoImports ], hydrated, loadedPages, pageAddresses, guide, routes, warnings ];
+}
+
+/**
+ * Przygotowuje silnik dla projektu. Portu nie otwiera i nie wie nic o poleceniach; łączy to mod.ts.
+ *
+ * Strony to pliki web/routes/**\/index.tsx, a ich katalog to adres:
+ *   web/routes/index.tsx                  → /
+ *   web/routes/dokumentacja/index.tsx     → /dokumentacja   (i /dokumentacja/)
+ *   web/routes/a/b/index.tsx              → /a/b
+ * Nowy katalog z index.tsx = nowa strona; serwer skanuje przy starcie (--watch restartuje go po zmianie).
+ * Folder zaczynający się od „_” nie jest adresem. W folderze trasy mogą leżeć też:
+ *   _layout.tsx  rama tej strony i stron pod nią (core/routes/layouts.ts), z _layout.css w warstwie `layout`
+ *   _state.ts    stan tej strony i stron pod nią (core/routes/state-scope.ts, core/page/state.ts)
+ *
+ * `headScript`: dodatkowy skrypt w <head> każdej strony, np. samoczynne przeładowanie przy testach.
+ */
+export async function createEngine( startFile: string, provided: Provided, headScript?: string ): Promise<Engine> {
+	const { renderToString } = provided;
+	const [ [ language, defaultTitle, browserImports, loader ], [ denoConfigFile, denoImports ], hydrated, loadedPages, pageAddresses, guide, , warnings ] = await loadPages(
+		startFile,
+		provided,
+	);
+	const app = new Hono();
+
+	const [ browserCode, withTec ] = await prepareBrowserModules( denoConfigFile, loader, hydrated );
+	// ożywiany komponent z Tec potrzebuje highlight.js także w przeglądarce
+	const browserImportMap = importMap( denoImports, withTec && !browserImports.includes( "highlight.js/" ) ? [ ...browserImports, "highlight.js/" ] : browserImports );
+
+	/** HTML strony: szkielet, nawigacja (zaznacza gałąź `address`) i treść. */
+	const page = ( title: string, body: VNode, css: string, address: string, katexCss?: string ) =>
+		"<!DOCTYPE html>" + renderToString(
+			<PageShell
+				title={title}
+				language={language}
+				css={css}
+				katexCss={katexCss}
+				importMap={browserImportMap}
+				guide={guide}
+				address={address}
+				headScript={headScript}
+				dev={isDevMode()}
+				warnings={warnings}
+			>
+				{body}
+			</PageShell>,
+		);
+
+	for ( const [ address, file, pageModule, layouts, used ] of loadedPages ) {
+		const { default: Page, title = defaultTitle } = pageModule;
+		// CSS: baza + komponenty z grafu importów strony i jej ram + _layout.css ram + index.css obok index.tsx (core/page/styles.ts)
+		const [ css, usedParts ] = await pageStyles( used, layouts.map( ( [ layout ] ) => new URL( "_layout.css", layout ) ), new URL( "index.css", file ) );
+		const katexCss = usedParts.includes( "@cis/tsx-web/pipes/tex" ) ? katexStylesheet( denoImports ) : undefined;
+		// strona w ramach: od wewnętrznej do zewnętrznej
+		const content = () => layouts.reduceRight<VNode>( ( child, [ , { default: Layout } ] ) => <Layout>{child}</Layout>, <Page /> );
+		const handler = ( c: Context ) => c.html( page( title, content(), css, address, katexCss ) );
+		app.get( address, handler );
+		if ( address !== "/" ) app.get( `${address}/`, handler );
+	}
+
+	// dev: strona /__parts z częściami wszystkich stron i ich podglądem (core/routes/parts-overview.tsx)
+	if ( isDevMode() ) {
+		const parts = await collectParts( loadedPages.map( ( [ address, , , , used ] ) => [ address, used ] as const ) );
+		const allUsed = [ ...new Set( loadedPages.flatMap( ( [ , , , , used ] ) => used ) ) ].toSorted();
+		const [ partsCss, partsUsed ] = await pageStyles( allUsed, [] );
+		const partsKatex = partsUsed.includes( "@cis/tsx-web/pipes/tex" ) ? katexStylesheet( denoImports ) : undefined;
+		app.get( PARTS_PATH, ( c ) => c.html( page( "Części projektu", <PartsOverview rows={parts} />, partsCss, PARTS_PATH, partsKatex ) ) );
+	}
+
+	console.log( `pages: ${pageAddresses.join( " " )}` );
+	if ( isDevMode() ) console.log( `parts: ${PARTS_PATH}` );
+	for ( const css of await orphanCss() ) console.warn( `${css}: brak pliku .tsx o tej samej nazwie — ten CSS nie trafi na żadną stronę` );
+
+	// --- 404: wszystko, czego nie obsłużyły strony, kod przeglądarki ani web/assets/ → mapa stron ---
+	// strona 404 należy do silnika: ma tylko CSS powłoki
+	const css404 = shellCss();
+	app.notFound( ( c ) => c.html( page( "404 — nie ma takiej strony", <Error404PageNotFound address={c.req.path} pages={pageAddresses} />, css404, c.req.path ), 404 ) );
+
+	// --- kod przeglądarki: moduł startowy, ożywiane komponenty i to, co importują ---
+	app.get( "*", ( c, next ) => {
+		const js = browserCode( c.req.path );
+		if ( js === null ) return next();
+		return c.body( js, 200, {
+			"content-type": "text/javascript; charset=utf-8",
+			"cache-control": "no-cache",
+		} );
+	} );
+
+	// błąd przy rysowaniu strony: w trybie dev strona błędu z adresem, poza nim zwykłe 500 (jak domyślnie w Hono)
+	app.onError( ( error, c ) => {
+		console.error( error );
+		return isDevMode() ? c.html( errorPage( error, headScript, c.req.path ), 500 ) : c.text( "Internal Server Error", 500 );
+	} );
+
+	// --- pliki projektu z web/assets/ ---
+	app.get( "*", serveAssets( inProject( "web/assets/" ) ) );
+
+	return [ ( request ) => app.fetch( request ), pageAddresses ];
+}
+
+

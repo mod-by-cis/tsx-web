@@ -1,0 +1,187 @@
+# source: local (bb84fc4)
+# pattern: ./templates/**/*
+
+===== FILE: ./templates/gitattributes.txt =====
+# Pliki tworzone przez programy: GitHub zwija je w porównaniach i nie liczy do statystyk języków
+deno.lock linguist-generated
+types/*.d.ts linguist-generated
+vendor/** linguist-vendored
+
+# Strażnik w .githooks/ czyta powłoka sh, która nie przyjmuje końców wierszy z Windows
+.githooks/* text eol=lf
+
+
+===== FILE: ./templates/githooks-no-npm.sh =====
+
+# Projekt bez Node i npm: żadnego package.json ani importów npm: i node: w plikach do commita
+git ls-files --cached --error-unmatch package.json >/dev/null 2>&1 &&
+	stop "Remove package.json: this project does not use npm." "Usuń package.json: ten projekt nie używa npm."
+git grep --cached -nE "[\"'](npm|node):" -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mts' '*.json' '*.jsonc' ':!types/' ':!vendor/' &&
+	stop "Imports listed above use npm: or node:." "Importy wypisane wyżej używają npm: albo node:."
+exit 0
+
+
+===== FILE: ./templates/githooks-pre-commit.sh =====
+#!/bin/sh
+# Strażnik: Git uruchamia go przed każdym commitem. Błąd zatrzymuje commit.
+# Włączenie, raz po sklonowaniu: git config core.hooksPath .githooks
+
+stop() {
+	echo
+	echo "EN  Commit stopped. $1"
+	echo "PL  Commit zatrzymany. $2"
+	exit 1
+}
+
+deno fmt --check --quiet || stop "To fix the formatting: deno fmt" "Aby poprawić format: deno fmt"
+deno lint --quiet || stop "Fix the errors listed above." "Popraw błędy wypisane wyżej."
+
+
+===== FILE: ./templates/gitignore.txt =====
+# Ten plik czytają też deno fmt i deno lint: co tu jest, tego nie ruszają.
+
+# rzeczy odłożone do usunięcia
+trash/
+
+# wynik `deno task ghpages`; usuń ten wiersz, jeśli publikujesz dist/ z repozytorium
+dist/
+
+# pliki robocze Deno
+.deno/
+coverage/
+*.lcov
+
+# Node nie jest tu używany; gdyby jakiś program założył ten folder, nie trafi do repozytorium
+node_modules/
+
+# pliki systemów
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+
+===== FILE: ./templates/index.tsx.txt =====
+import { RoutesGuide } from "@cis/tsx-web/routes/guidebar";
+import { Title } from "@cis/tsx-web/routes/bindtitle";
+
+/** Miejsce strony w nawigacji (guidebar). */
+export const guide = RoutesGuide( { pos: "A", name: "Start" } );
+
+export default function WebPage() {
+	return (
+		<main class="page">
+			<Title level="h1">Strona działa</Title>
+			<p>
+				To jest plik <code>web/routes/index.tsx</code>. Nowy folder z plikiem <code>index.tsx</code> to nowa strona.
+			</p>
+		</main>
+	);
+}
+
+
+===== FILE: ./templates/new/element.tsx.txt =====
+import type { ComponentChildren } from "@cis/tsx-web/remap/preact";
+
+/** Element: nowy znacznik HTML, rysowany na serwerze. */
+export function {{Name}}( { children }: { children?: ComponentChildren } ) {
+	return <div class="{{kebab}}">{children}</div>;
+}
+
+/** Podgląd na stronie /__parts w deno task dev. */
+export const preview = () => <{{Name}}>przykładowa treść</{{Name}}>;
+
+
+===== FILE: ./templates/new/fragment.tsx.txt =====
+import type { ComponentChildren } from "@cis/tsx-web/remap/preact";
+
+/** Fragment: gotowa część strony. */
+export function {{Name}}( { children }: { children?: ComponentChildren } ) {
+	return <section class="{{kebab}}">{children}</section>;
+}
+
+/** Podgląd na stronie /__parts w deno task dev. */
+export const preview = () => <{{Name}}>przykładowa treść</{{Name}}>;
+
+
+===== FILE: ./templates/new/hydration.tsx.txt =====
+import { useState } from "@cis/tsx-web/remap/preact/hooks";
+import { hydrate } from "@cis/tsx-web/page/hydration";
+
+/** Ożywa w przeglądarce: reaguje na kliknięcia. */
+function {{Name}}() {
+	const [ count, setCount ] = useState( 0 );
+	return (
+		<button type="button" class="{{kebab}}" onClick={() => setCount( count + 1 )}>
+			{{label}}: {count}
+		</button>
+	);
+}
+
+const {{Name}}Hydrated = hydrate( import.meta.url, {{Name}} );
+export default {{Name}}Hydrated;
+
+/** Podgląd na stronie /__parts w deno task dev. */
+export const preview = () => <{{Name}}Hydrated />;
+
+
+===== FILE: ./templates/new/layout.tsx.txt =====
+import type { ComponentChildren } from "@cis/tsx-web/remap/preact";
+
+/** Rama strony z tego folderu i stron pod nią; strona przychodzi jako `children`. */
+export default function Layout( { children }: { children?: ComponentChildren } ) {
+	return <div class="{{kebab}}">{children}</div>;
+}
+
+
+===== FILE: ./templates/new/page.tsx.txt =====
+export default function {{Name}}() {
+	return (
+		<main>
+			<h1>{{label}}</h1>
+		</main>
+	);
+}
+
+
+===== FILE: ./templates/new/state.ts.txt =====
+import { signal } from "@cis/tsx-web/remap/@preact/signals";
+import { sessionState } from "@cis/tsx-web/page/state";
+
+/** Wspólne dla strony z tego folderu i stron pod nią; wartość przetrwa przejście na inną stronę. */
+export const counter = sessionState( import.meta.url, "counter", signal( 0 ) );
+
+
+===== FILE: ./templates/styles.css =====
+/* Style całej strony. Wygrywają ze stylami silnika, komponentów i sekcji. */
+
+
+===== FILE: ./templates/tsconfig.json =====
+{
+	// Tylko dla TypeScriptu w edytorze. Deno używa deno.json albo deno.jsonc.
+	"compilerOptions": {
+		"target": "esnext",
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"lib": ["esnext", "dom", "dom.iterable", "dom.asynciterable"],
+		"jsx": "react-jsx",
+		"jsxImportSource": "preact",
+		"types": [],
+		"skipLibCheck": true,
+		"strict": true,
+		"noEmit": true,
+		"allowImportingTsExtensions": true
+	},
+	"include": ["**/*.ts", "**/*.tsx"]
+}
+
+
+===== FILE: ./templates/vscode-extensions.jsonc =====
+{
+	// Rozszerzenia VS Code polecane w tym projekcie / VS Code extensions recommended for this project
+	"recommendations": [
+		// TypeScript 7: edytor i loader "loader without node" / the editor and "loader without node"
+		"TypeScriptTeam.native-preview"
+	]
+}
+
+

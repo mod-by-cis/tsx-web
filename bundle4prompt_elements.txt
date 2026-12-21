@@ -1,0 +1,1219 @@
+# source: local (bb84fc4)
+# pattern: ./elements/**/*.{ts|tsx|css}
+
+===== FILE: ./elements/Cockpit.elements.css =====
+/*
+ * @project-metadata
+ * Path: elements/Cockpit.elements.css
+ * Author: Jan Roman Cisowski
+ * ORCID: https://orcid.org/0009-0009-2907-3792
+ * Repository: https://github.com/mod-by-cis/tsx-web
+ */
+
+.cockpit {
+	position: relative;
+	display: flex;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 0;
+}
+
+.cockpit-fill {
+	width: 100%;
+	height: 100%;
+}
+
+.cockpit:fullscreen {
+	width: 100%;
+	height: 100%;
+}
+
+.cockpit-frame {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+}
+
+/* axisMode: korzeń */
+.cockpit-axis-RowCol .cockpit-frame {
+	flex-direction: row;
+}
+
+.cockpit-axis-RowColReversed .cockpit-frame {
+	flex-direction: row-reverse;
+}
+
+.cockpit-axis-ColRow .cockpit-frame {
+	flex-direction: column;
+}
+
+.cockpit-axis-ColRowReversed .cockpit-frame {
+	flex-direction: column-reverse;
+}
+
+.cockpit-main,
+.cockpit-vertical {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+}
+
+.cockpit-main {
+	flex-direction: row;
+}
+
+.cockpit-vertical {
+	flex-direction: column;
+}
+
+.cockpit-body {
+	position: relative;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+}
+
+.cockpit-drawer {
+	flex: none;
+	min-width: 0;
+	min-height: 0;
+}
+
+.cockpit-drawer[hidden],
+.cockpit-resize[hidden] {
+	display: none;
+}
+
+.cockpit-resize {
+	flex: none;
+	touch-action: none;
+	background: rgb(128 128 128 / 0.2);
+}
+
+.cockpit-resize:hover {
+	background: rgb(128 128 128 / 0.45);
+}
+
+.cockpit-resize-left,
+.cockpit-resize-right {
+	width: 6px;
+	cursor: col-resize;
+}
+
+.cockpit-resize-top,
+.cockpit-resize-bottom {
+	height: 6px;
+	cursor: row-resize;
+}
+
+/* Brak wbudowanego wyboru pozycjonowania (fixed/absolute), backdropu ani trybu interakcji modalów. */
+.cockpit-modals {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+}
+
+.cockpit-modal {
+	pointer-events: auto;
+}
+
+/* overlay: szuflady nad ciałem, przy swojej krawędzi Cockpitu */
+.cockpit-overlay-always .cockpit-drawer {
+	position: absolute;
+	z-index: 10;
+	background: Canvas;
+	max-width: 100%;
+	max-height: 100%;
+}
+
+.cockpit-overlay-always .cockpit-drawer-left {
+	top: 0;
+	bottom: 0;
+	left: 0;
+}
+
+.cockpit-overlay-always .cockpit-drawer-right {
+	top: 0;
+	right: 0;
+	bottom: 0;
+}
+
+.cockpit-overlay-always .cockpit-drawer-top {
+	top: 0;
+	right: 0;
+	left: 0;
+}
+
+.cockpit-overlay-always .cockpit-drawer-bottom {
+	right: 0;
+	bottom: 0;
+	left: 0;
+}
+
+.cockpit-overlay-always .cockpit-resize {
+	display: none;
+}
+
+@media (max-width: 1023px) {
+	.cockpit-overlay-narrow .cockpit-drawer {
+		position: absolute;
+		z-index: 10;
+		background: Canvas;
+		max-width: 100%;
+		max-height: 100%;
+	}
+
+	.cockpit-overlay-narrow .cockpit-drawer-left {
+		top: 0;
+		bottom: 0;
+		left: 0;
+	}
+
+	.cockpit-overlay-narrow .cockpit-drawer-right {
+		top: 0;
+		right: 0;
+		bottom: 0;
+	}
+
+	.cockpit-overlay-narrow .cockpit-drawer-top {
+		top: 0;
+		right: 0;
+		left: 0;
+	}
+
+	.cockpit-overlay-narrow .cockpit-drawer-bottom {
+		right: 0;
+		bottom: 0;
+		left: 0;
+	}
+
+	.cockpit-overlay-narrow .cockpit-resize {
+		display: none;
+	}
+}
+
+
+===== FILE: ./elements/Cockpit.elements.tsx =====
+// @project-metadata
+// Path: elements/Cockpit.elements.tsx
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** @jsxRuntime classic */
+/** @jsx h */
+
+/**
+ * Element Cockpit: szkielet widoku roboczego — ciało (`body`), szuflady po czterech stronach i modale.
+ *
+ * Cockpit nie ma własnego stanu: to, czy szuflada jest otwarta, jak jest szeroka i który modal widać,
+ * podaje miejsce użycia. W ożywianym komponencie (`*.hydration.tsx`) stan trzyma komponent, a Cockpit
+ * tylko go pokazuje; zmianę szerokości szuflady zgłasza przez `onResize`.
+ *
+ * ```tsx
+ * import { Cockpit } from "@cis/tsx-web/elements/cockpit";
+ *
+ * <Cockpit
+ * 	axisMode="RowCol"
+ * 	fill
+ * 	defaultKeepMounted
+ * 	body={<canvas />}
+ * 	left={[ { id: "ustawienia", open: panelOtwarty, size: `${szerokosc}px`, resize: { enabled: true }, content: <Ustawienia /> } ]}
+ * 	onResize={( _strona, _szuflada, px ) => setSzerokosc( px )}
+ * />
+ * ```
+ *
+ * @module
+ */
+import { cx } from "../core/page/class-names.ts";
+import { h } from "../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../core/preact/types.ts";
+
+/** Strona, przy której stoi szuflada. */
+export type CockpitSide = "top" | "bottom" | "left" | "right";
+
+/**
+ * Układ: pierwsza część nazwy to korzeń, druga — środek.
+ * "RowCol" — na korzeniu Row: lewa i prawa na całą wysokość, w środku Col: górna, ciało, dolna;
+ * "ColRow" — na korzeniu Col: górna i dolna na całą szerokość, w środku Row: lewa, ciało, prawa;
+ * "…Reversed" — para na korzeniu zamienia się stronami ("RowColReversed": lewa ↔ prawa, "ColRowReversed": górna ↔ dolna).
+ */
+export type CockpitAxisMode = "ColRow" | "RowCol" | "ColRowReversed" | "RowColReversed";
+
+/** Uchwyt zmiany rozmiaru przed szufladą albo za nią (w kolejności dokumentu). */
+export type CockpitResizePlacement = "before" | "after";
+
+/** Kolejność szuflad z jednej strony: jak podano, odwrotnie albo według `order`. */
+export type CockpitDrawerOrder = "as-given" | "reverse" | "stack";
+
+/**
+ * Gdzie stoją szuflady:
+ * "never" — obok ciała, ściskają je;
+ * "narrow" — nad ciałem tylko na wąskim ekranie (poniżej 1024 px), na szerokim obok;
+ * "always" — zawsze nad ciałem.
+ * Nad ciałem uchwyty zmiany rozmiaru są ukryte.
+ */
+export type CockpitOverlay = "never" | "narrow" | "always";
+
+/** Jedna szuflada. */
+export interface CockpitDrawer {
+	/** id elementu; zwracane też w `onResize` */
+	id?: string | undefined;
+	/** zawartość szuflady */
+	content: ComponentChildren;
+	/** czy szuflada jest widoczna */
+	open: boolean;
+	/** czy zamknięta szuflada zostaje w dokumencie (ukryta), żeby jej zawartość zachowała stan; domyślnie `defaultKeepMounted` */
+	keepMounted?: boolean | undefined;
+	/** szerokość (boczne) albo wysokość (górna, dolna), np. "18rem", "320px" */
+	size?: string | undefined;
+	/** uchwyt zmiany rozmiaru tej szuflady; gdy brak — ustawienie strony z `CockpitProps.resize` */
+	resize?: CockpitResizeConfig | undefined;
+	/** miejsce w kolejności przy `drawerOrder: "stack"` */
+	order?: number | undefined;
+	/** dodatkowe klasy szuflady */
+	class?: string | undefined;
+}
+
+/** Uchwyt zmiany rozmiaru szuflad jednej strony. */
+export interface CockpitResizeConfig {
+	/** czy pokazać uchwyt */
+	enabled: boolean;
+	/** przed szufladą albo za nią; domyślnie od strony ciała */
+	placement?: CockpitResizePlacement | undefined;
+	/** dodatkowe klasy uchwytu */
+	class?: string | undefined;
+}
+
+/** Zawartość strony: zwykła treść (zawsze widoczna) albo lista szuflad. */
+export type CockpitSlot = ComponentChildren | readonly CockpitDrawer[];
+
+/** Modal: okno nad całym Cockpitem. */
+export interface CockpitModal {
+	/** id elementu */
+	id: string;
+	/** czy modal jest widoczny */
+	open: boolean;
+	/** zawartość modala */
+	content: ComponentChildren;
+	/** dodatkowe klasy modala */
+	class?: string | undefined;
+}
+
+/** Która szuflada zmienia rozmiar: jej `id` i numer na liście strony. */
+export interface CockpitDrawerRef {
+	/** `id` szuflady, jeśli podano */
+	readonly id: string | undefined;
+	/** numer szuflady na liście tej strony (od 0); dla zwykłej treści 0 */
+	readonly index: number;
+}
+
+/** Odwołanie do korzenia Cockpitu: obiekt z `useRef` albo funkcja. */
+export type CockpitRootRef = { current: HTMLDivElement | null } | (( el: HTMLDivElement | null ) => void);
+
+/** Właściwości `Cockpit`. */
+export interface CockpitProps {
+	/** ciało: główna zawartość, np. canvas albo svg */
+	body: ComponentChildren;
+	/** układ: co na korzeniu, co w środku, czy para na korzeniu jest odwrócona */
+	axisMode: CockpitAxisMode;
+	/** wypełnia rodzica (100% szerokości i wysokości) */
+	fill: boolean;
+	/** czy zamknięte szuflady zostają w dokumencie (ukryte), żeby ich zawartość zachowała stan */
+	defaultKeepMounted: boolean;
+	/** górna strona */
+	top?: CockpitSlot | undefined;
+	/** dolna strona */
+	bottom?: CockpitSlot | undefined;
+	/** lewa strona */
+	left?: CockpitSlot | undefined;
+	/** prawa strona */
+	right?: CockpitSlot | undefined;
+	/** uchwyty zmiany rozmiaru dla wybranych stron; szuflada może to zmienić własnym `resize` */
+	resize?: Partial<Record<CockpitSide, CockpitResizeConfig>> | undefined;
+	/** szuflady obok ciała czy nad nim; domyślnie "never" */
+	overlay?: CockpitOverlay | undefined;
+	/** kolejność szuflad z jednej strony; domyślnie "as-given" */
+	drawerOrder?: CockpitDrawerOrder | undefined;
+	/** modale */
+	modals?: readonly CockpitModal[] | undefined;
+	/** dodatkowe klasy całości */
+	class?: string | undefined;
+	/** styl korzenia, np. "height: 30rem; --zmienna: 1px" */
+	style?: string | undefined;
+	/** odwołanie do korzenia (np. dla pełnego ekranu albo pomiaru szerokości) */
+	rootRef?: CockpitRootRef | undefined;
+	/** woła się w trakcie przeciągania uchwytu: nowy rozmiar szuflady w pikselach (działa w ożywianym komponencie) */
+	onResize?: (( side: CockpitSide, drawer: CockpitDrawerRef, sizePx: number ) => void) | undefined;
+}
+
+type ResizeHandler = CockpitProps["onResize"];
+
+const isDrawerArray = ( slot: CockpitSlot ): slot is readonly CockpitDrawer[] => Array.isArray( slot );
+
+/** Czy strona jest pozioma (szuflada ma szerokość) czy pionowa (wysokość). */
+const isSideways = ( side: CockpitSide ): boolean => side === "left" || side === "right";
+
+/** Domyślnie uchwyt stoi od strony ciała. */
+const defaultResizePlacement = ( side: CockpitSide ): CockpitResizePlacement => side === "left" || side === "top" ? "after" : "before";
+
+function orderDrawers( drawers: readonly CockpitDrawer[], orderMode: CockpitDrawerOrder | undefined ): readonly { drawer: CockpitDrawer; index: number }[] {
+	const indexed = drawers.map( ( drawer, index ) => ( { drawer, index } ) );
+	if ( orderMode === "reverse" ) return [ ...indexed ].reverse();
+	if ( orderMode === "stack" ) return [ ...indexed ].sort( ( a, b ) => ( a.drawer.order ?? a.index ) - ( b.drawer.order ?? b.index ) );
+	return indexed;
+}
+
+/**
+ * Obsługa przeciągania uchwytu, bez własnego stanu: początek ruchu trzyma sam uchwyt w `dataset`.
+ * Kierunek liczy się z położenia szuflady względem uchwytu na ekranie, więc działa też przy odwróconych stronach.
+ */
+function resizeHandlers( side: CockpitSide, ref: CockpitDrawerRef, placement: CockpitResizePlacement, onResize: ResizeHandler ): Record<string, unknown> {
+	if ( onResize === undefined ) return {};
+	const sideways = isSideways( side );
+	const position = ( e: PointerEvent ): number => sideways ? e.clientX : e.clientY;
+	return {
+		onPointerDown: ( e: PointerEvent ) => {
+			const handle = e.currentTarget;
+			if ( !( handle instanceof HTMLElement ) ) return;
+			const drawer = placement === "after" ? handle.previousElementSibling : handle.nextElementSibling;
+			if ( !( drawer instanceof HTMLElement ) ) return;
+			const [ d, u ] = [ drawer.getBoundingClientRect(), handle.getBoundingClientRect() ];
+			const drawerFirst = sideways ? d.left < u.left : d.top < u.top;
+			handle.dataset.start = String( position( e ) );
+			handle.dataset.size = String( sideways ? d.width : d.height );
+			handle.dataset.sign = drawerFirst ? "1" : "-1";
+			handle.setPointerCapture( e.pointerId );
+		},
+		onPointerMove: ( e: PointerEvent ) => {
+			const handle = e.currentTarget;
+			if ( !( handle instanceof HTMLElement ) || !handle.hasPointerCapture( e.pointerId ) ) return;
+			const { start, size, sign } = handle.dataset;
+			const next = Number( size ) + Number( sign ) * ( position( e ) - Number( start ) );
+			onResize( side, ref, Math.max( 0, Math.round( next ) ) );
+		},
+		onPointerUp: ( e: PointerEvent ) => {
+			const handle = e.currentTarget;
+			if ( handle instanceof HTMLElement && handle.hasPointerCapture( e.pointerId ) ) handle.releasePointerCapture( e.pointerId );
+		},
+	};
+}
+
+function renderHandle(
+	side: CockpitSide,
+	ref: CockpitDrawerRef,
+	key: string,
+	hidden: boolean,
+	placement: CockpitResizePlacement,
+	resizeCfg: CockpitResizeConfig | undefined,
+	onResize: ResizeHandler,
+): VNode {
+	return (
+		<div
+			key={key}
+			hidden={hidden}
+			role="separator"
+			aria-orientation={isSideways( side ) ? "vertical" : "horizontal"}
+			data-resize-side={side}
+			class={cx( "cockpit-resize", `cockpit-resize-${side}`, resizeCfg?.class )}
+			{...resizeHandlers( side, ref, placement, onResize )}
+		/>
+	);
+}
+
+function renderSide(
+	side: CockpitSide,
+	slot: CockpitSlot | undefined,
+	defaultKeepMounted: boolean,
+	resizeCfg: CockpitResizeConfig | undefined,
+	drawerOrder: CockpitDrawerOrder | undefined,
+	onResize: ResizeHandler,
+): VNode[] {
+	if ( slot === undefined ) return [];
+	const placementOf = ( cfg: CockpitResizeConfig ): CockpitResizePlacement => cfg.placement ?? defaultResizePlacement( side );
+	const withHandle = ( aside: VNode, handle: VNode, placement: CockpitResizePlacement ): VNode[] => placement === "after" ? [ aside, handle ] : [ handle, aside ];
+
+	if ( !isDrawerArray( slot ) ) {
+		const ref: CockpitDrawerRef = { id: undefined, index: 0 };
+		const aside = (
+			<aside key={side} data-side={side} class={cx( "cockpit-drawer", `cockpit-drawer-${side}` )}>
+				{slot}
+			</aside>
+		);
+		if ( resizeCfg?.enabled !== true ) return [ aside ];
+		const placement = placementOf( resizeCfg );
+		return withHandle( aside, renderHandle( side, ref, `${side}-resize`, false, placement, resizeCfg, onResize ), placement );
+	}
+
+	return orderDrawers( slot, drawerOrder ).flatMap( ( { drawer, index } ) => {
+		const isOpen = drawer.open === true;
+		if ( !isOpen && !( drawer.keepMounted ?? defaultKeepMounted ) ) return [];
+
+		const styleParts: string[] = [];
+		if ( drawer.size !== undefined ) styleParts.push( `${isSideways( side ) ? "width" : "height"}: ${drawer.size}` );
+		if ( drawerOrder === "stack" && drawer.order !== undefined ) styleParts.push( `z-index: ${drawer.order}` );
+
+		const aside = (
+			<aside
+				key={drawer.id ?? `${side}-${index}`}
+				id={drawer.id}
+				hidden={!isOpen}
+				data-side={side}
+				data-open={isOpen ? "true" : "false"}
+				style={styleParts.length > 0 ? styleParts.join( "; " ) : undefined}
+				class={cx( "cockpit-drawer", `cockpit-drawer-${side}`, drawer.class )}
+			>
+				{drawer.content}
+			</aside>
+		);
+		const cfg = drawer.resize ?? resizeCfg;
+		if ( cfg?.enabled !== true ) return [ aside ];
+		const ref: CockpitDrawerRef = { id: drawer.id, index };
+		const placement = placementOf( cfg );
+		return withHandle( aside, renderHandle( side, ref, `${side}-resize-${index}`, !isOpen, placement, cfg, onResize ), placement );
+	} );
+}
+
+/** Szkielet widoku: ciało, szuflady po czterech stronach i modale. Stan (otwarcie, rozmiar) podaje miejsce użycia. */
+export function Cockpit( props: CockpitProps ): VNode {
+	const {
+		body,
+		axisMode,
+		fill,
+		defaultKeepMounted,
+		top,
+		bottom,
+		left,
+		right,
+		resize,
+		overlay = "never",
+		drawerOrder,
+		modals,
+		class: className,
+		style,
+		rootRef,
+		onResize,
+	} = props;
+
+	const side = ( s: CockpitSide, slot: CockpitSlot | undefined ) => renderSide( s, slot, defaultKeepMounted, resize?.[s], drawerOrder, onResize );
+	const bodyNode = <div class="cockpit-body">{body}</div>;
+
+	// pierwsza para stoi na korzeniu, druga razem z ciałem w środku
+	const content = axisMode === "RowCol" || axisMode === "RowColReversed"
+		? (
+			<div class="cockpit-frame">
+				{side( "left", left )}
+				<div class="cockpit-vertical">
+					{side( "top", top )}
+					{bodyNode}
+					{side( "bottom", bottom )}
+				</div>
+				{side( "right", right )}
+			</div>
+		)
+		: (
+			<div class="cockpit-frame">
+				{side( "top", top )}
+				<div class="cockpit-main">
+					{side( "left", left )}
+					{bodyNode}
+					{side( "right", right )}
+				</div>
+				{side( "bottom", bottom )}
+			</div>
+		);
+
+	const openModals = modals?.filter( ( modal ) => modal.open ) ?? [];
+
+	return (
+		<div
+			ref={rootRef}
+			style={style}
+			data-axis-mode={axisMode}
+			data-drawer-order={drawerOrder ?? "as-given"}
+			data-overlay={overlay}
+			class={cx( "cockpit", `cockpit-axis-${axisMode}`, `cockpit-overlay-${overlay}`, fill && "cockpit-fill", className )}
+		>
+			{content}
+			{openModals.length > 0 && (
+				<div class="cockpit-modals">
+					{openModals.map( ( modal ) => (
+						<div key={modal.id} id={modal.id} role="dialog" aria-modal="true" class={cx( "cockpit-modal", modal.class )}>
+							{modal.content}
+						</div>
+					) )}
+				</div>
+			)}
+		</div>
+	);
+}
+
+
+===== FILE: ./elements/HrefList.elements.css =====
+/*
+ * @project-metadata
+ * Path: elements/HrefList.elements.css
+ * Author: Jan Roman Cisowski
+ * ORCID: https://orcid.org/0009-0009-2907-3792
+ * Repository: https://github.com/mod-by-cis/tsx-web
+ */
+
+/* HrefList.elements.tsx — chuda stopka */
+.foot-bar {
+	position: sticky;
+	bottom: 0;
+	z-index: 100;
+	display: flex;
+	flex-direction: row;
+	/* „safe”: gdy linki się nie mieszczą, nie ucina początku, tylko przewija */
+	justify-content: safe center;
+	gap: 1.25rem;
+	overflow-x: auto;
+	white-space: nowrap;
+	padding: 0.2rem 1rem;
+	font-size: 0.75rem;
+	line-height: 1.6;
+	/* to samo szkło co w listwie u góry, kreska od strony treści */
+	background-color: rgb(16 17 22 / 0.75);
+	-webkit-backdrop-filter: blur(12px) saturate(1.4);
+	backdrop-filter: blur(12px) saturate(1.4);
+	border-top: 1px solid rgb(255 255 255 / 0.08);
+	scrollbar-width: none;
+	overscroll-behavior-x: contain;
+
+	& a {
+		flex: none;
+		color: #6b7280;
+		text-decoration: none;
+		transition: color 0.15s;
+	}
+	& a:hover {
+		color: #e4e4e6;
+	}
+	& a:focus-visible {
+		outline: 2px solid #4f85d8;
+		outline-offset: 2px;
+		border-radius: 2px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.foot-bar a {
+		transition: none;
+	}
+}
+
+
+===== FILE: ./elements/HrefList.elements.tsx =====
+// @project-metadata
+// Path: elements/HrefList.elements.tsx
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** @jsxRuntime classic */
+/** @jsx h */
+
+import { cx } from "../core/page/class-names.ts";
+import { h } from "../core/preact/bridge.ts";
+import type { VNode } from "../core/preact/types.ts";
+
+export interface HrefListItem {
+	name: string;
+	href: string;
+}
+
+export interface HrefListProps {
+	items: HrefListItem[];
+	class?: string;
+}
+
+/**
+ * Cienka stopka przyklejona do dołu okna.
+ *
+ *   <HrefList items={[
+ *     { name: "GitHub", href: "https://github.com/mod-by-cis/tsx-web" },
+ *     { name: "Facebook", href: "https://www.facebook.com/Cisowski/" },
+ *   ]} />
+ */
+export function HrefList( { items, class: className }: HrefListProps ): VNode {
+	return (
+		<footer class={cx( "foot-bar", className )} aria-label="Stopka" data-listwa="dol">
+			{items.map( ( { name, href } ) => <a key={href} href={href}>{name}</a> )}
+		</footer>
+	);
+}
+
+
+===== FILE: ./elements/Paragraph.elements.css =====
+/*
+ * @project-metadata
+ * Path: elements/Paragraph.elements.css
+ * Author: Jan Roman Cisowski
+ * ORCID: https://orcid.org/0009-0009-2907-3792
+ * Repository: https://github.com/mod-by-cis/tsx-web
+ */
+
+.text-paragraph {
+	margin-block: 6px;
+	line-height: 1.8;
+	text-indent: 2em;
+}
+.text-paragraph--no-indent {
+	margin-block: 6px;
+	line-height: 1.8;
+}
+
+
+===== FILE: ./elements/Paragraph.elements.tsx =====
+// @project-metadata
+// Path: elements/Paragraph.elements.tsx
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** @jsxRuntime classic */
+/** @jsx h */
+
+import { cx } from "../core/page/class-names.ts";
+import { h } from "../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../core/preact/types.ts";
+
+/** Długość CSS w obsługiwanej jednostce, np. "1.5rem", "24px", "2em". */
+export type Size = `${number}${"rem" | "em" | "px"}`;
+
+export interface PProps {
+	children: ComponentChildren;
+	noindent?: boolean;
+	class?: string;
+	sizeText?: Size;
+	sizeIndent?: Size;
+}
+
+export function P( { children, sizeText, sizeIndent, class: className, noindent = false }: PProps ): VNode {
+	return (
+		<p
+			class={cx( noindent ? "text-paragraph--no-indent" : "text-paragraph", className )}
+			style={{
+				...( sizeText && { fontSize: sizeText } ),
+				...( sizeIndent && { textIndent: sizeIndent } ),
+			}}
+		>
+			{children}
+		</p>
+	);
+}
+
+
+===== FILE: ./elements/Section.elements.css =====
+/*
+ * @project-metadata
+ * Path: elements/Section.elements.css
+ * Author: Jan Roman Cisowski
+ * ORCID: https://orcid.org/0009-0009-2907-3792
+ * Repository: https://github.com/mod-by-cis/tsx-web
+ */
+
+@import "../core/routes/bindtitle.css";
+
+/* Section collapsible — cała linia tytułu przełącza treść */
+.title-zwijana > summary {
+	display: block;
+	list-style: none;
+	cursor: pointer;
+}
+.title-zwijana > summary::-webkit-details-marker {
+	display: none;
+}
+.title-zwijana > summary > .title::after {
+	content: "▾";
+	color: #6b7280;
+	font-size: 0.7em;
+	transition: transform 0.15s;
+}
+.title-zwijana:not([open]) > summary > .title::after {
+	transform: rotate(-90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+	.title-zwijana > summary > .title::after {
+		transition: none;
+	}
+}
+
+
+===== FILE: ./elements/Section.elements.tsx =====
+// @project-metadata
+// Path: elements/Section.elements.tsx
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/**
+ * Element Section: nagłówek z kotwicą razem z treścią w wybranym kontenerze (`<section>`, `<article>`, `<div>`, …).
+ *
+ * ```tsx
+ * import { Section } from "@cis/tsx-web/elements/section";
+ *
+ * <Section prefix="1" title="Wzory">…</Section>
+ * <Section as="article" title="Notatka">…</Section>
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Nagłówki-Title | Nagłówki Title} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Headings-Title | Headings Title} (EN)
+ *
+ * @module
+ */
+import { cx } from "../core/page/class-names.ts";
+import { h } from "../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../core/preact/types.ts";
+import { Title, type TitleProps } from "../core/routes/bindtitle.tsx";
+
+/** Dozwolone znaczniki kontenera `Section`. */
+export type SectionTag = "section" | "article" | "aside" | "main" | "nav" | "div";
+
+/** Właściwości `Section` — dziedziczy pełną konfigurację nagłówka po `TitleProps`. */
+export interface SectionProps extends TitleProps {
+	/** Treść pod nagłówkiem. */
+	children: ComponentChildren;
+	/** Znacznik HTML kontenera. Domyślnie `"section"`. */
+	as?: SectionTag | undefined;
+	/** Dodatkowe klasy samego kontenera (`<section>`, `<article>`, `<div>`, …). */
+	class?: string | undefined;
+	/** Dodatkowe klasy bloku treści pod nagłówkiem. */
+	contentClass?: string | undefined;
+	/** Linia tytułu zwija i rozwija treść. Domyślnie `false` (bez przełącznika). */
+	collapsible?: boolean | undefined;
+	/** Przy `collapsible`: start zwinięty. Domyślnie `false`, czyli rozwinięty. */
+	collapsed?: boolean | undefined;
+}
+
+/** Nagłówek z kotwicą i treścią w wybranym kontenerze (domyślnie `<section>`). */
+export function Section( props: SectionProps ): VNode {
+	const {
+		children,
+		as: Tag = "section",
+		class: containerClass,
+		contentClass,
+		collapsible = false,
+		collapsed = false,
+		...titleProps
+	} = props;
+
+	const content = (
+		<div class={cx( "title-content", `title-${Tag}`, contentClass )}>
+			{children}
+		</div>
+	);
+
+	if ( !collapsible ) {
+		return (
+			<Tag class={containerClass}>
+				<header>
+					<Title {...titleProps} />
+				</header>
+				{content}
+			</Tag>
+		);
+	}
+	return (
+		<Tag class={containerClass}>
+			<details class="title-zwijana" open={!collapsed}>
+				<summary>
+					<Title {...titleProps} />
+				</summary>
+				{content}
+			</details>
+		</Tag>
+	);
+}
+
+
+===== FILE: ./elements/Table.element.css =====
+/*
+ * @project-metadata
+ * Path: elements/Table.element.css
+ * Author: Jan Roman Cisowski
+ * ORCID: https://orcid.org/0009-0009-2907-3792
+ * Repository: https://github.com/mod-by-cis/tsx-web
+ */
+
+/* Table.element.tsx — siatka (CSS grid) w oknie przewijania */
+.tabela {
+	/* okno: szerokość strony; przewija, gdy siatka jest szersza (width > 100%) albo wyższa niż height */
+	overflow: auto;
+	max-width: 100%;
+}
+.tabela-siatka {
+	display: grid;
+	/* ścieżki od początku — wiersze "auto" nie rozciągają się, gdy okno (height) jest wyższe niż treść */
+	justify-content: start;
+	align-content: start;
+}
+.tabela-box {
+	/* nagłówek + treść; kierunek zależy od strony nagłówka */
+	display: flex;
+	flex-direction: column;
+}
+.tabela-box-N {
+	flex-direction: column;
+}
+.tabela-box-S {
+	flex-direction: column-reverse;
+}
+.tabela-box-W {
+	flex-direction: row;
+}
+.tabela-box-E {
+	flex-direction: row-reverse;
+}
+.tabela-naglowek {
+	display: flex;
+	flex: none;
+	padding: 0.25rem 0.5rem;
+	font-weight: 600;
+	background-color: rgb(255 255 255 / 0.04);
+}
+.tabela-box-W > .tabela-naglowek,
+.tabela-box-E > .tabela-naglowek {
+	/* nagłówek z boku: start/center/end działa w pionie */
+	flex-direction: column;
+}
+.tabela-naglowek-start {
+	justify-content: flex-start;
+	text-align: start;
+}
+.tabela-naglowek-center {
+	justify-content: center;
+	text-align: center;
+}
+.tabela-naglowek-end {
+	justify-content: flex-end;
+	text-align: end;
+}
+.tabela-obrot-prawo {
+	/* o 90° w prawo: czytamy z góry na dół */
+	writing-mode: vertical-rl;
+}
+.tabela-obrot-lewo {
+	/* o 90° w lewo: czytamy z dołu do góry */
+	writing-mode: vertical-rl;
+	transform: rotate(180deg);
+}
+.tabela-tresc {
+	/* treść większa niż obszar (np. stała wysokość wiersza) przewija się w obszarze */
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+	overflow: auto;
+	/* zapas na dół chipów kodu (code.tec) w ostatniej linii: mieszczą się w paddingu, bez paska */
+	padding-block-end: 0.2em;
+}
+
+
+===== FILE: ./elements/Table.element.tsx =====
+// @project-metadata
+// Path: elements/Table.element.tsx
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/** @jsxFrag Fragment */
+
+/**
+ * Element Table: siatka CSS do układania części strony, z obszarami `Box`, `Row` i `Col`.
+ *
+ * ```tsx
+ * import { Box, repeat, Table } from "@cis/tsx-web/elements/table";
+ *
+ * <Table cols={repeat( 2, "max" )} rows={[ "auto" ]}>
+ * 	<Box>lewa</Box>
+ * 	<Box>prawa</Box>
+ * </Table>
+ * ```
+ *
+ * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Tabela-Table | Tabela Table} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Table-element | Table element} (EN)
+ *
+ * @module
+ */
+import { cx } from "../core/page/class-names.ts";
+import { h } from "../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../core/preact/types.ts";
+
+/**
+ * Siatka (CSS grid) z oknem przewijania. Najpierw deklarujesz kolumny i wiersze (ich liczbę i rozmiary),
+ * potem kładziesz na siatce obszary: Box (dowolny prostokąt komórek), Row (cały wiersz), Col (cała kolumna).
+ *
+ *   <Table cols={["4fr", "1fr", "1fr", "4fr"]} rows={["auto", "auto", { max: "20rem" }]} gapX="0.5rem" gapY="0.5rem">
+ *     <Box start={[1, 1]} headerShow="N" headerLabel="SYSTEM">…</Box>
+ *     <Box start={[2, 1]} end={[3, 2]}>…</Box>          ← kolumny 2–3, wiersze 1–2 (koniec włącznie)
+ *     <Row row={3} headerShow="W" headerLabel="DENO" headerDisplay={["center", -90]}>…</Row>
+ *     <Col col={4}>…</Col>
+ *   </Table>
+ *
+ * Wymiary całej tabeli:
+ *   width  — domyślnie "100%"; większa (np. "150%", "1200px") → przewijanie w poziomie.
+ *   height — domyślnie tyle, ile trzeba; podana (np. "30rem") → przewijanie w pionie.
+ * Numery kolumn i wierszy liczymy od 1. Box/Row/Col muszą być bezpośrednimi dziećmi Table (fragmenty <>…</> są w porządku).
+ * Wiele jednakowych kolumn: cols={repeat(12, "max")}.
+ */
+
+/** Długość CSS: "12px", "1.5rem", "40%", "60ch" … */
+export type CssLength = `${number}${"px" | "rem" | "em" | "ch" | "ex" | "%" | "vw" | "vh"}`;
+
+/** Rozmiar „auto, ale nie mniejszy niż min i/lub nie większy niż max” (co najmniej jedna granica). */
+export type SizeBounds = { readonly min: CssLength; readonly max?: CssLength } | { readonly min?: CssLength; readonly max: CssLength };
+
+/**
+ * Rozmiar wiersza:
+ *   "auto"            — według treści
+ *   "20px", "30%" …   — stały (% liczy się od height tabeli; bez height działa jak "auto")
+ *   { min, max }      — auto w granicach
+ *   "min"             — minimalny wymagany (min-content)
+ *   "fill1"           — wysokość ekranu między listwami (nawigacja u góry, FootBar u dołu);
+ *                       "fill2" — dwa takie ekrany, "fill0.5" — pół
+ */
+export type RowSize = "auto" | "min" | CssLength | SizeBounds | Fill;
+
+/** Wielokrotność wysokości ekranu między listwami — tylko dla wierszy. */
+export type Fill = `fill${number}`;
+
+/**
+ * Rozmiar kolumny — jak wiersza, a do tego:
+ *   "max"             — maksymalny dostępny: cała reszta szerokości (dzielona po równo z innymi "max")
+ *   "2fr", "0.5fr" …  — jak "max", ale z wagą (np. "4fr" dostaje 4 razy więcej niż "1fr")
+ * Uwaga: kolumny w % nie odliczają odstępów — 40% + 60% + gapX wystaje poza tabelę; do podziału z odstępami użyj "fr".
+ */
+export type ColumnSize = Exclude<RowSize, Fill> | "max" | `${number}fr`;
+
+/** Co najmniej jeden element. */
+export type NonEmpty<T> = readonly [ T, ...T[] ];
+
+/**
+ * `n` jednakowych rozmiarów — do cols i rows:
+ *   cols={repeat(12, "max")}                  ← 12 równych kolumn
+ *   cols={["12rem", ...repeat(3, "max")]}     ← stała + 3 równe
+ *   rows={repeat(4, "auto")}
+ *   rows={repeat(3, "fill1")}                 ← 3 wiersze, każdy na wysokość ekranu
+ * Typ zachowuje rozmiar, więc rows={repeat(2, "max")} jest błędem kompilacji jak ["max", "max"],
+ * a cols={repeat(2, "fill1")} jak ["fill1", "fill1"].
+ */
+export function repeat<const R extends ColumnSize | RowSize>( n: number, size: R ): NonEmpty<R> {
+	if ( !Number.isInteger( n ) || n < 1 ) throw new RangeError( `Table: repeat(n) wymaga liczby całkowitej ≥ 1, jest ${n}` );
+	return [ size, ...Array.from( { length: n - 1 }, () => size ) ];
+}
+
+/** Właściwości `Table`. */
+export interface TableProps {
+	/** kolumny siatki: ich liczba i rozmiary */
+	cols: NonEmpty<ColumnSize>;
+	/** wiersze siatki: ich liczba i rozmiary */
+	rows: NonEmpty<RowSize>;
+	/** szerokość siatki; domyślnie "100%", większa → przewijanie w poziomie */
+	width?: CssLength;
+	/** wysokość okna; bez niej tabela ma wysokość treści, z nią → przewijanie w pionie */
+	height?: CssLength;
+	/** odstęp poziomy (między kolumnami) */
+	gapX?: CssLength;
+	/** odstęp pionowy (między wierszami) */
+	gapY?: CssLength;
+	/** dodatkowe klasy okna (.tabela) */
+	class?: string;
+	/** obszary siatki: Box, Row, Col */
+	children?: ComponentChildren;
+}
+
+/** Siatka CSS do układania części strony; obszary w niej to Box, Row i Col. */
+export function Table( { cols, rows, width = "100%", height, gapX, gapY, class: className, children }: TableProps ): VNode {
+	const grid = [
+		`width: ${width}`,
+		// z podaną wysokością siatka wypełnia okno (wtedy wiersze w % mają od czego się liczyć)
+		height !== undefined && "height: 100%",
+		`grid-template-columns: ${cols.map( path ).join( " " )}`,
+		`grid-template-rows: ${rows.map( path ).join( " " )}`,
+		gapX !== undefined && `column-gap: ${gapX}`,
+		gapY !== undefined && `row-gap: ${gapY}`,
+	].filter( Boolean ).join( "; " );
+	return (
+		<div class={cx( "tabela", className )} style={height === undefined ? undefined : `height: ${height}`}>
+			<div class="tabela-siatka" style={grid}>{children}</div>
+		</div>
+	);
+}
+
+/**
+ * Wysokość ekranu między listwami: --listwa-gora i --listwa-dol ustawia core/page/sticky-bars.ts
+ * (wysokości elementów [data-listwa]); bez listew (albo bez JS) to cała wysokość okna.
+ */
+const SCREEN_HEIGHT = "(100dvh - var(--listwa-gora, 0px) - var(--listwa-dol, 0px))";
+
+/** Rozmiar → ścieżka grid-template-*. */
+function path( r: ColumnSize | RowSize ): string {
+	if ( typeof r === "object" ) return `minmax(${r.min ?? "auto"}, ${r.max ?? "auto"})`;
+	if ( r === "min" ) return "min-content";
+	if ( r.startsWith( "fill" ) ) {
+		const n = Number( r.slice( 4 ) );
+		if ( !( n > 0 ) ) throw new RangeError( `Table: "${r}" — po "fill" liczba > 0, np. "fill1"` );
+		return n === 1 ? `calc${SCREEN_HEIGHT}` : `calc(${SCREEN_HEIGHT} * ${n})`;
+	}
+	// minmax(0, …): reszta miejsca, ale długa treść (np. kod) nie rozpycha kolumny — przewija się w komórce
+	if ( r === "max" ) return "minmax(0, 1fr)";
+	if ( r.endsWith( "fr" ) ) return `minmax(0, ${r})`;
+	return r;
+}
+
+// ——— Box, Row, Col ———
+
+/** Strona, po której stoi nagłówek: N (góra), S (dół), E (prawo), W (lewo). */
+export type Side = "N" | "S" | "E" | "W";
+/** Położenie nagłówka wzdłuż jego krawędzi. */
+export type Alignment = "start" | "center" | "end";
+/** Obrót napisu: 0 (poziomo), 90 (o 90° w prawo), -90 (o 90° w lewo). */
+export type Rotation = 0 | 90 | -90;
+/** "center" albo ["center", -90]; domyślnie ["start", 0]. */
+export type HeaderDisplay = Alignment | readonly [ alignment: Alignment, rotation: Rotation ];
+
+/** Nagłówek obszaru: albo bez nagłówka, albo headerShow + headerLabel (oba wymagane). */
+export type TableHeader =
+	| { headerShow?: never; headerLabel?: never; headerDisplay?: never; headerClass?: never }
+	| {
+		/** po której stronie obszaru stoi nagłówek */
+		headerShow: Side;
+		/** treść nagłówka (tekst albo np. <strong>…</strong>) */
+		headerLabel: ComponentChildren;
+		/** położenie (start/center/end) i obrót (0/90/-90) */
+		headerDisplay?: HeaderDisplay;
+		/** dodatkowe klasy nagłówka */
+		headerClass?: string;
+	};
+
+/** Właściwości wspólne dla Box, Row i Col. */
+export interface CommonProps {
+	/** dodatkowe klasy obszaru (.tabela-box) */
+	class?: string;
+	/** treść obszaru */
+	children?: ComponentChildren;
+}
+
+/** Komórka siatki: [kolumna, wiersz], liczone od 1. */
+export type Cell = readonly [ column: number, row: number ];
+/** Jeden numer albo zakres [pierwszy, ostatni] (włącznie). */
+export type CellRange = number | readonly [ first: number, last: number ];
+
+/**
+ * Obszar od komórki `start` do komórki `end` (włącznie). Bez `end` — jedna komórka;
+ * bez `start` — przeglądarka kładzie obszar w następnej wolnej komórce.
+ */
+export type BoxProps = CommonProps & TableHeader & ({ start?: never; end?: never } | { start: Cell; end?: Cell });
+/** Cały wiersz (albo kilka: row={[2, 3]}) na pełną szerokość siatki. */
+export type RowProps = CommonProps & TableHeader & { row: CellRange };
+/** Cała kolumna (albo kilka: col={[1, 2]}) na pełną wysokość siatki. */
+export type ColProps = CommonProps & TableHeader & { col: CellRange };
+
+/** Obszar siatki od komórki `start` do `end`. */
+export function Box( props: BoxProps ): VNode {
+	const { start, end = start } = props;
+	if ( start === undefined || end === undefined ) return area( props, undefined );
+	return area( props, `grid-column: ${lines( [ start[0], end[0] ] )}; grid-row: ${lines( [ start[1], end[1] ] )}` );
+}
+
+/** Cały wiersz siatki (albo kilka). */
+export function Row( props: RowProps ): VNode {
+	return area( props, `grid-column: 1 / -1; grid-row: ${lines( props.row )}` );
+}
+
+/** Cała kolumna siatki (albo kilka). */
+export function Col( props: ColProps ): VNode {
+	return area( props, `grid-row: 1 / -1; grid-column: ${lines( props.col )}` );
+}
+
+/** Zakres numerów (włącznie, od 1, w dowolnej kolejności) → linie siatki "od / do+1". */
+function lines( z: CellRange ): string {
+	const [ a, b ] = typeof z === "number" ? [ z, z ] : z;
+	for ( const n of [ a, b ] ) {
+		if ( !Number.isInteger( n ) || n < 1 ) throw new RangeError( `Table: numer kolumny/wiersza musi być liczbą całkowitą ≥ 1, jest ${n}` );
+	}
+	return `${Math.min( a, b )} / ${Math.max( a, b ) + 1}`;
+}
+
+function area( { class: className, children, headerShow, headerLabel, headerDisplay = "start", headerClass }: CommonProps & TableHeader, position: string | undefined ) {
+	const [ alignment, rotation ] = typeof headerDisplay === "string" ? [ headerDisplay, 0 ] : headerDisplay;
+	return (
+		<div class={cx( "tabela-box", headerShow && `tabela-box-${headerShow}`, className )} style={position}>
+			{headerShow && (
+				<div class={cx( "tabela-naglowek", `tabela-naglowek-${alignment}`, headerClass )}>
+					<span class={cx( "tabela-naglowek-tekst", rotation === 90 && "tabela-obrot-prawo", rotation === -90 && "tabela-obrot-lewo" )}>{headerLabel}</span>
+				</div>
+			)}
+			<div class="tabela-tresc">{children}</div>
+		</div>
+	);
+}
+
+
+===== FILE: ./elements/parts.ts =====
+// @project-metadata
+// Path: elements/parts.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** Elementy paczki dla silnika: adres importu → CSS, moduł i plik (znaczenie pól: core/page/parts.ts). */
+import type { Part, PartAddress } from "../core/page/parts.ts";
+import bindtitleCss from "../core/routes/bindtitle.css" with { type: "text" };
+import tableCss from "./Table.element.css" with { type: "text" };
+import sectionCss from "./Section.elements.css" with { type: "text" };
+import paragraphCss from "./Paragraph.elements.css" with { type: "text" };
+import hrefListCss from "./HrefList.elements.css" with { type: "text" };
+import cockpitCss from "./Cockpit.elements.css" with { type: "text" };
+
+export const ELEMENTS: readonly (readonly [ PartAddress, Part ])[] = [
+	[
+		"@cis/tsx-web/elements/table",
+		[
+			[ tableCss ],
+			() => import( "./Table.element.tsx" ),
+			"elements/Table.element.tsx",
+		],
+	],
+	// Section pokazuje nagłówek przez Title, więc potrzebuje też jego stylu
+	[
+		"@cis/tsx-web/elements/section",
+		[
+			[ bindtitleCss, sectionCss ],
+			() => import( "./Section.elements.tsx" ),
+			"elements/Section.elements.tsx",
+		],
+	],
+	[
+		"@cis/tsx-web/elements/p",
+		[
+			[ paragraphCss ],
+			() => import( "./Paragraph.elements.tsx" ),
+			"elements/Paragraph.elements.tsx",
+		],
+	],
+	[
+		"@cis/tsx-web/elements/href-list",
+		[
+			[ hrefListCss ],
+			() => import( "./HrefList.elements.tsx" ),
+			"elements/HrefList.elements.tsx",
+		],
+	],
+	[
+		"@cis/tsx-web/elements/cockpit",
+		[
+			[ cockpitCss ],
+			() => import( "./Cockpit.elements.tsx" ),
+			"elements/Cockpit.elements.tsx",
+		],
+	],
+];
+
+
