@@ -1,4 +1,4 @@
-# source: local (bb84fc4)
+# source: local (eaaa48b)
 # pattern: ./mod.ts, ./cli/deno-old/**/*.ts
 
 ===== FILE: ./mod.ts =====

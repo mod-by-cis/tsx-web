@@ -1,4 +1,4 @@
-# source: local (bb84fc4)
+# source: local (eaaa48b)
 # pattern: ./mod-new.ts, ./cli/deno-new/**/*.ts
 
 ===== FILE: ./mod-new.ts =====
@@ -63,7 +63,7 @@ export async function start(
 			startFile,
 			provided,
 		);
-		printRoutes( routes, defaultTitle );
+		printRoutes( routes, defaultTitle, args[1] );
 		exit( 0 );
 	}
 	setDevMode( RELOAD && args[0] !== "ghpages" );
@@ -1978,24 +1978,35 @@ export const RELOAD_SCRIPT = `(()=>{let id;new EventSource("${RELOAD_STREAM_PATH
  * @description ...
  */
 
+import { Lang } from "../../config/config-msg.ts";
 import { type BilingualMessage, formatBilingual } from "../bilingual.ts";
 
 /** Wynik kroku: wszystko dobrze, coś do poprawy (strona działa), albo coś, co zatrzyma start. */
-export type Verdict = "ok" | "uwaga" | "błąd";
+export type Verdict = "ok" | "warn" | "error";
 
-/** Liczniki [błędy, uwagi]. `doctor` działa w dwóch procesach, więc drugi dostaje stan pierwszego w argumentach (DOCTOR_ARG). */
+/** Liczniki [błędy, uwagi] oraz język raportu przekazywane między procesami (DOCTOR_ARG). */
 const counts: [ errors: number, warnings: number ] = [ 0, 0 ];
+let reportLang: Lang | undefined;
 
-/** Argument, z którym plik startowy projektu robi kroki 3–5 zamiast otwierać serwer (mod.ts). */
+/** Argument, z którym plik startowy projektu robi kroki 3–6 zamiast otwierać serwer (mod-new.ts). */
 export const DOCTOR_ARG = "doctor";
 
 /** Kod wyjścia drugiego procesu, gdy znalazł błędy i sam wypisał podsumowanie. Każdy inny niż 0 znaczy, że się wysypał. */
 export const FOUND_ERRORS = 2;
 
-/** Przejmuje liczniki z pierwszego procesu. */
-export function continueCounts( errors: number, warnings: number ): void {
+export function parseDoctorLang( raw: string | undefined ): Lang | undefined {
+	return raw === Lang.En || raw === Lang.Pl ? raw : undefined;
+}
+
+/** Ustawia lub przejmuje liczniki i język raportu. */
+export function continueCounts(
+	errors: number,
+	warnings: number,
+	lang?: Lang,
+): void {
 	counts[0] = errors;
 	counts[1] = warnings;
+	reportLang = lang;
 }
 
 export const currentCounts = (): readonly [
@@ -2003,19 +2014,30 @@ export const currentCounts = (): readonly [
 	warnings: number,
 ] => [ ...counts ];
 
-/**
- * Wiersz kroku, np. `ok     3. Pages / Strony — 6`, a pod nim szczegóły z wcięciem.
- * Szczegóły to zwykle komunikat błędu silnika, po polsku, jak przy starcie serwera.
- */
+/** Wybiera wersję językową (albo format dwujęzyczny, gdy uruchomiono start.ts doctor bezpośrednio). */
+export function pickText( [ en, pl ]: BilingualMessage ): string {
+	if ( reportLang === Lang.En ) return en;
+	if ( reportLang === Lang.Pl ) return pl;
+	return formatBilingual( [ en, pl ] );
+}
+
+function verdictLabel( verdict: Verdict ): string {
+	if ( verdict === "ok" ) return "ok";
+	if ( verdict === "warn" ) return reportLang === Lang.En ? "warn" : "uwaga";
+	return reportLang === Lang.En ? "error" : "błąd";
+}
+
+/** Wiersz kroku, a pod nim szczegóły z wcięciem. */
 export function report(
 	step: number,
 	[ en, pl ]: BilingualMessage,
 	verdict: Verdict,
 	details?: string,
 ): void {
-	if ( verdict === "błąd" ) counts[0]++;
-	if ( verdict === "uwaga" ) counts[1]++;
-	console.log( `${verdict.padEnd( 6 )} ${step}. ${en} / ${pl}` );
+	if ( verdict === "error" ) counts[0]++;
+	if ( verdict === "warn" ) counts[1]++;
+	const title = reportLang === Lang.En ? en : reportLang === Lang.Pl ? pl : `${en} / ${pl}`;
+	console.log( `${verdictLabel( verdict ).padEnd( 6 )} ${step}. ${title}` );
 	if ( details !== undefined ) {
 		console.log(
 			details
@@ -2029,13 +2051,13 @@ export function report(
 /** Uwaga do kroku, który już ma swój wiersz (np. kolejny osierocony CSS). */
 export function note( details: string ): void {
 	counts[1]++;
-	console.log( `uwaga    ${details}` );
+	console.log( `${verdictLabel( "warn" ).padEnd( 8 )} ${details}` );
 }
 
 /** Dalszych kroków nie da się zrobić bez poprawy wcześniejszego. */
 export const stopped = (): void =>
 	console.log(
-		formatBilingual( [
+		pickText( [
 			"Further steps need the error above fixed.",
 			"Dalsze kroki wymagają poprawy błędu wyżej.",
 		] ),
@@ -2046,7 +2068,7 @@ export function finish( exitCodeOnErrors = 1 ): never {
 	const [ errors, warnings ] = counts;
 	console.log();
 	console.log(
-		formatBilingual( [
+		pickText( [
 			`Errors: ${errors}, warnings: ${warnings}.`,
 			`Błędy: ${errors}, uwagi: ${warnings}.`,
 		] ),
@@ -2070,13 +2092,11 @@ import { compareLibraries, formatLines } from "../../../../core/config/library-v
 import { CONFIG_FILE, readConfig } from "../../../../core/config/project.ts";
 import { setProject } from "../../../../core/paths/project.ts";
 import type { CommandHandler } from "../../config/config-run.ts";
-import { Lang } from "../../config/config-reg.ts";
 import { projectDenoJson } from "../init/run.ts";
 import { cliArgs, printDryRun } from "../shared.ts";
-import { DOCTOR_ARG, FOUND_ERRORS } from "./report.ts";
+import { continueCounts, currentCounts, DOCTOR_ARG, finish, FOUND_ERRORS, pickText, report, stopped } from "./report.ts";
 
 export const runDoctorJob: CommandHandler = async ( prepared, ctx ) => {
-	const t = ( en: string, pl: string ): string => prepared.lang === Lang.Pl ? pl : en;
 	const args = cliArgs( prepared );
 	if ( prepared.dryRun ) {
 		printDryRun( "doctor", prepared, {
@@ -2086,59 +2106,24 @@ export const runDoctorJob: CommandHandler = async ( prepared, ctx ) => {
 		return;
 	}
 
-	let errors = 0;
-	let warnings = 0;
-	const logStep = (
-		step: number,
-		label: string,
-		verdict: "ok" | "warn" | "error",
-		details?: string,
-	): void => {
-		if ( verdict === "error" ) errors++;
-		if ( verdict === "warn" ) warnings++;
-		const tag = verdict === "ok" ? "ok" : verdict === "warn" ? t( "warn", "uwaga" ) : t( "error", "błąd" );
-		console.log( `${tag.padEnd( 6 )} ${step}. ${label}` );
-		if ( details !== undefined ) {
-			console.log(
-				details
-					.split( "\n" )
-					.map( ( line ) => `         ${line}` )
-					.join( "\n" ),
-			);
-		}
-	};
-	const stopWithSummary = (): never => {
-		console.log(
-			t(
-				"Further steps need the error above fixed.",
-				"Dalsze kroki wymagają poprawy błędu wyżej.",
-			),
-		);
-		console.log();
-		console.log(
-			t(
-				`Errors: ${errors}, warnings: ${warnings}.`,
-				`Błędy: ${errors}, uwagi: ${warnings}.`,
-			),
-		);
-		Deno.exit( errors > 0 ? 1 : 0 );
-	};
+	continueCounts( 0, 0, prepared.lang );
 
 	const folder = Deno.cwd();
 	const project = await projectDenoJson( folder );
 	const hasStart = ( await Deno.stat( "start.ts" ).catch( () => null ) )?.isFile === true;
 	if ( project === null || !hasStart ) {
 		const missing = project === null ? "deno.json / deno.jsonc" : "start.ts";
-		logStep(
+		report(
 			1,
-			t( "Project files", "Pliki projektu" ),
+			[ "Project files", "Pliki projektu" ],
 			"error",
-			t(
+			pickText( [
 				`No ${missing} here: run it in the project folder.`,
 				`Nie ma tu ${missing}: uruchom w folderze projektu.`,
-			),
+			] ),
 		);
-		return stopWithSummary();
+		stopped();
+		return finish();
 	}
 
 	setProject(
@@ -2150,70 +2135,74 @@ export const runDoctorJob: CommandHandler = async ( prepared, ctx ) => {
 		await readConfig();
 		const hasConfig = ( await Deno.stat( CONFIG_FILE ).catch( () => null ) )?.isFile === true;
 		if ( hasConfig ) {
-			logStep( 1, t( "Project files", "Pliki projektu" ), "ok" );
+			report( 1, [ "Project files", "Pliki projektu" ], "ok" );
 		} else {
-			logStep(
+			report(
 				1,
-				t( "Project files", "Pliki projektu" ),
+				[ "Project files", "Pliki projektu" ],
 				"warn",
-				t(
+				pickText( [
 					`No ${CONFIG_FILE}: default settings will be used.`,
 					`Nie ma ${CONFIG_FILE}: silnik weźmie ustawienia domyślne.`,
-				),
+				] ),
 			);
 		}
 	} catch ( error ) {
-		logStep(
+		report(
 			1,
-			t( "Project files", "Pliki projektu" ),
+			[ "Project files", "Pliki projektu" ],
 			"error",
 			( error as Error ).message,
 		);
-		return stopWithSummary();
+		stopped();
+		return finish();
 	}
 
 	const [ file, content ] = project;
 	const [ missing, different ] = compareLibraries( content.imports ?? {} );
-	const fix = t(
+	const fix = pickText( [
 		"To fix: deno run -A jsr:@cis/tsx-web fix-remap",
 		"Poprawka: deno run -A jsr:@cis/tsx-web fix-remap",
-	);
+	] );
 	if ( different.length > 0 ) {
-		logStep(
+		report(
 			2,
-			t( "Libraries", "Biblioteki" ),
+			[ "Libraries", "Biblioteki" ],
 			"error",
-			`${t( `Different address in ${file}; should be:`, `Inny adres w ${file}; powinno być:` )}\n${formatLines( different )}\n${fix}`,
+			`${pickText( [ `Different address in ${file}; should be:`, `Inny adres w ${file}; powinno być:` ] )}\n${formatLines( different )}\n${fix}`,
 		);
-		return stopWithSummary();
+		stopped();
+		return finish();
 	}
 	if ( missing.length > 0 ) {
-		logStep(
+		report(
 			2,
-			t( "Libraries", "Biblioteki" ),
+			[ "Libraries", "Biblioteki" ],
 			"warn",
-			`${t( `Missing in ${file}:`, `Brakuje w ${file}:` )}\n${formatLines( missing )}\n${fix}`,
+			`${pickText( [ `Missing in ${file}:`, `Brakuje w ${file}:` ] )}\n${formatLines( missing )}\n${fix}`,
 		);
 	} else {
-		logStep( 2, t( "Libraries", "Biblioteki" ), "ok" );
+		report( 2, [ "Libraries", "Biblioteki" ], "ok" );
 	}
 
+	const [ errors, warnings ] = currentCounts();
 	const { code } = await new Deno.Command( Deno.execPath(), {
-		args: [ "run", "-A", "start.ts", DOCTOR_ARG, `${errors}`, `${warnings}` ],
+		args: [ "run", "-A", "start.ts", DOCTOR_ARG, `${errors}`, `${warnings}`, prepared.lang ],
 		stdin: "null",
 	} ).spawn().status;
 	if ( code === 0 ) Deno.exit( 0 );
 	if ( code === FOUND_ERRORS ) Deno.exit( 1 );
-	logStep(
+	report(
 		3,
-		t( "Pages", "Strony" ),
+		[ "Pages", "Strony" ],
 		"error",
-		t(
+		pickText( [
 			"start.ts failed to load (see above).",
 			"start.ts nie wczytał się (komunikat wyżej).",
-		),
+		] ),
 	);
-	return stopWithSummary();
+	stopped();
+	return finish();
 };
 
 
@@ -2232,18 +2221,18 @@ import { orphanCss } from "../../../../core/page/styles.ts";
 import { prepareBrowserModules } from "../../../../core/loader/partial-hydration-modules.ts";
 import { type LoadedSite, loadPages, type Provided } from "../../../../core/server/start.tsx";
 import { compareTypes } from "../fix-types/type-files.ts";
-import { continueCounts, finish, FOUND_ERRORS, note, report, stopped } from "./report.ts";
+import { continueCounts, finish, FOUND_ERRORS, note, parseDoctorLang, pickText, report, stopped } from "./report.ts";
 
 /**
- * Kroki 3–6 polecenia `doctor` (cli/doctor/doctor.ts), wołane z mod.ts, gdy plik startowy dostał argument `doctor`.
- * `counts` to [błędy, uwagi] z kroków 1–2. Każdy krok łapie swój błąd, żeby zawsze było podsumowanie.
+ * Kroki 3–6 polecenia `doctor` (jobs/doctor/run.ts), wołane z mod-new.ts, gdy plik startowy dostał argument `doctor`.
+ * Pierwsze trzy elementy tablicy to [błędy, uwagi, język] z kroków 1–2. Każdy krok łapie swój błąd, żeby zawsze było podsumowanie.
  */
 export async function runSiteChecks(
 	startFile: string,
 	provided: Provided,
-	[ errors = "0", warnings = "0" ]: readonly string[],
+	[ errors = "0", warnings = "0", rawLang ]: readonly string[],
 ): Promise<never> {
-	continueCounts( Number( errors ), Number( warnings ) );
+	continueCounts( Number( errors ), Number( warnings ), parseDoctorLang( rawLang ) );
 
 	let site: LoadedSite | undefined;
 	try {
@@ -2255,7 +2244,7 @@ export async function runSiteChecks(
 			`${site[4].length}: ${site[4].join( " " )}`,
 		);
 	} catch ( error ) {
-		report( 3, [ "Pages", "Strony" ], "błąd", ( error as Error ).message );
+		report( 3, [ "Pages", "Strony" ], "error", ( error as Error ).message );
 	}
 
 	if ( site === undefined ) {
@@ -2274,7 +2263,7 @@ export async function runSiteChecks(
 			report(
 				4,
 				[ "Hydrated components", "Komponenty ożywiane" ],
-				"błąd",
+				"error",
 				( error as Error ).message,
 			);
 		}
@@ -2282,25 +2271,20 @@ export async function runSiteChecks(
 
 	try {
 		const orphans = await orphanCss();
+		const orphanMsg = ( css: string ) =>
+			pickText( [
+				`${css}: no matching .tsx file — this CSS will not be included on any page`,
+				`${css}: brak pliku .tsx o tej samej nazwie — ten CSS nie trafi na żadną stronę`,
+			] );
 		if ( orphans.length === 0 ) report( 5, [ "CSS files", "Pliki CSS" ], "ok" );
 		else {
-			report(
-				5,
-				[ "CSS files", "Pliki CSS" ],
-				"uwaga",
-				`${orphans[0]}: brak pliku .tsx o tej samej nazwie — ten CSS nie trafi na żadną stronę`,
-			);
-			for ( const css of orphans.slice( 1 ) ) {
-				note(
-					`${css}: brak pliku .tsx o tej samej nazwie — ten CSS nie trafi na żadną stronę`,
-				);
-			}
+			report( 5, [ "CSS files", "Pliki CSS" ], "warn", orphanMsg( orphans[0] ?? "" ) );
+			for ( const css of orphans.slice( 1 ) ) note( orphanMsg( css ) );
 		}
 	} catch ( error ) {
-		report( 5, [ "CSS files", "Pliki CSS" ], "błąd", ( error as Error ).message );
+		report( 5, [ "CSS files", "Pliki CSS" ], "error", ( error as Error ).message );
 	}
 	try {
-		// ten proces działa w folderze projektu (cli/doctor/doctor.ts)
 		const checks = await compareTypes( Deno.cwd() );
 		const stale = ( checks ?? [] ).filter( ( [ , state ] ) => state !== "same" );
 		if ( stale.length === 0 ) {
@@ -2308,24 +2292,23 @@ export async function runSiteChecks(
 				6,
 				[ "Types", "Typy" ],
 				"ok",
-				checks === null ? "bez types/" : undefined,
+				checks === null ? pickText( [ "no types/", "bez types/" ] ) : undefined,
 			);
 		} else {
-			report(
-				6,
-				[ "Types", "Typy" ],
-				"uwaga",
-				`${
-					stale
-						.map(
-							( [ file, state ] ) => `types/${file}: ${state === "missing" ? "brak" : "inny niż w paczce"}`,
-						)
-						.join( "\n" )
-				}\nPoprawka: deno run -A jsr:@cis/tsx-web fix-types`,
+			const lines = stale.map( ( [ file, state ] ) =>
+				pickText( [
+					`types/${file}: ${state === "missing" ? "missing" : "differs from package"}`,
+					`types/${file}: ${state === "missing" ? "brak" : "inny niż w paczce"}`,
+				] )
 			);
+			const fix = pickText( [
+				"To fix: deno run -A jsr:@cis/tsx-web fix-types",
+				"Poprawka: deno run -A jsr:@cis/tsx-web fix-types",
+			] );
+			report( 6, [ "Types", "Typy" ], "warn", `${lines.join( "\n" )}\n${fix}` );
 		}
 	} catch ( error ) {
-		report( 6, [ "Types", "Typy" ], "błąd", ( error as Error ).message );
+		report( 6, [ "Types", "Typy" ], "error", ( error as Error ).message );
 	}
 	return finish( FOUND_ERRORS );
 }
@@ -3525,6 +3508,7 @@ export const runFixRemapJob: CommandHandler = async ( prepared ) => {
 
 import { inProject } from "../../../core/paths/project.ts";
 import type { RouteInfo } from "../../../core/server/start.tsx";
+import { Lang } from "../config/config-msg.ts";
 import { formatBilingual } from "./bilingual.ts";
 
 /** Argument, z którym plik startowy projektu wypisuje mapę stron zamiast otwierać serwer (mod-new.ts). */
@@ -3543,7 +3527,11 @@ export const ROUTES_ARG = "routes";
 export function printRoutes(
 	routes: readonly RouteInfo[],
 	defaultTitle: string,
+	rawLang?: string,
 ): void {
+	const lang = rawLang === Lang.En || rawLang === Lang.Pl ? rawLang : undefined;
+	const layoutsLabel = lang === Lang.En ? "layouts" : "ramy";
+	const stateLabel = lang === Lang.En ? "state" : "stan";
 	const root = inProject( "web/routes/" ).href;
 	const folders = ( files: readonly URL[] ) =>
 		files
@@ -3560,8 +3548,8 @@ export function printRoutes(
 				address,
 				title ?? `(${defaultTitle})`,
 				guide === undefined ? "—" : `guide ${guide.pos}`,
-				layouts.length === 0 ? "" : `ramy: ${folders( layouts )}`,
-				states.length === 0 ? "" : `stan: ${folders( states )}`,
+				layouts.length === 0 ? "" : `${layoutsLabel}: ${folders( layouts )}`,
+				states.length === 0 ? "" : `${stateLabel}: ${folders( states )}`,
 			] as const,
 	);
 	const widths = [ 0, 1, 2, 3 ].map( ( i ) => Math.max( 0, ...rows.map( ( row ) => row[i]?.length ?? 0 ) ) );
@@ -3574,11 +3562,10 @@ export function printRoutes(
 		);
 	}
 	console.log();
+	const enSummary = `${routes.length} pages. (…) = default title from ConfigTSXWEB.toml; ${layoutsLabel} = _layout.tsx, ${stateLabel} = _state.ts, folders under web/routes/.`;
+	const plSummary = `Stron: ${routes.length}. (…) = tytuł domyślny z ConfigTSXWEB.toml; ${layoutsLabel} = _layout.tsx, ${stateLabel} = _state.ts, foldery pod web/routes/.`;
 	console.log(
-		formatBilingual( [
-			`${routes.length} pages. (…) = default title from ConfigTSXWEB.toml; ramy = _layout.tsx, stan = _state.ts, folders under web/routes/.`,
-			`Stron: ${routes.length}. (…) = tytuł domyślny z ConfigTSXWEB.toml; ramy = _layout.tsx, stan = _state.ts, foldery pod web/routes/.`,
-		] ),
+		lang === Lang.En ? enSummary : lang === Lang.Pl ? plSummary : formatBilingual( [ enSummary, plSummary ] ),
 	);
 }
 
@@ -3620,7 +3607,7 @@ export const runRoutesJob: CommandHandler = async ( prepared ) => {
 		Deno.exit( 1 );
 	}
 	const { code } = await new Deno.Command( Deno.execPath(), {
-		args: [ "run", "-A", "start.ts", ROUTES_ARG, ...args ],
+		args: [ "run", "-A", "start.ts", ROUTES_ARG, prepared.lang ],
 		stdin: "null",
 	} ).spawn().status;
 	if ( code !== 0 ) Deno.exit( code );
@@ -4002,7 +3989,7 @@ export async function runCli(
 		{ prepareCommand },
 		{ extractFlagEntries, extractSubEntries, flagTakesValue, isRequired },
 		{ dialogs, Lang: LangEnum },
-		{ registry },
+		{ Cmd: CmdEnum, registry },
 		{ registry_tui },
 		{ commandHandlers },
 	] = await Promise.all( [
@@ -4047,16 +4034,23 @@ export async function runCli(
 				continue;
 			}
 			if ( token === "--lang" ) {
-				const next = rawArgs[i + 1];
-				if ( next === LangEnum.En || next === LangEnum.Pl ) {
-					lang = next;
-					i++;
+				const next = rawArgs[++i];
+				if ( next !== LangEnum.En && next !== LangEnum.Pl ) {
+					throw new Error(
+						`Invalid value "${next ?? ""}" for --lang. Allowed: ${LangEnum.En}, ${LangEnum.Pl}`,
+					);
 				}
+				lang = next;
 				continue;
 			}
 			if ( token.startsWith( "--lang=" ) ) {
 				const val = token.slice( "--lang=".length );
-				if ( val === LangEnum.En || val === LangEnum.Pl ) lang = val;
+				if ( val !== LangEnum.En && val !== LangEnum.Pl ) {
+					throw new Error(
+						`Invalid value "${val}" for --lang. Allowed: ${LangEnum.En}, ${LangEnum.Pl}`,
+					);
+				}
+				lang = val;
 				continue;
 			}
 			positional.push( token );
@@ -4072,11 +4066,20 @@ export async function runCli(
 		};
 	}
 
+	const folderArgCmds: ReadonlySet<Cmd> = new Set( [
+		CmdEnum.Outdated,
+		CmdEnum.FixTypes,
+		CmdEnum.CheckRemap,
+		CmdEnum.FixRemap,
+	] );
+
 	/** Parsuje podkomendę, flagi i argumenty komendy w trybie CLI do formatu zgodnego z TUI. */
 	function parseCommandOptions(
 		cmd: Cmd,
 		tokens: readonly string[],
+		lang: Lang,
 	): Record<string, unknown> {
+		const t = ( en: string, pl: string ): string => lang === LangEnum.Pl ? pl : en;
 		const spec = registry.getSpec( cmd );
 		if ( !spec ) return { args: [ ...tokens ] };
 
@@ -4115,7 +4118,7 @@ export async function runCli(
 				const inlineVal = eqIdx >= 0 ? token.slice( eqIdx + 1 ) : undefined;
 				const matched = flagMap.get( rawName );
 				if ( !matched ) {
-					throw new Error( `Unknown option: ${rawName}` );
+					throw new Error( t( `Unknown option: ${rawName}`, `Nieznana opcja: ${rawName}` ) );
 				}
 				const [ flagKey, fSpec ] = matched;
 				if ( flagTakesValue( flagKey, fSpec ) ) {
@@ -4124,18 +4127,25 @@ export async function runCli(
 						val === undefined
 						|| ( inlineVal === undefined && val.startsWith( "-" ) )
 					) {
-						throw new Error( `Option ${rawName} requires a value.` );
+						throw new Error(
+							t( `Option ${rawName} requires a value.`, `Opcja ${rawName} wymaga wartości.` ),
+						);
 					}
 					if (
 						fSpec.value?.allowedValues
 						&& !fSpec.value.allowedValues.includes( val )
 					) {
 						throw new Error(
-							`Invalid value "${val}" for ${rawName}. Allowed: ${fSpec.value.allowedValues.join( ", " )}`,
+							t(
+								`Invalid value "${val}" for ${rawName}. Allowed: ${fSpec.value.allowedValues.join( ", " )}`,
+								`Nieprawidłowa wartość „${val}” dla ${rawName}. Dozwolone: ${fSpec.value.allowedValues.join( ", " )}`,
+							),
 						);
 					}
 					if ( fSpec.value?.pattern && !fSpec.value.pattern.test( val ) ) {
-						throw new Error( `Invalid format "${val}" for ${rawName}.` );
+						throw new Error(
+							t( `Invalid format "${val}" for ${rawName}.`, `Nieprawidłowy format „${val}” dla ${rawName}.` ),
+						);
 					}
 					options[flagKey] = val;
 				} else if ( !picked.includes( flagKey ) ) {
@@ -4186,7 +4196,9 @@ export async function runCli(
 			if ( subSpec.acceptsValue ) {
 				const targetVal = typeof options.target === "string" ? options.target : "";
 				if ( isRequired( subSpec ) && targetVal.trim() === "" ) {
-					throw new Error( `Missing required value for "${subKey}".` );
+					throw new Error(
+						t( `Missing required value for "${subKey}".`, `Brak wymaganej wartości dla „${subKey}”.` ),
+					);
 				}
 				if (
 					targetVal !== ""
@@ -4194,7 +4206,10 @@ export async function runCli(
 					&& !subSpec.value.allowedValues.includes( targetVal )
 				) {
 					throw new Error(
-						`Invalid value "${targetVal}". Allowed: ${subSpec.value.allowedValues.join( ", " )}`,
+						t(
+							`Invalid value "${targetVal}". Allowed: ${subSpec.value.allowedValues.join( ", " )}`,
+							`Nieprawidłowa wartość „${targetVal}”. Dozwolone: ${subSpec.value.allowedValues.join( ", " )}`,
+						),
 					);
 				}
 				if (
@@ -4202,17 +4217,43 @@ export async function runCli(
 					&& subSpec.value?.pattern
 					&& !subSpec.value.pattern.test( targetVal )
 				) {
-					throw new Error( `Invalid value "${targetVal}" for "${subKey}".` );
+					throw new Error(
+						t(
+							`Invalid value "${targetVal}" for "${subKey}".`,
+							`Nieprawidłowa wartość „${targetVal}” dla „${subKey}”.`,
+						),
+					);
 				}
 			}
+		} else if ( firstPos !== undefined && subEntries.length > 0 ) {
+			throw new Error(
+				t(
+					`Unknown subcommand "${firstPos}" for "${cmd}".`,
+					`Nieznana podkomenda „${firstPos}” dla „${cmd}”.`,
+				),
+			);
 		} else if (
 			subEntries.length > 0
 			&& subEntries.every( ( [ , s ] ) => isRequired( s ) )
 		) {
-			throw new Error( `Missing required argument for "${cmd}".` );
+			throw new Error(
+				t( `Missing required argument for "${cmd}".`, `Brak wymaganego argumentu dla „${cmd}”.` ),
+			);
 		}
 
-		options.args = restPositional.slice( posIdx );
+		const remainingArgs = restPositional.slice( posIdx );
+		const maxRemaining = subEntries.length > 0 ? 0 : ( folderArgCmds.has( cmd ) ? 1 : 0 );
+		if ( remainingArgs.length > maxRemaining ) {
+			const extra = remainingArgs[maxRemaining];
+			throw new Error(
+				t(
+					`Unexpected argument "${extra}" for "${cmd}".`,
+					`Nieoczekiwany argument „${extra}” dla „${cmd}”.`,
+				),
+			);
+		}
+
+		options.args = remainingArgs;
 		return options;
 	}
 
@@ -4227,6 +4268,13 @@ export async function runCli(
 		} );
 	}
 
+	let parsed: ParsedArgs;
+	try {
+		parsed = parseArgs( args );
+	} catch ( error ) {
+		console.error( error instanceof Error ? error.message : String( error ) );
+		Deno.exit( 1 );
+	}
 	const {
 		ui,
 		help,
@@ -4234,7 +4282,7 @@ export async function runCli(
 		altScreen,
 		lang: argLang,
 		positional,
-	} = parseArgs( args );
+	} = parsed;
 	if ( altScreen !== undefined ) dialogs.setAltScreen( altScreen );
 
 	const resolvedCmd = positional[0] ? registry.resolve( positional[0] ) : undefined;
@@ -4248,7 +4296,7 @@ export async function runCli(
 			}
 			let cliOptions: Record<string, unknown>;
 			try {
-				cliOptions = parseCommandOptions( resolvedCmd, positional.slice( 1 ) );
+				cliOptions = parseCommandOptions( resolvedCmd, positional.slice( 1 ), lang );
 			} catch ( error ) {
 				console.error( error instanceof Error ? error.message : String( error ) );
 				console.error( registry.renderCommandGuide( resolvedCmd, lang ) );
@@ -4269,7 +4317,9 @@ export async function runCli(
 			Deno.exit( 0 );
 		}
 		if ( positional[0] !== undefined && !help ) {
-			console.error( `Unknown command: ${positional[0]}\n` );
+			console.error(
+				lang === LangEnum.Pl ? `Nieznana komenda: ${positional[0]}\n` : `Unknown command: ${positional[0]}\n`,
+			);
 			console.error( registry.renderGuide( lang ) );
 			Deno.exit( 1 );
 		}

@@ -1,5 +1,340 @@
-# source: local (bb84fc4)
-# pattern: ./core/**/*.{ts|tsx|css} (bez ./core/loader/**)
+# source: local (eaaa48b)
+# pattern: ./mod.ts, ./mod-new.ts, ./deno.jsonc, ./core/**/*, ./mapping/**/*, ./templates/**/*
+
+===== FILE: ./mod.ts =====
+/**
+ * @project-metadata
+ * @path ./mod.ts
+ * @module mod
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description
+ * TSX-WEB — framework do tworzenia stron internetowych w HTML, CSS, TypeScript i Preact, bez etapu budowania.
+ *
+ * Nowy projekt: `deno run -A --reload jsr:@cis/tsx-web init nazwa-projektu`
+ *
+ * Plik startowy projektu:
+ *
+ * ```ts
+ * import { start } from "@cis/tsx-web";
+ * import hljs from "highlight.js/lib/common";
+ * import katex from "katex";
+ * import * as preact from "preact";
+ * import { renderToString } from "preact-render-to-string";
+ *
+ * export default await start( import.meta.url, { preact, renderToString, hljs, katex } );
+ * ```
+ *
+ * Dokumentacja: {@link https://github.com/mod-by-cis/tsx-web/wiki | wiki tsx-web} — po polsku i po angielsku.
+ * Jak zacząć: {@link https://github.com/mod-by-cis/tsx-web/wiki/Nowy-projekt | Nowy projekt} (PL),
+ * {@link https://github.com/mod-by-cis/tsx-web/wiki/New-project | New project} (EN).
+ *
+ * @module
+ */
+import {
+	DOCTOR_ARG,
+	exit,
+	exportPages,
+	getArgs,
+	onOpen,
+	pickFreePort,
+	printRoutes,
+	RELOAD,
+	RELOAD_SCRIPT,
+	RELOAD_STREAM_PATH,
+	reloadStream,
+	ROUTES_ARG,
+	runCli,
+	runSiteChecks,
+	type ServerAddress,
+} from "./cli/deno-old/runtime.ts";
+import { registerParts } from "./core/page/parts.ts";
+import { createEngine, type Engine, loadPages, type Provided } from "./core/server/start.tsx";
+import { isDevMode, setDevMode } from "./core/server/mode.ts";
+import { errorPage } from "./core/page/error-page.ts";
+import { ELEMENTS } from "./elements/parts.ts";
+
+export type { Provided } from "./core/server/start.tsx";
+export type { AnyFunction, ProvidedPreact } from "./core/preact/bridge.ts";
+export type { ComponentChild, ComponentChildren, Context, FunctionComponent, VNode } from "./core/preact/types.ts";
+export type { ProvidedHljs, ProvidedKatex } from "./core/pipes/libraries.ts";
+
+/** Serwer strony: domyślny eksport pliku startowego, dla `deno serve`. */
+export interface Server {
+	/** odpowiedź na żądanie przeglądarki */
+	readonly fetch: ( request: Request ) => Response | Promise<Response>;
+	/** wywoływane przez `deno serve` po otwarciu portu */
+	readonly onListen: ( address: ServerAddress ) => void;
+}
+
+/**
+ * Uruchamia stronę projektu. Tu spotykają się silnik (core/), polecenia (cli/) i elementy (elements/);
+ * sam silnik o dwóch ostatnich nie wie.
+ *
+ *   deno serve -A start.ts         → serwer
+ *   deno run -A start.ts ghpages   → eksport statyczny do dist/ (cli/export.ts)
+ *   deno run -A start.ts routes    → mapa stron w terminalu (cli/routes.ts)
+ *   deno run -A start.ts doctor    → kroki 3–6 polecenia doctor (cli/doctor/)
+ */
+export async function start(
+	startFile: string,
+	provided: Provided,
+): Promise<Server> {
+	const args = getArgs();
+	registerParts( ELEMENTS );
+	if ( args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, args.slice( 1 ) );
+	if ( args[0] === ROUTES_ARG ) {
+		const [ [ , defaultTitle ], , , , , , routes ] = await loadPages(
+			startFile,
+			provided,
+		);
+		printRoutes( routes, defaultTitle );
+		exit( 0 );
+	}
+	// tryb dev tylko dla serwera z `deno task dev`; eksport i polecenia zawsze ściśle (core/server/mode.ts)
+	setDevMode( RELOAD && args[0] !== "ghpages" );
+	let engine: Engine;
+	try {
+		engine = await createEngine(
+			startFile,
+			provided,
+			RELOAD ? RELOAD_SCRIPT : undefined,
+		);
+	} catch ( error ) {
+		if ( !isDevMode() ) throw error;
+		// dev: serwer zostaje włączony i na każdy adres pokazuje błąd; po poprawce --watch go restartuje, a strona przeładowuje się sama
+		console.error( error );
+		const html = errorPage( error, RELOAD_SCRIPT );
+		engine = [
+			() =>
+				new Response( html, {
+					status: 500,
+					headers: { "content-type": "text/html; charset=utf-8" },
+				} ),
+			[],
+		];
+	}
+	const [ answer, addresses ] = engine;
+	if ( args[0] === "ghpages" ) {
+		await exportPages(
+			( path ) => answer( new Request( new URL( path, "http://localhost" ) ) ),
+			addresses,
+		);
+		exit( 0 );
+	}
+	if ( RELOAD ) pickFreePort();
+	return {
+		fetch: ( request ) => RELOAD && new URL( request.url ).pathname === RELOAD_STREAM_PATH ? reloadStream() : answer( request ),
+		onListen: onOpen,
+	};
+}
+
+if ( import.meta.main ) {
+	await runCli();
+}
+
+
+===== FILE: ./mod-new.ts =====
+/**
+ * @project-metadata
+ * @path ./mod-new.ts
+ * @module mod-new
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description TSX-WEB — framework do tworzenia stron internetowych w HTML, CSS, TypeScript i Preact, bez etapu budowania.
+ */
+
+import {
+	DOCTOR_ARG,
+	exit,
+	exportPages,
+	getArgs,
+	onOpen,
+	pickFreePort,
+	printRoutes,
+	RELOAD,
+	RELOAD_SCRIPT,
+	RELOAD_STREAM_PATH,
+	reloadStream,
+	ROUTES_ARG,
+	runCli,
+	runSiteChecks,
+	type ServerAddress,
+} from "./cli/deno-new/runtime.ts";
+import { registerParts } from "./core/page/parts.ts";
+import { createEngine, type Engine, loadPages, type Provided } from "./core/server/start.tsx";
+import { isDevMode, setDevMode } from "./core/server/mode.ts";
+import { errorPage } from "./core/page/error-page.ts";
+import { ELEMENTS } from "./elements/parts.ts";
+
+export type { Provided } from "./core/server/start.tsx";
+export type { AnyFunction, ProvidedPreact } from "./core/preact/bridge.ts";
+export type { ComponentChild, ComponentChildren, Context, FunctionComponent, VNode } from "./core/preact/types.ts";
+export type { ProvidedHljs, ProvidedKatex } from "./core/pipes/libraries.ts";
+
+/** Serwer strony: domyślny eksport pliku startowego, dla `deno serve`. */
+export interface Server {
+	/** odpowiedź na żądanie przeglądarki */
+	readonly fetch: ( request: Request ) => Response | Promise<Response>;
+	/** wywoływane przez `deno serve` po otwarciu portu */
+	readonly onListen: ( address: ServerAddress ) => void;
+}
+
+/**
+ * Uruchamia stronę projektu. Tu spotykają się silnik (core/), polecenia (cli/deno-new/) i elementy (elements/).
+ */
+export async function start(
+	startFile: string,
+	provided: Provided,
+): Promise<Server> {
+	const args = getArgs();
+	registerParts( ELEMENTS );
+	if ( args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, args.slice( 1 ) );
+	if ( args[0] === ROUTES_ARG ) {
+		const [ [ , defaultTitle ], , , , , , routes ] = await loadPages(
+			startFile,
+			provided,
+		);
+		printRoutes( routes, defaultTitle, args[1] );
+		exit( 0 );
+	}
+	setDevMode( RELOAD && args[0] !== "ghpages" );
+	let engine: Engine;
+	try {
+		engine = await createEngine(
+			startFile,
+			provided,
+			RELOAD ? RELOAD_SCRIPT : undefined,
+		);
+	} catch ( error ) {
+		if ( !isDevMode() ) throw error;
+		console.error( error );
+		const html = errorPage( error, RELOAD_SCRIPT );
+		engine = [
+			() =>
+				new Response( html, {
+					status: 500,
+					headers: { "content-type": "text/html; charset=utf-8" },
+				} ),
+			[],
+		];
+	}
+	const [ answer, addresses ] = engine;
+	if ( args[0] === "ghpages" ) {
+		await exportPages(
+			( path ) => answer( new Request( new URL( path, "http://localhost" ) ) ),
+			addresses,
+		);
+		exit( 0 );
+	}
+	if ( RELOAD ) pickFreePort();
+	return {
+		fetch: ( request ) => RELOAD && new URL( request.url ).pathname === RELOAD_STREAM_PATH ? reloadStream() : answer( request ),
+		onListen: onOpen,
+	};
+}
+
+if ( import.meta.main ) {
+	await runCli();
+}
+
+
+===== FILE: ./deno.jsonc =====
+{
+	"name": "@cis/tsx-web",
+	"version": "0.1.3-beta.1",
+	"license": "MPL-2.0",
+	"exports": {
+		".": "./mod.ts",
+		"./next": "./mod-new.ts",
+		"./page/hydration": "./core/page/hydration.ts",
+		"./page/state": "./core/page/state.ts",
+		"./page/error-boundary": "./core/page/error-boundary.ts",
+		"./page/class-names": "./core/page/class-names.ts",
+		"./routes/guidebar": "./core/routes/guidebar.tsx",
+		"./routes/bindtitle": "./core/routes/bindtitle.tsx",
+		"./pipes/tec": "./core/pipes/Tec.pipe.tsx",
+		"./pipes/tex": "./core/pipes/Tex.pipe.tsx",
+		"./elements/table": "./elements/Table.element.tsx",
+		"./elements/section": "./elements/Section.elements.tsx",
+		"./elements/p": "./elements/Paragraph.elements.tsx",
+		"./elements/href-list": "./elements/HrefList.elements.tsx",
+		"./elements/cockpit": "./elements/Cockpit.elements.tsx"
+	},
+	"lock": {
+		"path": "./deno.lock"
+	},
+	// "importMap": "./mapping_imports.json",
+	"publish": {
+		"exclude": [
+			"!types/",
+			"This.toml",
+			"CLAUDE.md",
+			".github/",
+			".gitattributes",
+			".githooks/",
+			"examples/",
+			"scripts/"
+		]
+	},
+	"exclude": [
+		"types/",
+		"trash/"
+	],
+	"compilerOptions": {
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"exactOptionalPropertyTypes": true,
+		"noImplicitOverride": true,
+		"lib": [
+			"dom",
+			"dom.iterable",
+			"dom.asynciterable",
+			"deno.ns"
+		],
+		"jsx": "react",
+		"jsxFactory": "h",
+		"jsxFragmentFactory": "Fragment"
+	},
+	"imports": {
+		"@hono/hono": "jsr:@hono/hono@^5.0.2",
+		"@std/jsonc": "jsr:@std/jsonc@^1.0.2",
+		"@std/toml": "jsr:@std/toml@^1.0.11"
+	},
+	"lint": {
+		"rules": {
+			"exclude": [
+				"verbatim-module-syntax"
+			]
+		}
+	},
+	"fmt": {
+		"lineWidth": 180,
+		"newLineKind": "auto",
+		"useTabs": true,
+		"semiColons": true,
+		"singleQuote": false,
+		"quoteProps": "asNeeded",
+		"trailingCommas": "onlyMultiLine",
+		"json.trailingCommas": "never",
+		"bracePosition": "sameLine",
+		"nextControlFlowPosition": "sameLine",
+		"useBraces": "whenNotSingleLine",
+		"singleBodyPosition": "sameLine",
+		"spaceSurroundingProperties": true,
+		"spaceAround": true,
+		"operatorPosition": "nextLine",
+		"typeLiteral.separatorKind": "semiColon",
+		"sortNamedImports": "caseInsensitive",
+		"sortNamedExports": "caseInsensitive",
+		"jsx.bracketPosition": "nextLine",
+		"jsx.forceNewLinesSurroundingContent": false,
+		"jsx.multiLineParens": "prefer"
+	}
+}
+
 
 ===== FILE: ./core/config/importmap.ts =====
 // @project-metadata
@@ -151,10 +486,13 @@ export interface Config {
 	readonly "browser-imports": readonly string[];
 	readonly loader: LoaderName;
 	/** sekcja [dev]: działa tylko w deno task dev */
-	readonly dev: { readonly "warn-only": readonly WarnOnly[] };
+	readonly dev: {
+		readonly "warn-only": readonly WarnOnly[];
+		readonly loader?: LoaderName;
+	};
 }
 
-const DEFAULT_CONFIG: Config = { lang: "pl", title: "tsx-web", "browser-imports": [ "preact", "preact/" ], loader: "@deno/loader with node:fs", dev: { "warn-only": [] } };
+const DEFAULT_CONFIG: Config = { lang: "pl", title: "tsx-web", "browser-imports": [ "preact", "preact/" ], loader: "loader without node", dev: { "warn-only": [] } };
 
 /** Klucz → [czy wartość jest dobra, jaka ma być]. */
 const VALIDATORS = {
@@ -164,9 +502,13 @@ const VALIDATORS = {
 	loader: [ isLoaderName, `jednym z: ${LOADER_NAMES.map( ( n ) => `"${n}"` ).join( ", " )}` ],
 	dev: [
 		( w ) =>
-			typeof w === "object" && w !== null && !Array.isArray( w ) && Object.keys( w ).every( ( k ) => k === "warn-only" )
-			&& ( !( "warn-only" in w ) || Array.isArray( w["warn-only"] ) && w["warn-only"].every( isWarnOnly ) ),
-		`sekcją [dev] z jednym kluczem warn-only = [ … ] z wartościami: ${WARN_ONLY.map( ( n ) => `"${n}"` ).join( ", " )}`,
+			typeof w === "object"
+			&& w !== null
+			&& !Array.isArray( w )
+			&& Object.keys( w ).every( ( k ) => k === "warn-only" || k === "loader" )
+			&& ( !( "warn-only" in w ) || ( Array.isArray( w["warn-only"] ) && w["warn-only"].every( isWarnOnly ) ) )
+			&& ( !( "loader" in w ) || isLoaderName( w.loader ) ),
+		`sekcją [dev] z kluczami warn-only = [ ${WARN_ONLY.map( ( n ) => `"${n}"` ).join( ", " )} ] oraz opcjonalnym loader = ${LOADER_NAMES.map( ( n ) => `"${n}"` ).join( " | " )}`,
 	],
 } as const satisfies Readonly<Record<keyof Config, readonly [ isValid: ( value: unknown ) => boolean, expected: string ]>>;
 
@@ -189,6 +531,542 @@ export async function readConfig(): Promise<Config> {
 	}
 	const config = { ...DEFAULT_CONFIG, ...entries } as Config;
 	return { ...config, dev: { ...DEFAULT_CONFIG.dev, ...config.dev } };
+}
+
+
+===== FILE: ./core/loader/partial-hydration-modules.ts =====
+// @project-metadata
+// Path: core/loader/partial-hydration-modules.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+import { type LoaderName, loadLoader, type Transpile } from "./select.ts";
+import { browserFile } from "../page/parts.ts";
+import { BROWSER_START, fileFromPath, isLocal, PACKAGE_PATH, PACKAGE_ROOT } from "../paths/package.ts";
+import { inProject } from "../paths/project.ts";
+
+const CLIENT_ENTRY = new URL( "core/page/partial-hydration-runtime.ts", PACKAGE_ROOT ).href;
+const TEC = new URL( "core/pipes/Tec.pipe.tsx", PACKAGE_ROOT ).href;
+
+// Importy i reeksporty (`… from "x"`), `import "x"` dla samego skutku i `import("x")` z adresem wpisanym wprost.
+// Szukamy ich w gotowym JS, bo jego zapis jest ujednolicony. Adres policzony w kodzie zostaje niezauważony.
+const IMPORT = /\bfrom\s*["']([^"']+)["']|\bimport\s*\(?\s*["']([^"']+)["']/g;
+
+/** Moduły dla przeglądarki: kod spod adresu (null — to nie kod przeglądarki) i czy wśród nich jest Tec z paczki. */
+export type BrowserModules = readonly [ code: ( path: string ) => string | null, withTec: boolean ];
+
+/**
+ * Wszystko, o co może poprosić przeglądarka: core/page/partial-hydration-runtime.ts paczki, ożywiane komponenty (`entries`:
+ * pliki *.hydration.tsx z grafów importów stron, core/server/start.tsx) i pliki, które importują — także części paczki. Transpilowane raz, przy starcie; `deno task dev`
+ * uruchamia serwer ponownie po zmianie. Pliki spoza tego grafu (strony, silnik) nigdy nie są podawane.
+ */
+export async function prepareBrowserModules( configFile: URL, loaderName: LoaderName, entries: readonly string[] ): Promise<BrowserModules> {
+	const prepare = await loadLoader( loaderName );
+	const served = await buildClientGraph( await prepare( configFile, entries ), [ CLIENT_ENTRY, ...entries ] );
+	console.log( `client modules: ${served.size} (${loaderName})` );
+	const withTec = served.has( TEC );
+	const start = startModule( withTec );
+	return [ ( path ) => path === BROWSER_START ? start : served.get( fileFromPath( path ) ) ?? null, withTec ];
+}
+
+/** Moduł startowy przeglądarki — odpowiednik pliku startowego projektu: podaje silnikowi Preact (i highlight.js dla Tec). */
+function startModule( withTec: boolean ): string {
+	const lines = [
+		`import * as preact from "preact";`,
+		withTec ? `import hljs from "highlight.js/lib/common";` : "",
+		`import { runHydration } from "${PACKAGE_PATH}core/page/partial-hydration-runtime.ts";`,
+		`await runHydration( preact${withTec ? ", hljs" : ""} );`,
+	];
+	return lines.filter( ( l ) => l !== "" ).join( "\n" );
+}
+
+/** Tak jak przeglądarka: adresy względne, "/…", "@/…" i części paczki są lokalne; same nazwy bierze import map. */
+function resolveLocal( spec: string, referrer: string ): string | null {
+	const part = browserFile( spec );
+	if ( part !== null ) return new URL( part, PACKAGE_ROOT ).href;
+	let url: URL;
+	if ( spec.startsWith( "@/" ) ) url = inProject( spec.slice( 2 ) );
+	else if ( spec.startsWith( "/" ) ) url = new URL( fileFromPath( spec ) );
+	else if ( spec.startsWith( "./" ) || spec.startsWith( "../" ) ) {
+		url = new URL( spec, referrer );
+	} else return null;
+	const href = url.href;
+	return isLocal( href ) ? href : null;
+}
+
+/** Fale: transpiluj nowe moduły, znajdź ich lokalne importy, powtórz. Ten sam graf dla obu loaderów. */
+async function buildClientGraph( transpile: Transpile, entries: readonly string[] ): Promise<Map<string, string>> {
+	const out = new Map<string, string>();
+	const seen = new Set( entries );
+	let wave = [ ...seen ];
+	while ( wave.length > 0 ) {
+		const nextWave: string[] = [];
+		for ( const [ url, code ] of await transpile( wave ) ) {
+			out.set( url, code );
+			for ( const m of code.matchAll( IMPORT ) ) {
+				// dopasowana jest dokładnie jedna z dwóch grup; typ (noUncheckedIndexedAccess) tego nie wie
+				const spec = m[1] ?? m[2];
+				const dep = spec === undefined ? null : resolveLocal( spec, url );
+				if ( dep === null || seen.has( dep ) ) continue;
+				if ( dep.endsWith( "/_ANY.ts" ) ) {
+					// beczka wciągnęłaby do przeglądarki wszystkie reeksportowane moduły (także te tylko dla serwera)
+					throw new Error( `[client] ${url} importuje beczkę ${dep} — kod przeglądarki importuje pliki bezpośrednio` );
+				}
+				seen.add( dep );
+				nextWave.push( dep );
+			}
+		}
+		wave = nextWave;
+	}
+	return out;
+}
+
+
+===== FILE: ./core/loader/select.ts =====
+// @project-metadata
+// Path: core/loader/select.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Loader zamienia TS/TSX na JS dla przeglądarki. Wybiera go klucz `loader` w ConfigTSXWEB.toml:
+ *
+ *   "@deno/loader with node:fs"  — core/loader/with-node.ts: bez dodatkowych programów, ale sięga do modułów node: wbudowanych w Deno
+ *   "loader without node"        — core/loader/without-node.ts: ani jednego modułu node:, działa w Deno i w Ende; wymaga programu tsgo
+ *
+ * Plik wybranego loadera jest wczytywany dopiero przy starcie, spod adresu składanego w kodzie. Dzięki temu
+ * drugi loader (i jego moduły node:) nie trafia nawet do grafu importów projektu.
+ */
+
+/** Transpiluje podane moduły (adresy URL) → adres → JS z wklejoną mapą źródeł. Modułu, którego nie ma, nie ma i w wyniku. */
+export type Transpile = ( modules: readonly string[] ) => Promise<ReadonlyMap<string, string>>;
+
+/** Przygotowuje loader dla projektu: plik konfiguracji Deno i ożywiane komponenty, od których zaczyna się graf. */
+export type Prepare = ( configFile: URL, entries: readonly string[] ) => Promise<Transpile>;
+
+const LOADER_FILES = {
+	"@deno/loader with node:fs": "with-node",
+	"loader without node": "without-node",
+} as const;
+
+/** Nazwa loadera w ConfigTSXWEB.toml. */
+export type LoaderName = keyof typeof LOADER_FILES;
+
+export const LOADER_NAMES = Object.keys( LOADER_FILES ) as readonly LoaderName[];
+
+export const isLoaderName = ( name: unknown ): name is LoaderName => typeof name === "string" && Object.hasOwn( LOADER_FILES, name );
+
+/** Wczytuje wybrany loader. */
+export async function loadLoader( name: LoaderName ): Promise<Prepare> {
+	const { prepare }: { prepare: Prepare } = await import( `./${LOADER_FILES[name]}.ts` );
+	return prepare;
+}
+
+
+===== FILE: ./core/loader/typescript.ts =====
+// @project-metadata
+// Path: core/loader/typescript.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Szuka natywnego TypeScriptu >= 7.1.0 (tsc, dawniej tsgo) dla "loader without node". Kolejność:
+ *
+ *   1. zmienna TSGO — pełna ścieżka; świadomy wybór użytkownika wygrywa
+ *   2. lokalny katalog ts7 (%LOCALAPPDATA%/ts7 na Windows, ${XDG_DATA_HOME ?? HOME/.local/share}/tsx-web/ts7 poza Windows)
+ *   3. rozszerzenie VS Code TypeScript (Native Preview), w najnowszej zainstalowanej wersji;
+ *      poleca je .vscode/extensions.json z `init`
+ *   4. "tsc" oraz "tsgo" z PATH
+ *
+ * Folder node_modules w rozszerzeniu to tylko miejsce na dysku: program jest natywny i działa bez Node.
+ */
+
+export const EXTENSION_ID = "TypeScriptTeam.native-preview";
+const MIN_VERSION = [ 7, 1, 0 ] as const;
+
+const OS_NAMES: Readonly<Partial<Record<typeof Deno.build.os, string>>> = {
+	windows: "win32",
+	darwin: "darwin",
+	linux: "linux",
+};
+const CPU_NAMES: Readonly<Record<typeof Deno.build.arch, string>> = {
+	x86_64: "x64",
+	aarch64: "arm64",
+};
+
+/** Ścieżka natywnego TypeScriptu >= 7.1.0. */
+export async function findTypeScript(): Promise<string> {
+	const minLabel = MIN_VERSION.join( "." );
+	const envTsgo = Deno.env.get( "TSGO" );
+	if ( envTsgo !== undefined && envTsgo !== "" ) {
+		const out = await readVersion( envTsgo );
+		if ( out === null ) {
+			throw new Error(
+				`TypeScript >= ${minLabel}: TSGO="${envTsgo}" not found or failed to run --version.`,
+			);
+		}
+		const ver = parseVersion( out );
+		if ( ver === null || !isAtLeast( ver, MIN_VERSION ) ) {
+			throw new Error(
+				`TypeScript >= ${minLabel}: TSGO="${envTsgo}" reported "${out}".`,
+			);
+		}
+		return envTsgo;
+	}
+
+	const candidates: string[] = [
+		...( await fromLocalInstall() ),
+		...( await fromExtensionCandidates() ),
+		"tsc",
+		"tsgo",
+	];
+	let rejected: string | undefined;
+	for ( const candidate of candidates ) {
+		const out = await readVersion( candidate );
+		if ( out === null ) continue;
+		const ver = parseVersion( out );
+		if ( ver !== null && isAtLeast( ver, MIN_VERSION ) ) return candidate;
+		rejected ??= `${candidate} (${out})`;
+	}
+
+	throw new Error(
+		[
+			`TypeScript >= ${minLabel}`,
+			`EN  Not found${
+				rejected ? ` (incompatible: ${rejected})` : ""
+			}. Install TypeScript >= ${minLabel} (VS Code extension ${EXTENSION_ID}, local ts7 directory, or PATH), or set TSGO.`,
+			`PL  Nie znaleziono${
+				rejected ? ` (niezgodna wersja: ${rejected})` : ""
+			}. Zainstaluj TypeScript >= ${minLabel} (rozszerzenie VS Code ${EXTENSION_ID}, lokalny katalog ts7 lub PATH) albo ustaw zmienną TSGO.`,
+			`    https://marketplace.visualstudio.com/items?itemName=${EXTENSION_ID}`,
+		].join( "\n" ),
+	);
+}
+
+function parseVersion( text: string ): readonly [ number, number, number ] | null {
+	const m = text.match( /(\d+)\.(\d+)\.(\d+)/ );
+	if ( !m ) return null;
+	const major = Number( m[1] );
+	const minor = Number( m[2] );
+	const patch = Number( m[3] );
+	if ( Number.isNaN( major ) || Number.isNaN( minor ) || Number.isNaN( patch ) ) return null;
+	return [ major, minor, patch ];
+}
+
+function isAtLeast(
+	[ a1, a2, a3 ]: readonly [ number, number, number ],
+	[ b1, b2, b3 ]: readonly [ number, number, number ],
+): boolean {
+	if ( a1 !== b1 ) return a1 > b1;
+	if ( a2 !== b2 ) return a2 > b2;
+	return a3 >= b3;
+}
+
+async function readVersion( program: string ): Promise<string | null> {
+	try {
+		const { success, stdout, stderr } = await new Deno.Command( program, {
+			args: [ "--version" ],
+			stdout: "piped",
+			stderr: "piped",
+		} ).output();
+		if ( !success ) return null;
+		const output = new TextDecoder().decode( stdout ) + new TextDecoder().decode( stderr );
+		return output.trim() || null;
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return null;
+		throw error;
+	}
+}
+
+function localTs7Dir(): string | null {
+	if ( Deno.build.os === "windows" ) {
+		const localAppData = Deno.env.get( "LOCALAPPDATA" );
+		return localAppData ? `${localAppData}/ts7` : null;
+	}
+	const dataHome = Deno.env.get( "XDG_DATA_HOME" );
+	if ( dataHome ) return `${dataHome}/tsx-web/ts7`;
+	const home = Deno.env.get( "HOME" );
+	return home ? `${home}/.local/share/tsx-web/ts7` : null;
+}
+
+async function fromLocalInstall(): Promise<string[]> {
+	const dir = localTs7Dir();
+	if ( dir === null ) return [];
+	const names = Deno.build.os === "windows" ? new Set( [ "tsc.exe", "tsgo.exe" ] ) : new Set( [ "tsc", "tsgo" ] );
+	const found: string[] = [];
+	const walk = async ( current: string ): Promise<void> => {
+		try {
+			for await ( const entry of Deno.readDir( current ) ) {
+				const full = `${current}/${entry.name}`;
+				if ( entry.isDirectory ) await walk( full );
+				else if ( entry.isFile && names.has( entry.name.toLowerCase() ) ) found.push( full );
+			}
+		} catch ( error ) {
+			nullIfMissing( error );
+		}
+	};
+	await walk( dir );
+	return found.sort( ( a, b ) => b.localeCompare( a, "en", { numeric: true } ) );
+}
+
+/** Kandydaci z rozszerzenia VS Code, od najnowszej wersji. */
+async function fromExtensionCandidates(): Promise<string[]> {
+	const home = Deno.env.get(
+		Deno.build.os === "windows" ? "USERPROFILE" : "HOME",
+	);
+	const osName = OS_NAMES[Deno.build.os];
+	if ( home === undefined || osName === undefined ) return [];
+	const extensionsDir = `${home}/.vscode/extensions`;
+	const program = `node_modules/@typescript/typescript-${osName}-${CPU_NAMES[Deno.build.arch]}/lib/tsc${Deno.build.os === "windows" ? ".exe" : ""}`;
+	const found: string[] = [];
+	for ( const folder of await versions( extensionsDir ) ) {
+		const file = `${extensionsDir}/${folder}/${program}`;
+		if ( ( await Deno.stat( file ).catch( nullIfMissing ) )?.isFile ) found.push( file );
+	}
+	return found;
+}
+
+/** Foldery rozszerzenia, np. "typescriptteam.native-preview-1.0.2-win32-x64", od najnowszej wersji (1.0.10 przed 1.0.2). */
+async function versions( extensionsDir: string ): Promise<string[]> {
+	const folderPrefix = `${EXTENSION_ID.toLowerCase()}-`;
+	const folders: string[] = [];
+	try {
+		for await ( const entry of Deno.readDir( extensionsDir ) ) if ( entry.isDirectory && entry.name.startsWith( folderPrefix ) ) folders.push( entry.name );
+	} catch ( error ) {
+		nullIfMissing( error );
+	}
+	return folders.sort( ( a, b ) => b.localeCompare( a, "en", { numeric: true } ) );
+}
+
+/** null, gdy pliku albo folderu nie ma; inny błąd idzie dalej. */
+function nullIfMissing( error: unknown ): null {
+	if ( error instanceof Deno.errors.NotFound ) return null;
+	throw error;
+}
+
+
+===== FILE: ./core/loader/with-node.ts =====
+// @project-metadata
+// Path: core/loader/with-node.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Loader "@deno/loader with node:fs".
+ * @deno/loader 0.5.0 czyta pliki przez node:fs, node:process, node:os i node:tty (sys_traits, funkcja "wasm").
+ * To moduły wbudowane w Deno, więc nie powstaje node_modules, ale Ende ich nie ma.
+ * Rozwiązanie na teraz, dla wygody; docelowo zastępuje je loader bez Node (core/loader/without-node.ts).
+ */
+// Pełne adresy jsr:, bo ten plik jest poza grafem importów paczki (core/loader/select.ts), a skróty z deno.json paczki są pewne tylko w grafie.
+// deno-lint-ignore no-import-prefix
+import { type Loader, RequestedModuleType, Workspace } from "jsr:@deno/loader@^0.5.0";
+// deno-lint-ignore no-import-prefix
+import { encodeBase64 } from "jsr:@std/encoding@^1.0.10/base64";
+import type { Prepare } from "./select.ts";
+import { browserPath, isLocal } from "../paths/package.ts";
+
+export const prepare: Prepare = async ( configFile, entries ) => {
+	const loader = await new Workspace( { platform: "browser", configPath: configFile.href } ).createLoader();
+	// pliki paczki loader pobiera sam po pełnym adresie; punktami wejścia są tylko ożywiane komponenty projektu
+	if ( entries.length > 0 ) { for ( const d of await loader.addEntrypoints( [ ...entries ] ) ) console.warn( d.message ); }
+	return async ( modules ) => {
+		const result = new Map<string, string>();
+		for ( const url of modules ) {
+			try {
+				result.set( url, await transpile( loader, url ) );
+			} catch ( error ) {
+				console.error( `[client] ${url}:`, error );
+			}
+		}
+		return result;
+	};
+};
+
+async function transpile( loader: Loader, url: string ): Promise<string> {
+	const res = await loader.load( url, RequestedModuleType.Default );
+	if ( res.kind !== "module" ) throw new Error( "not a local module" );
+	const code = new TextDecoder().decode( res.code );
+	if ( !res.sourceMap?.length || code.includes( "//# sourceMappingURL=" ) ) {
+		return code;
+	}
+	return code + "\n" + await inlineSourceMap( res.sourceMap );
+}
+
+/**
+ * Mapa źródeł wklejona jako komentarz, żeby narzędzia przeglądarki pokazywały oryginalny plik .ts/.tsx.
+ * Adresy źródeł projektu i paczki zamieniamy na te ze strony (/web/…, /@tsx-web/…), a ich treść
+ * wklejamy, więc przeglądarka niczego nie pobiera z file://.
+ */
+async function inlineSourceMap( raw: Uint8Array ): Promise<string> {
+	const map: { sources?: string[]; sourcesContent?: (string | null)[] } = JSON
+		.parse( new TextDecoder().decode( raw ) );
+	const sources = map.sources ?? [];
+	const contents = map.sourcesContent ?? [];
+	for ( const [ i, src ] of sources.entries() ) {
+		if ( src.startsWith( "file:" ) ) contents[i] ??= await Deno.readTextFile( new URL( src ) );
+		if ( isLocal( src ) ) sources[i] = browserPath( src );
+	}
+	map.sourcesContent = contents;
+	const b64 = encodeBase64( new TextEncoder().encode( JSON.stringify( map ) ) );
+	return `//# sourceMappingURL=data:application/json;base64,${b64}`;
+}
+
+
+===== FILE: ./core/loader/without-node.ts =====
+// @project-metadata
+// Path: core/loader/without-node.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Loader "loader without node" — zamiennik @deno/loader bez żadnego modułu node:. Działa w Deno i w Ende.
+ *
+ * TS/TSX → JS robi natywny TypeScript (tsgo) jako osobny proces: tylko usuwa typy i JSX
+ * (--noCheck --noResolve), importy zostawia bez zmian, a mapę źródeł z treścią oryginału
+ * wkleja do pliku (sourceRoot "/" → przeglądarka widzi /web/…, /@tsx-web/…).
+ * Skąd bierze się program: core/loader/typescript.ts.
+ *
+ * Źródła leżą w dwóch miejscach: w projekcie i w paczce (po publikacji pod https://jsr.io/…). Dlatego każde
+ * wywołanie układa je w katalogu tymczasowym tak, jak widzi je przeglądarka, i tam uruchamia tsgo.
+ * DO ROZWAŻENIA W PRZYSZŁOŚCI: transpilator jako wasm (np. deno_ast z Rust), bez osobnego programu.
+ */
+import type { Prepare } from "./select.ts";
+import { EXTENSION_ID, findTypeScript } from "./typescript.ts";
+import { browserPath } from "../paths/package.ts";
+
+export const prepare: Prepare = async () => {
+	const program = await findTypeScript();
+	return ( modules ) => transpile( program, modules );
+};
+
+/** Jedno wywołanie tsgo dla listy modułów (URL) → URL → JS z wklejoną mapą źródeł. */
+async function transpile(
+	program: string,
+	modules: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+	const directory = await Deno.makeTempDir( { prefix: "tsx-web-tsgo-" } );
+	try {
+		const files: (readonly [ url: string, file: string ])[] = [];
+		for ( const url of modules ) {
+			const source = await readText( url );
+			if ( source === null ) {
+				console.error( `[client] ${url}: brak pliku` );
+				continue;
+			}
+			// "./" na początku: argument zaczynający się od "@" (np. @tsx-web/…) TypeScript wziąłby za plik z opcjami
+			const file = `.${decodeURIComponent( browserPath( url ) )}`;
+			await Deno.mkdir(
+				`${directory}/zrodla/${file.slice( 0, file.lastIndexOf( "/" ) )}`,
+				{ recursive: true },
+			);
+			await Deno.writeTextFile( `${directory}/zrodla/${file}`, source );
+			files.push( [ url, file ] );
+		}
+		if ( files.length > 0 ) {
+			await runTsgo(
+				program,
+				`${directory}/zrodla`,
+				files.map( ( [ , file ] ) => file ),
+			);
+		}
+
+		const result = new Map<string, string>();
+		for ( const [ url, file ] of files ) {
+			try {
+				result.set(
+					url,
+					await Deno.readTextFile(
+						`${directory}/wynik/${file.replace( /\.tsx?$/, ".js" )}`,
+					),
+				);
+			} catch ( error ) {
+				if ( !( error instanceof Deno.errors.NotFound ) ) throw error;
+				console.error( `[client] ${url}: nie został przetranspilowany` );
+			}
+		}
+		return result;
+	} finally {
+		await Deno.remove( directory, { recursive: true } );
+	}
+}
+
+async function runTsgo(
+	program: string,
+	sourceDir: string,
+	files: readonly string[],
+): Promise<void> {
+	const args = [
+		...[ "--noCheck", "--noResolve", "--skipLibCheck" ],
+		...[ "--jsx", "react-jsx", "--jsxImportSource", "preact" ],
+		...[
+			"--target",
+			"es2022",
+			"--module",
+			"esnext",
+			"--moduleResolution",
+			"bundler",
+		],
+		...[ "--inlineSourceMap", "--inlineSources", "--sourceRoot", "/" ],
+		...[ "--rootDir", ".", "--outDir", "../wynik" ],
+		...files,
+	];
+	let result: Deno.CommandOutput;
+	try {
+		result = await new Deno.Command( program, {
+			args,
+			cwd: sourceDir,
+			stdout: "piped",
+			stderr: "piped",
+		} ).output();
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) {
+			throw new Error(
+				[
+					"TypeScript >= 7.1.0",
+					`EN  Not found: ${program}. Install TypeScript >= 7.1.0 (VS Code extension ${EXTENSION_ID}, local ts7 directory, or PATH), or set TSGO to the full path of tsc or tsgo.`,
+					`PL  Nie znaleziono: ${program}. Zainstaluj TypeScript >= 7.1.0 (rozszerzenie VS Code ${EXTENSION_ID}, lokalny katalog ts7 lub PATH) albo ustaw w TSGO pełną ścieżkę do tsc lub tsgo.`,
+					`    https://marketplace.visualstudio.com/items?itemName=${EXTENSION_ID}`,
+				].join( "\n" ),
+			);
+		}
+		throw error;
+	}
+	const messages = new TextDecoder().decode( result.stdout )
+		+ new TextDecoder().decode( result.stderr );
+	if ( messages.trim() !== "" ) console.warn( `[tsgo]\n${messages.trim()}` );
+	// 0 = bez uwag, 2 = uwagi (np. błąd składni), ale pliki wyemitowane; inne = porażka
+	if ( result.code !== 0 && result.code !== 2 ) throw new Error( `tsgo zakończył się kodem ${result.code}` );
+}
+
+/** Źródło modułu albo null, gdy go nie ma. */
+async function readText( url: string ): Promise<string | null> {
+	if ( !url.startsWith( "file:" ) ) return await readFromPackage( url );
+	try {
+		return await Deno.readTextFile( new URL( url ) );
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return null;
+		throw error;
+	}
+}
+
+/** Plik paczki z JSR. Adres zawiera wersję, więc treść się nie zmienia: raz pobrana zostaje w pamięci podręcznej (praca bez sieci). */
+async function readFromPackage( url: string ): Promise<string | null> {
+	const cache = await caches.open( "tsx-web" );
+	const saved = await cache.match( url );
+	if ( saved !== undefined ) return await saved.text();
+	const response = await fetch( url );
+	if ( !response.ok ) {
+		await response.body?.cancel();
+		return null;
+	}
+	const content = await response.text();
+	await cache.put( url, new Response( content ) );
+	return content;
 }
 
 
@@ -1504,8 +2382,8 @@ export type TecLanguage =
 	| "html"
 	| "sh"
 	| "zsh"
-	| "rs";
-"powershell";
+	| "rs"
+	| "powershell";
 
 /** Szerokość bloku dla `widthTrim`, np. "50%", "40rem", "80ch". */
 export type Width = `${number}${"%" | "rem" | "em" | "ch" | "px"}`;
@@ -2926,7 +3804,11 @@ export async function loadPages( startFile: string, { preact, hljs, katex }: Pro
 	// granice błędów (ErrorBoundary) także w renderToString; preact-render-to-string ma je domyślnie wyłączone
 	preact.options.errorBoundaries = true;
 
-	const { lang: language, title: defaultTitle, "browser-imports": browserImports, loader, dev } = await readConfig();
+	const { lang: language, title: defaultTitle, "browser-imports": browserImports, loader: baseLoader, dev } = await readConfig();
+	const loader = isDevMode() && dev.loader !== undefined ? dev.loader : baseLoader;
+	if ( isDevMode() && dev.loader !== undefined ) {
+		console.warn( `tsx-web [dev]: aktywny testowy loader „${dev.loader}”` );
+	}
 	// [dev] warn-only: w trybie dev te błędy nie zatrzymują startu, tylko trafiają do terminala i na pasek strony
 	const softened: readonly WarnOnly[] = isDevMode() ? dev["warn-only"] : [];
 	const warnings: string[] = [];
@@ -3082,6 +3964,462 @@ export async function createEngine( startFile: string, provided: Provided, headS
 	app.get( "*", serveAssets( inProject( "web/assets/" ) ) );
 
 	return [ ( request ) => app.fetch( request ), pageAddresses ];
+}
+
+
+===== FILE: ./mapping/all.ts =====
+// @project-metadata
+// Path: mapping/all.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/** Wszystkie karty spisu: biblioteki, których tsx-web używa albo które oferuje projektom. */
+import type { ImportLine, Library } from "./library.ts";
+import { PREACT } from "./engine-tsx/preact.map-entry-points.ts";
+import { PREACT_SIGNALS } from "./engine-tsx/preact-state.map-entry-points.ts";
+import { KATEX } from "./ext-math-notation/katex.map-entry-points.ts";
+import { HIGHLIGHT_JS } from "./ext-syntax-highlighting/highlight.map-entry-points.ts";
+
+export const LIBRARIES: readonly Library<readonly ImportLine[]>[] = [ PREACT, PREACT_SIGNALS, KATEX, HIGHLIGHT_JS ];
+
+
+===== FILE: ./mapping/engine-tsx/preact-state.map-entry-points.ts =====
+// @project-metadata
+// Path: mapping/engine-tsx/preact-state.map-entry-points.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/*
+ * Sygnały: wartości, które same powiadamiają o zmianie.
+ * Spis z pola `exports` w package.json: @preact/signals 2.12.0, @preact/signals-core 1.15.0.
+ */
+
+import { library } from "../library.ts";
+
+export const PREACT_SIGNALS = library( [
+	[
+		[ "@preact/signals", "2.12.0" ],
+		[ "@preact/signals-core", "1.15.0" ],
+	],
+	[
+		// ?external=…: gołe "preact" i "@preact/signals-core" w kodzie biblioteki rozwiązuje ta sama mapa — jeden egzemplarz
+		[ "@preact/signals", "https://esm.sh/@preact/signals@2.12.0?external=preact,@preact/signals-core", true ],
+		[ "@preact/signals/utils", "https://esm.sh/@preact/signals@2.12.0/utils?external=preact,@preact/signals-core,@preact/signals", true ],
+		[ "@preact/signals-core", "https://esm.sh/@preact/signals-core@1.15.0", true ],
+	],
+	[
+		[
+			"@preact/signals",
+			"sygnały w komponentach Preacta: signal, computed, effect, batch, untracked, action, asyncComputed, createModel; hooki useSignal, useComputed, useAsyncComputed, useSignalEffect, useModel; update",
+			"available",
+		],
+		[ "@preact/signals/utils", "komponenty i hooki pomocnicze: Show, For, useLiveSignal, useSignalRef", "available" ],
+		[ "@preact/signals-core", "sam silnik sygnałów, bez Preacta: signal, computed, effect, batch, untracked, action, createModel", "available" ],
+	],
+] );
+
+
+===== FILE: ./mapping/engine-tsx/preact.map-entry-points.ts =====
+// @project-metadata
+// Path: mapping/engine-tsx/preact.map-entry-points.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/*
+ * Preact i renderowanie na serwerze.
+ * Spis z pola `exports` w package.json: preact 11.3.0, preact-render-to-string 6.8.4.
+ * Pominięte, bo nie zadziałają w tsx-web:
+ *   preact-render-to-string/stream       strumieniowanie wymaga działającego serwera, a nie GitHub Pages
+ *   preact-render-to-string/stream-node  wymaga Node
+ *   preact/compat/server                 to samo strumieniowanie (renderToPipeableStream, renderToReadableStream)
+ *   preact/compat/server.browser         w package.json bez wejścia dla importu (tylko typy)
+ */
+
+import { library } from "../library.ts";
+
+export const PREACT = library( [
+	[
+		[ "preact", "11.3.0" ],
+		[ "preact-render-to-string", "6.8.4" ],
+	],
+	[
+		[ "preact", "https://esm.sh/preact@11.3.0", true ],
+		[ "preact/", "https://esm.sh/preact@11.3.0/", true ],
+		// ?external=preact: ten sam Preact co wyżej, a nie własna kopia esm.sh (inaczej błąd „__H” w hookach)
+		[ "preact-render-to-string", "https://esm.sh/preact-render-to-string@6.8.4?external=preact", false ],
+		[ "preact-render-to-string/jsx", "https://esm.sh/preact-render-to-string@6.8.4/jsx?external=preact", false ],
+	],
+	[
+		[
+			"preact",
+			"rdzeń: h, createElement, render, hydrate, Component, Fragment, createContext, createRef, createPortal, cloneElement, isValidElement, toChildArray, options",
+			"engine",
+		],
+		[
+			"preact/hooks",
+			"hooki: useState, useReducer, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useContext, useImperativeHandle, useDebugValue, useErrorBoundary, useId",
+			"available",
+		],
+		[ "preact/jsx-runtime", "zamiana JSX na wywołania funkcji (jsx, jsxs, Fragment); używa jej każdy plik .tsx projektu", "engine" ],
+		[ "preact/jsx-dev-runtime", "to samo w trybie deweloperskim (jsxDEV)", "available" ],
+		[ "preact/compat", "zgodność z Reactem; leniwe komponenty: lazy i Suspense; także memo, forwardRef, PureComponent, Children, startTransition, use…", "planned" ],
+		[ "preact/compat/client", "API Reacta 18 dla przeglądarki: createRoot, hydrateRoot", "available" ],
+		[ "preact/compat/jsx-runtime", "runtime JSX dla bibliotek pisanych dla Reacta", "available" ],
+		[ "preact/compat/jsx-dev-runtime", "to samo w trybie deweloperskim", "available" ],
+		[ "preact/compat/compiler-runtime", "funkcja c dla kodu z kompilatora Reacta", "available" ],
+		[ "preact/compat/scheduler", "unstable_runWithPriority dla bibliotek Reacta, które go wymagają", "available" ],
+		[ "preact/compat/test-utils", "narzędzia testowe w wersji zgodnej z Reactem", "available" ],
+		[ "preact/debug", "ostrzeżenia w konsoli o błędach w komponentach; działa samym importem (resetPropWarnings)", "available" ],
+		[ "preact/devtools", "połączenie z rozszerzeniem Preact DevTools; działa samym importem (addHookName)", "available" ],
+		[ "preact/test-utils", "narzędzia testowe: act, setupRerender, teardown", "available" ],
+		[ "preact-render-to-string", "HTML z komponentów na serwerze: renderToString; renderToStringAsync czeka na lazy i Suspense", "engine" ],
+		[ "preact-render-to-string/jsx", "zapis drzewa komponentów jako tekst JSX: render, shallowRender", "available" ],
+	],
+] );
+
+
+===== FILE: ./mapping/ext-math-notation/katex.map-entry-points.ts =====
+// @project-metadata
+// Path: mapping/ext-math-notation/katex.map-entry-points.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/*
+ * KaTeX: wzory matematyczne (Tex).
+ * Spis z pola `exports` w package.json: katex 0.19.1. Wpis "./*" udostępnia każdy plik paczki, m.in. dist/katex.min.css.
+ */
+
+import { library } from "../library.ts";
+
+export const KATEX = library( [
+	[
+		[ "katex", "0.19.1" ],
+	],
+	[
+		[ "katex", "https://esm.sh/katex@0.19.1", false ],
+		[ "katex/", "https://esm.sh/katex@0.19.1/", false ],
+	],
+	[
+		[ "katex", "wzór z zapisu TeX: renderToString, render, ParseError, version", "engine" ],
+		[ "katex/dist/katex.min.css", "arkusz stylów wzorów; silnik dołącza go do stron, które używają Tex", "engine" ],
+		[ "katex/contrib/auto-render", "szuka wzorów w tekście strony między ogranicznikami i rysuje je (renderMathInElement)", "available" ],
+		[ "katex/contrib/mhchem", "wzory chemiczne: polecenia \\ce i \\pu", "available" ],
+		[ "katex/contrib/copy-tex", "kopiowanie wzoru ze strony daje jego zapis TeX", "available" ],
+		[ "katex/contrib/mathtex-script-type", 'rysuje zawartość znaczników <script type="math/tex">', "available" ],
+		[ "katex/contrib/render-a11y-string", "opis wzoru słowami, dla czytników ekranu", "available" ],
+	],
+] );
+
+
+===== FILE: ./mapping/ext-syntax-highlighting/highlight.map-entry-points.ts =====
+// @project-metadata
+// Path: mapping/ext-syntax-highlighting/highlight.map-entry-points.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/*
+ * highlight.js: kolorowanie kodu (Tec).
+ * Spis z pola `exports` w package.json: highlight.js 11.13.0 (w repozytorium to pole tworzy skrypt tools/build_node.js).
+ * W przeglądarce silnik dodaje "highlight.js/" sam, gdy ożywiany komponent używa Tec.
+ */
+
+import { library } from "../library.ts";
+
+export const HIGHLIGHT_JS = library( [
+	[
+		[ "highlight.js", "11.13.0" ],
+	],
+	[
+		[ "highlight.js/", "https://esm.sh/highlight.js@11.13.0/", false ],
+	],
+	[
+		[ "highlight.js/lib/common", "rdzeń z najczęstszymi językami; projekt podaje go silnikowi w start.ts", "engine" ],
+		[ "highlight.js/lib/core", "sam rdzeń, bez języków: każdy dodaje się przez registerLanguage", "available" ],
+		[ "highlight.js/lib/languages/<język>", "jeden język, np. highlight.js/lib/languages/rust; 194 do wyboru", "available" ],
+		[ "highlight.js/styles/<motyw>.css", "kolory kodu, np. highlight.js/styles/github.css; Tec ma własne", "available" ],
+	],
+] );
+
+
+===== FILE: ./mapping/import-lines.ts =====
+// @project-metadata
+// Path: mapping/import-lines.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Wiersze `imports` dla deno.json projektu i nazwy dla mapy przeglądarki — z kart spisu (mapping/all.ts).
+ *
+ * Każdy wiersz ma bliźniaka z przedrostkiem REMAP, z tym samym adresem:
+ *   "preact/"                     → https://esm.sh/preact@11.3.0/
+ *   "@cis/tsx-web/remap/preact/"  → https://esm.sh/preact@11.3.0/
+ * W kodzie strony `import … from "@cis/tsx-web/remap/preact/hooks"` od razu mówi, że to część zestawu tsx-web.
+ * To nazwy z mapy projektu, a nie import paczki, więc zakaz adresów https:// w JSR ich nie dotyczy.
+ * Zwykłe nazwy muszą zostać: biblioteki z esm.sh mają w swoim kodzie gołe "preact" (dopisek ?external=).
+ * Ten sam adres to ten sam moduł, więc obie nazwy dają jeden egzemplarz.
+ */
+import { LIBRARIES } from "./all.ts";
+import type { ImportLine } from "./library.ts";
+
+/** Przedrostek bliźniaków. Paczka nie może eksportować niczego pod "./remap/", bo zderzyłoby się to z mapą projektu. */
+export const REMAP = "@cis/tsx-web/remap/";
+
+/** Najpierw zwykłe nazwy ze wszystkich kart, potem ich bliźniaki z przedrostkiem REMAP. */
+export function importLines(): readonly ImportLine[] {
+	const plain = LIBRARIES.flatMap( ( [ , imports ] ) => imports );
+	return [ ...plain, ...plain.map( ( [ name, url, browser ] ): ImportLine => [ `${REMAP}${name}`, url, browser ] ) ];
+}
+
+/** Nazwy dla mapy przeglądarki (`browser-imports`): wiersze oznaczone w karcie jako `true`. */
+export const browserImports = (): readonly string[] => importLines().filter( ( [ , , browser ] ) => browser ).map( ( [ name ] ) => name );
+
+
+===== FILE: ./mapping/library.ts =====
+// @project-metadata
+// Path: mapping/library.ts
+// Author: Jan Roman Cisowski
+// ORCID: https://orcid.org/0009-0009-2907-3792
+// Repository: https://github.com/mod-by-cis/tsx-web
+
+/**
+ * Wspólny kształt spisu bibliotek w mapping/.
+ *
+ * Spis pochodzi z pola `exports` w package.json każdej paczki, w wersji podanej w karcie.
+ * Spis to dane, a nie importy: JSR odrzuca kod paczki z importami https://, ale adres zapisany jako tekst przechodzi.
+ * Z tego samego spisu korzystają: `init` (wiersze `imports` w deno.json i `browser-imports`), sprawdzanie wersji
+ * przy starcie, polecenie wypisujące spis i strona w wiki.
+ */
+
+/** Adres modułu z esm.sh. */
+export type EsmUrl = `https://esm.sh/${string}`;
+
+/**
+ * Wiersz `imports` w deno.json projektu: [nazwa, adres, czy w przeglądarce].
+ * Nazwa kończąca się na „/” to przedrostek: obejmuje wszystkie podścieżki, np. "preact/" → "preact/hooks".
+ * „czy w przeglądarce” — czy nazwa trafia do `browser-imports`, czyli do mapy ożywianych komponentów.
+ */
+export type ImportLine = readonly [ name: string, url: EsmUrl, browser: boolean ];
+
+/** Nazwy, które obejmują wiersze `imports`: dokładne i z przedrostkiem. */
+type Covered<I extends readonly ImportLine[]> = {
+	[K in keyof I]: I[K][0] extends `${infer P}/` ? `${P}/${string}` : I[K][0];
+}[number];
+
+/**
+ * Kto używa punktu wejścia:
+ *   "engine"    silnik tsx-web albo pliki, które tworzy `init` — bez tego strona nie zadziała
+ *   "planned"   ustalone do użycia w silniku, jeszcze nie wdrożone
+ *   "available" do wzięcia w projekcie; silnik tego nie potrzebuje
+ */
+export type Use = "engine" | "planned" | "available";
+
+/**
+ * Punkt wejścia: [nazwa w imporcie, co daje, kto używa]. Nazwa musi być objęta którymś wierszem `imports`.
+ * Nazwa z `<…>` to wzór: za `<…>` wstawia się konkretną nazwę, np. `highlight.js/lib/languages/<język>`.
+ */
+export type EntryPoint<I extends readonly ImportLine[]> = readonly [ specifier: Covered<I>, description: string, use: Use ];
+
+/** Biblioteka w spisie: [paczki i ich wersje, wiersze `imports`, punkty wejścia]. */
+export type Library<I extends readonly ImportLine[]> = readonly [
+	packages: readonly (readonly [ name: string, version: string ])[],
+	imports: I,
+	entries: readonly EntryPoint<I>[],
+];
+
+/**
+ * Tworzy wpis spisu i sprawdza go przy kompilacji: każdy punkt wejścia musi mieć swój wiersz `imports`.
+ * `const` zachowuje dokładne nazwy, więc literówka w nazwie punktu wejścia jest błędem typu.
+ */
+export const library = <const I extends readonly ImportLine[]>( lib: Library<I> ): Library<I> => lib;
+
+
+===== FILE: ./templates/gitattributes.txt =====
+# Pliki tworzone przez programy: GitHub zwija je w porównaniach i nie liczy do statystyk języków
+deno.lock linguist-generated
+types/*.d.ts linguist-generated
+vendor/** linguist-vendored
+
+# Strażnik w .githooks/ czyta powłoka sh, która nie przyjmuje końców wierszy z Windows
+.githooks/* text eol=lf
+
+
+===== FILE: ./templates/githooks-no-npm.sh =====
+
+# Projekt bez Node i npm: żadnego package.json ani importów npm: i node: w plikach do commita
+git ls-files --cached --error-unmatch package.json >/dev/null 2>&1 &&
+	stop "Remove package.json: this project does not use npm." "Usuń package.json: ten projekt nie używa npm."
+git grep --cached -nE "[\"'](npm|node):" -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mts' '*.json' '*.jsonc' ':!types/' ':!vendor/' &&
+	stop "Imports listed above use npm: or node:." "Importy wypisane wyżej używają npm: albo node:."
+exit 0
+
+
+===== FILE: ./templates/githooks-pre-commit.sh =====
+#!/bin/sh
+# Strażnik: Git uruchamia go przed każdym commitem. Błąd zatrzymuje commit.
+# Włączenie, raz po sklonowaniu: git config core.hooksPath .githooks
+
+stop() {
+	echo
+	echo "EN  Commit stopped. $1"
+	echo "PL  Commit zatrzymany. $2"
+	exit 1
+}
+
+deno fmt --check --quiet || stop "To fix the formatting: deno fmt" "Aby poprawić format: deno fmt"
+deno lint --quiet || stop "Fix the errors listed above." "Popraw błędy wypisane wyżej."
+
+
+===== FILE: ./templates/gitignore.txt =====
+# Ten plik czytają też deno fmt i deno lint: co tu jest, tego nie ruszają.
+
+# rzeczy odłożone do usunięcia
+trash/
+
+# wynik `deno task ghpages`; usuń ten wiersz, jeśli publikujesz dist/ z repozytorium
+dist/
+
+# pliki robocze Deno
+.deno/
+coverage/
+*.lcov
+
+# Node nie jest tu używany; gdyby jakiś program założył ten folder, nie trafi do repozytorium
+node_modules/
+
+# pliki systemów
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+
+===== FILE: ./templates/index.tsx.txt =====
+import { RoutesGuide } from "@cis/tsx-web/routes/guidebar";
+import { Title } from "@cis/tsx-web/routes/bindtitle";
+
+/** Miejsce strony w nawigacji (guidebar). */
+export const guide = RoutesGuide( { pos: "A", name: "Start" } );
+
+export default function WebPage() {
+	return (
+		<main class="page">
+			<Title titleLevel="h1" title="Strona działa" />
+			<p>
+				To jest plik <code>web/routes/index.tsx</code>. Nowy folder z plikiem <code>index.tsx</code> to nowa strona.
+			</p>
+		</main>
+	);
+}
+
+
+===== FILE: ./templates/new/element.tsx.txt =====
+import type { ComponentChildren } from "@cis/tsx-web/remap/preact";
+
+/** Element: nowy znacznik HTML, rysowany na serwerze. */
+export function {{Name}}( { children }: { children?: ComponentChildren } ) {
+	return <div class="{{kebab}}">{children}</div>;
+}
+
+/** Podgląd na stronie /__parts w deno task dev. */
+export const preview = () => <{{Name}}>przykładowa treść</{{Name}}>;
+
+
+===== FILE: ./templates/new/fragment.tsx.txt =====
+import type { ComponentChildren } from "@cis/tsx-web/remap/preact";
+
+/** Fragment: gotowa część strony. */
+export function {{Name}}( { children }: { children?: ComponentChildren } ) {
+	return <section class="{{kebab}}">{children}</section>;
+}
+
+/** Podgląd na stronie /__parts w deno task dev. */
+export const preview = () => <{{Name}}>przykładowa treść</{{Name}}>;
+
+
+===== FILE: ./templates/new/hydration.tsx.txt =====
+import { useState } from "@cis/tsx-web/remap/preact/hooks";
+import { hydrate } from "@cis/tsx-web/page/hydration";
+
+/** Ożywa w przeglądarce: reaguje na kliknięcia. */
+function {{Name}}() {
+	const [ count, setCount ] = useState( 0 );
+	return (
+		<button type="button" class="{{kebab}}" onClick={() => setCount( count + 1 )}>
+			{{label}}: {count}
+		</button>
+	);
+}
+
+const {{Name}}Hydrated = hydrate( import.meta.url, {{Name}} );
+export default {{Name}}Hydrated;
+
+/** Podgląd na stronie /__parts w deno task dev. */
+export const preview = () => <{{Name}}Hydrated />;
+
+
+===== FILE: ./templates/new/layout.tsx.txt =====
+import type { ComponentChildren } from "@cis/tsx-web/remap/preact";
+
+/** Rama strony z tego folderu i stron pod nią; strona przychodzi jako `children`. */
+export default function Layout( { children }: { children?: ComponentChildren } ) {
+	return <div class="{{kebab}}">{children}</div>;
+}
+
+
+===== FILE: ./templates/new/page.tsx.txt =====
+export default function {{Name}}() {
+	return (
+		<main>
+			<h1>{{label}}</h1>
+		</main>
+	);
+}
+
+
+===== FILE: ./templates/new/state.ts.txt =====
+import { signal } from "@cis/tsx-web/remap/@preact/signals";
+import { sessionState } from "@cis/tsx-web/page/state";
+
+/** Wspólne dla strony z tego folderu i stron pod nią; wartość przetrwa przejście na inną stronę. */
+export const counter = sessionState( import.meta.url, "counter", signal( 0 ) );
+
+
+===== FILE: ./templates/styles.css =====
+/* Style całej strony. Wygrywają ze stylami silnika, komponentów i sekcji. */
+
+
+===== FILE: ./templates/tsconfig.json =====
+{
+	// Tylko dla TypeScriptu w edytorze. Deno używa deno.json albo deno.jsonc.
+	"compilerOptions": {
+		"target": "esnext",
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"lib": ["esnext", "dom", "dom.iterable", "dom.asynciterable"],
+		"jsx": "react-jsx",
+		"jsxImportSource": "preact",
+		"types": [],
+		"skipLibCheck": true,
+		"strict": true,
+		"noEmit": true,
+		"allowImportingTsExtensions": true
+	},
+	"include": ["**/*.ts", "**/*.tsx"]
+}
+
+
+===== FILE: ./templates/vscode-extensions.jsonc =====
+{
+	// Rozszerzenia VS Code polecane w tym projekcie / VS Code extensions recommended for this project
+	"recommendations": [
+		// TypeScript 7: edytor i loader "loader without node" / the editor and "loader without node"
+		"TypeScriptTeam.native-preview"
+	]
 }
 
 
