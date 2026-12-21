@@ -26,7 +26,10 @@ export const prepare: Prepare = async () => {
 };
 
 /** Jedno wywołanie tsgo dla listy modułów (URL) → URL → JS z wklejoną mapą źródeł. */
-async function transpile( program: string, modules: readonly string[] ): Promise<ReadonlyMap<string, string>> {
+async function transpile(
+	program: string,
+	modules: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
 	const directory = await Deno.makeTempDir( { prefix: "tsx-web-tsgo-" } );
 	try {
 		const files: (readonly [ url: string, file: string ])[] = [];
@@ -38,16 +41,30 @@ async function transpile( program: string, modules: readonly string[] ): Promise
 			}
 			// "./" na początku: argument zaczynający się od "@" (np. @tsx-web/…) TypeScript wziąłby za plik z opcjami
 			const file = `.${decodeURIComponent( browserPath( url ) )}`;
-			await Deno.mkdir( `${directory}/zrodla/${file.slice( 0, file.lastIndexOf( "/" ) )}`, { recursive: true } );
+			await Deno.mkdir(
+				`${directory}/zrodla/${file.slice( 0, file.lastIndexOf( "/" ) )}`,
+				{ recursive: true },
+			);
 			await Deno.writeTextFile( `${directory}/zrodla/${file}`, source );
 			files.push( [ url, file ] );
 		}
-		if ( files.length > 0 ) await runTsgo( program, `${directory}/zrodla`, files.map( ( [ , file ] ) => file ) );
+		if ( files.length > 0 ) {
+			await runTsgo(
+				program,
+				`${directory}/zrodla`,
+				files.map( ( [ , file ] ) => file ),
+			);
+		}
 
 		const result = new Map<string, string>();
 		for ( const [ url, file ] of files ) {
 			try {
-				result.set( url, await Deno.readTextFile( `${directory}/wynik/${file.replace( /\.tsx?$/, ".js" )}` ) );
+				result.set(
+					url,
+					await Deno.readTextFile(
+						`${directory}/wynik/${file.replace( /\.tsx?$/, ".js" )}`,
+					),
+				);
 			} catch ( error ) {
 				if ( !( error instanceof Deno.errors.NotFound ) ) throw error;
 				console.error( `[client] ${url}: nie został przetranspilowany` );
@@ -59,30 +76,49 @@ async function transpile( program: string, modules: readonly string[] ): Promise
 	}
 }
 
-async function runTsgo( program: string, sourceDir: string, files: readonly string[] ): Promise<void> {
+async function runTsgo(
+	program: string,
+	sourceDir: string,
+	files: readonly string[],
+): Promise<void> {
 	const args = [
 		...[ "--noCheck", "--noResolve", "--skipLibCheck" ],
 		...[ "--jsx", "react-jsx", "--jsxImportSource", "preact" ],
-		...[ "--target", "es2022", "--module", "esnext", "--moduleResolution", "bundler" ],
+		...[
+			"--target",
+			"es2022",
+			"--module",
+			"esnext",
+			"--moduleResolution",
+			"bundler",
+		],
 		...[ "--inlineSourceMap", "--inlineSources", "--sourceRoot", "/" ],
 		...[ "--rootDir", ".", "--outDir", "../wynik" ],
 		...files,
 	];
 	let result: Deno.CommandOutput;
 	try {
-		result = await new Deno.Command( program, { args, cwd: sourceDir, stdout: "piped", stderr: "piped" } ).output();
+		result = await new Deno.Command( program, {
+			args,
+			cwd: sourceDir,
+			stdout: "piped",
+			stderr: "piped",
+		} ).output();
 	} catch ( error ) {
 		if ( error instanceof Deno.errors.NotFound ) {
-			throw new Error( [
-				"TypeScript 7",
-				`EN  Not found: ${program}. Install the VS Code extension ${EXTENSION_ID}, or set TSGO to the full path of tsc or tsgo.`,
-				`PL  Nie znaleziono: ${program}. Zainstaluj rozszerzenie VS Code ${EXTENSION_ID} albo ustaw w TSGO pełną ścieżkę do tsc lub tsgo.`,
-				`    https://marketplace.visualstudio.com/items?itemName=${EXTENSION_ID}`,
-			].join( "\n" ) );
+			throw new Error(
+				[
+					"TypeScript >= 7.1.0",
+					`EN  Not found: ${program}. Install TypeScript >= 7.1.0 (VS Code extension ${EXTENSION_ID}, local ts7 directory, or PATH), or set TSGO to the full path of tsc or tsgo.`,
+					`PL  Nie znaleziono: ${program}. Zainstaluj TypeScript >= 7.1.0 (rozszerzenie VS Code ${EXTENSION_ID}, lokalny katalog ts7 lub PATH) albo ustaw w TSGO pełną ścieżkę do tsc lub tsgo.`,
+					`    https://marketplace.visualstudio.com/items?itemName=${EXTENSION_ID}`,
+				].join( "\n" ),
+			);
 		}
 		throw error;
 	}
-	const messages = new TextDecoder().decode( result.stdout ) + new TextDecoder().decode( result.stderr );
+	const messages = new TextDecoder().decode( result.stdout )
+		+ new TextDecoder().decode( result.stderr );
 	if ( messages.trim() !== "" ) console.warn( `[tsgo]\n${messages.trim()}` );
 	// 0 = bez uwag, 2 = uwagi (np. błąd składni), ale pliki wyemitowane; inne = porażka
 	if ( result.code !== 0 && result.code !== 2 ) throw new Error( `tsgo zakończył się kodem ${result.code}` );
