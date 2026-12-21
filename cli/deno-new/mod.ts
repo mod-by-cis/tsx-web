@@ -8,11 +8,11 @@
  * @description Punkt wejścia CLI/TUI dla Deno bez zależności zewnętrznych.
  */
 
-import { prepareCommand } from "./cli/cmd/cmd-prepare.ts";
-import { dialogs, Lang } from "./cli/config-msg.ts";
-import { type Cmd, registry } from "./cli/config-reg.ts";
-import { registry_tui } from "./cli/config-tui.ts";
-import { commandHandlers } from "./cli/config-run.ts";
+import { prepareCommand } from "./cli/core/cmd-prepare.ts";
+import { dialogs, Lang } from "./cli/config/config-msg.ts";
+import { type Cmd, registry } from "./cli/config/config-reg.ts";
+import { registry_tui } from "./cli/config/config-tui.ts";
+import { commandHandlers } from "./cli/config/config-run.ts";
 
 interface ParsedArgs {
 	readonly ui: boolean;
@@ -162,5 +162,4 @@ export async function runCli(
 if ( import.meta.main ) {
 	await runCli( Deno.args );
 	Deno.exit( 0 );
-	await main();
 }

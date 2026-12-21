@@ -1,20 +1,20 @@
 /**
  * @project-metadata
  * @path ./mod-new.ts
- * @module mod
+ * @module mod-new
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
  * @description TSX-WEB — framework do tworzenia stron internetowych w HTML, CSS, TypeScript i Preact, bez etapu budowania.
  */
 
-import { exportPages } from "./cli/deno-new/cli/export.ts";
-import { pickFreePort } from "./cli/deno-new/cli/dev/port.ts";
-import { printRoutes, ROUTES_ARG } from "./cli/deno-new/cli/routes.ts";
-import { DOCTOR_ARG } from "./cli/deno-new/cli/doctor/report.ts";
-import { runSiteChecks } from "./cli/deno-new/cli/doctor/site-checks.ts";
-import { RELOAD, RELOAD_SCRIPT, RELOAD_STREAM_PATH, reloadStream } from "./cli/deno-new/cli/dev/reload.ts";
-import { onOpen } from "./cli/deno-new/cli/servers/sign-in.ts";
+import { exportPages } from "./cli/deno-new/cli/jobs/export.ts";
+import { pickFreePort } from "./cli/deno-new/cli/jobs/dev/port.ts";
+import { printRoutes, ROUTES_ARG } from "./cli/deno-new/cli/jobs/routes.ts";
+import { DOCTOR_ARG } from "./cli/deno-new/cli/jobs/doctor/report.ts";
+import { runSiteChecks } from "./cli/deno-new/cli/jobs/doctor/site-checks.ts";
+import { RELOAD, RELOAD_SCRIPT, RELOAD_STREAM_PATH, reloadStream } from "./cli/deno-new/cli/jobs/dev/reload.ts";
+import { onOpen } from "./cli/deno-new/cli/jobs/servers/sign-in.ts";
 import { registerParts } from "./core/page/parts.ts";
 import { createEngine, type Engine, loadPages, type Provided } from "./core/server/start.tsx";
 import { isDevMode, setDevMode } from "./core/server/mode.ts";

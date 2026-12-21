@@ -1,10 +1,11 @@
-// @project-metadata
-// Path: mod.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
-
 /**
+ * @project-metadata
+ * @path ./mod.ts
+ * @module mod
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description
  * TSX-WEB — framework do tworzenia stron internetowych w HTML, CSS, TypeScript i Preact, bez etapu budowania.
  *
  * Nowy projekt: `deno run -A --reload jsr:@cis/tsx-web init nazwa-projektu`
