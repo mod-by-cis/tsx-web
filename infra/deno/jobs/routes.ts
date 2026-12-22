@@ -13,7 +13,7 @@ import type { RouteInfo } from "../../../core/server/start.tsx";
 import { Lang } from "../config/config-msg.ts";
 import { formatBilingual } from "./bilingual.ts";
 
-/** Argument, z którym plik startowy projektu wypisuje mapę stron zamiast otwierać serwer (mod-new.ts). */
+/** Argument, z którym plik startowy projektu wypisuje mapę stron zamiast otwierać serwer (mod.ts). */
 export const ROUTES_ARG = "routes";
 
 /**

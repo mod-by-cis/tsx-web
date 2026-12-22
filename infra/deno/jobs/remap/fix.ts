@@ -46,7 +46,7 @@ interface ObjectSpan {
 
 function tokenizeJsonc( raw: string ): JsoncToken[] | null {
 	const tokens: JsoncToken[] = [];
-	let i = 0;
+	let i = raw.startsWith( "\uFEFF" ) ? 1 : 0;
 	while ( i < raw.length ) {
 		const ch = raw[i];
 		if ( ch === " " || ch === "\t" || ch === "\r" || ch === "\n" ) {

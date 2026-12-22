@@ -38,7 +38,7 @@ export const runListServersJob: CommandHandler = ( prepared ) => {
 		`\n${t( "To stop one server (by port) or all:", "Aby zatrzymać jeden serwer (według portu) albo wszystkie:" )}`,
 	);
 	const localPath = localPackage( Deno.cwd() );
-	const target = localPath === null ? "jsr:@cis/tsx-web" : `${localPath}/mod-new.ts`;
+	const target = localPath === null ? "jsr:@cis/tsx-web" : `${localPath}/mod.ts`;
 	for ( const which of [ servers[0]?.port, "all" ] ) {
 		console.log( `    deno run -A ${target} stop ${which}` );
 	}
