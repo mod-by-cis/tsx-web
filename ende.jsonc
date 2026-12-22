@@ -4,7 +4,6 @@
 	"license": "MPL-2.0",
 	"exports": {
 		".": "./mod.ts",
-		"./prev": "./mod-old.ts",
 		"./page/hydration": "./core/page/hydration.ts",
 		"./page/state": "./core/page/state.ts",
 		"./page/error-boundary": "./core/page/error-boundary.ts",
