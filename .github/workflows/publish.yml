@@ -4,7 +4,8 @@
 # ORCID: https://orcid.org/0009-0009-2907-3792
 # Repository: https://github.com/mod-by-cis/tsx-web
 
-# Publikacja w JSR po wypchnięciu tagu wersji, np. 0.1.1 albo 0.2.0-rc.1.
+# Publikacja w JSR po wypchnięciu nowego tagu wersji (np. 0.1.3 albo 0.2.0-rc.1).
+# Publikowane są wyłącznie wersje nowsze od ostatniej wersji w JSR; ten sam tag jest pomijany.
 # Z GitHub Actions JSR dostaje dowód pochodzenia (provenance) i wpis w publicznym dzienniku przejrzystości.
 # Bez Node i npm: publikuje samo Deno (`deno publish`), a nie `npx jsr publish`.
 
@@ -16,33 +17,149 @@ on:
       - "[0-9]+.[0-9]+.[0-9]+"
       - "[0-9]+.[0-9]+.[0-9]+-*"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: jsr-publish
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write # potrzebne JSR do provenance
+
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0 # cała historia: sprawdzamy, czy tag leży na main
 
-      - name: Tag leży na gałęzi main
-        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-
-      - name: Tag zgadza się z wersją w deno.jsonc
+      - name: Weryfikacja formatu tagu
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          version=$(jq -r .version deno.jsonc)
-          test "$GITHUB_REF_NAME" = "$version" || { echo "tag $GITHUB_REF_NAME, a deno.jsonc ma $version"; exit 1; }
+          if [[ ! "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]]; then
+            echo "::error::Nieprawidłowy tag wersji: $TAG"
+            exit 1
+          fi
+
+      - name: Weryfikacja gałęzi main
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::Tag nie wskazuje commita należącego do main."
+            exit 1
+          }
 
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
 
+      - name: Sprawdzenie wersji (deno.jsonc i JSR)
+        id: ver
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          publish=$(deno eval --allow-read=deno.jsonc --allow-net=jsr.io --allow-env=TAG '
+            import { parse } from "@std/jsonc";
+
+            const fail = (msg) => {
+              console.error(`::error::${msg}`);
+              Deno.exit(1);
+            };
+
+            const tag = Deno.env.get("TAG") ?? "";
+            const raw = (await Deno.readTextFile("deno.jsonc")).replace(/^\uFEFF/, "");
+            const cfg = parse(raw) ?? {};
+            const pkg = typeof cfg.name === "string" ? cfg.name : "";
+            const version = typeof cfg.version === "string" ? cfg.version : "";
+
+            if (!pkg) fail("Brak pola name w deno.jsonc.");
+            if (tag !== version) fail(`Tag ${tag} nie zgadza się z deno.jsonc (${version}).`);
+
+            const parseVer = (v) => {
+              const m = v.match(/^([0-9]+)\.([0-9]+)\.([0-9]+)(?:-([0-9A-Za-z.-]+))?$/);
+              if (!m) return null;
+              return [BigInt(m[1]), BigInt(m[2]), BigInt(m[3]), m[4] ? m[4].split(".") : []];
+            };
+
+            const cmpVer = (a, b) => {
+              for (let i = 0; i < 3; i++) {
+                if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
+              }
+              const pa = a[3], pb = b[3];
+              if (pa.length === 0 && pb.length === 0) return 0;
+              if (pa.length === 0) return 1;
+              if (pb.length === 0) return -1;
+              for (let i = 0; i < Math.min(pa.length, pb.length); i++) {
+                const x = pa[i], y = pb[i];
+                if (x === y) continue;
+                const nx = /^[0-9]+$/.test(x), ny = /^[0-9]+$/.test(y);
+                if (nx && ny) {
+                  const bx = BigInt(x), by = BigInt(y);
+                  if (bx !== by) return bx < by ? -1 : 1;
+                  continue;
+                }
+                if (nx !== ny) return nx ? -1 : 1;
+                return x < y ? -1 : 1;
+              }
+              return pa.length < pb.length ? -1 : pa.length > pb.length ? 1 : 0;
+            };
+
+            const tagVer = parseVer(tag);
+            if (!tagVer) fail(`Nieprawidłowy format wersji: ${tag}`);
+
+            const res = await fetch(`https://jsr.io/${pkg}/meta.json`);
+            if (res.status === 404) {
+              await res.body?.cancel();
+              console.error("Pakiet nie ma jeszcze opublikowanych wersji.");
+              console.log("true");
+              Deno.exit(0);
+            }
+            if (!res.ok) {
+              await res.body?.cancel();
+              fail(`Nie udało się pobrać metadanych JSR (HTTP ${res.status}).`);
+            }
+
+            const meta = await res.json();
+            const versions = meta && typeof meta.versions === "object" && meta.versions !== null
+              ? meta.versions
+              : {};
+
+            if (Object.hasOwn(versions, tag)) {
+              console.error(`Wersja ${tag} jest już opublikowana w JSR — pomijam publikację.`);
+              console.log("false");
+              Deno.exit(0);
+            }
+
+            const existing = Object.keys(versions)
+              .map((k) => [k, parseVer(k)])
+              .filter((e) => e[1] !== null);
+
+            if (existing.length > 0) {
+              const [maxStr, maxVer] = existing.reduce((best, cur) =>
+                cmpVer(cur[1], best[1]) > 0 ? cur : best
+              );
+              const cmp = cmpVer(tagVer, maxVer);
+              if (cmp < 0) fail(`Wersja ${tag} jest starsza od aktualnej w JSR (${maxStr}).`);
+              if (cmp === 0) fail(`Wersja ${tag} jest numerycznie równa istniejącej w JSR (${maxStr}).`);
+              console.error(`Nowa wersja: ${tag} (ostatnia w JSR: ${maxStr}).`);
+            }
+
+            console.log("true");
+          ')
+          test "$publish" = "true" -o "$publish" = "false"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
       - name: Sprawdzenie
+        if: steps.ver.outputs.publish == 'true'
         run: |
           deno fmt --check
           deno lint
 
       - name: Publikacja w JSR
+        if: steps.ver.outputs.publish == 'true'
         run: deno publish
