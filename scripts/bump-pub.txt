@@ -1,0 +1,28 @@
+Uruchomienie i skróty bump-pub / bump-pub-next
+MSYS2-UCRT64:
+chmod +x ./scripts/bump-pub.sh
+./scripts/bump-pub.sh check
+./scripts/bump-pub.sh bump --dry-run
+./scripts/bump-pub.sh next --dry-run
+
+
+
+Opcjonalne aliasy do ~/.bashrc:
+alias bump-pub='./scripts/bump-pub.sh bump'
+alias bump-pub-next='./scripts/bump-pub.sh next'
+
+
+
+PowerShell Core 7:
+pwsh ./scripts/bump-pub.ps1 check
+pwsh ./scripts/bump-pub.ps1 bump -DryRun
+pwsh ./scripts/bump-pub.ps1 next -DryRun
+
+
+Opcjonalne funkcje do $PROFILE:
+function bump-pub { & ./scripts/bump-pub.ps1 bump @args }
+function bump-pub-next { & ./scripts/bump-pub.ps1 next @args }
+
+
+
+Dwa drobiazgi warte pamięci: git add -A dorzuci też nieśledzone pliki spoza .gitignore, a deno.jsonc / bump-pub.sh warto mieć z LF (np. scripts/*.sh text eol=lf w .gitattributes).
