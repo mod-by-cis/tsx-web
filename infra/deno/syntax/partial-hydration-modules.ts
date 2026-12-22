@@ -13,7 +13,6 @@ import { browserFile } from "../../../core/page/parts.ts";
 import { BROWSER_START, fileFromPath, isLocal, PACKAGE_PATH, PACKAGE_ROOT } from "../../../core/paths/package.ts";
 import { inProject } from "../../../core/paths/project.ts";
 
-// ⚠️TODO: chyba trzeba zmienić adres na nowy , zmiana z core/loader/partial-hydration-modules.ts na infra/deno/syntax/partial-hydration-modules.ts
 const CLIENT_ENTRY = new URL(
 	"core/page/partial-hydration-runtime.ts",
 	PACKAGE_ROOT,
