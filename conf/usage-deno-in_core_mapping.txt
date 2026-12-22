@@ -1,0 +1,5 @@
+# source: local (0588fd1)
+# pattern: ./mod.ts, ./core/**/*.{ts|tsx}, ./mapping/**/*.{ts|tsx}
+# scope: Deno.* + bare Deno (pomija komentarze i stringi)
+
+# summary: unique_commands=0 total_usages=0 files_with_deno=0

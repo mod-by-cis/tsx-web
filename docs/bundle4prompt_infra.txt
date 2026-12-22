@@ -1,0 +1,5031 @@
+# source: local (0588fd1)
+# pattern: ./mod.ts, ./mod-new.ts, ./infra/**/*
+
+===== FILE: ./mod.ts =====
+/**
+ * @project-metadata
+ * @path ./mod-new.ts
+ * @module mod-new
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description TSX-WEB — framework do tworzenia stron internetowych w HTML, CSS, TypeScript i Preact, bez etapu budowania.
+ */
+
+import {
+	denoFs,
+	DOCTOR_ARG,
+	exit,
+	exportPages,
+	getArgs,
+	onOpen,
+	pickFreePort,
+	printRoutes,
+	RELOAD,
+	RELOAD_SCRIPT,
+	RELOAD_STREAM_PATH,
+	reloadStream,
+	ROUTES_ARG,
+	runCli,
+	runSiteChecks,
+	type ServerAddress,
+} from "./infra/deno/runtime.ts";
+import { registerParts } from "./core/page/parts.ts";
+import { provideFs } from "./core/paths/fs.ts";
+import { createEngine, type Engine, loadPages, type Provided } from "./core/server/start.tsx";
+import { isDevMode, setDevMode } from "./core/server/mode.ts";
+import { errorPage } from "./core/page/error-page.ts";
+import { ELEMENTS } from "./elements/parts.ts";
+
+export type { Provided } from "./core/server/start.tsx";
+export type { AnyFunction, ProvidedPreact } from "./core/preact/bridge.ts";
+export type { ComponentChild, ComponentChildren, Context, FunctionComponent, VNode } from "./core/preact/types.ts";
+export type { ProvidedHljs, ProvidedKatex } from "./core/pipes/libraries.ts";
+
+/** Serwer strony: domyślny eksport pliku startowego, dla `deno serve`. */
+export interface Server {
+	/** odpowiedź na żądanie przeglądarki */
+	readonly fetch: ( request: Request ) => Response | Promise<Response>;
+	/** wywoływane przez `deno serve` po otwarciu portu */
+	readonly onListen: ( address: ServerAddress ) => void;
+}
+
+/**
+ * Uruchamia stronę projektu. Tu spotykają się silnik (core/), polecenia (infra/deno/) i elementy (elements/).
+ */
+export async function start(
+	startFile: string,
+	provided: Provided,
+): Promise<Server> {
+	const args = getArgs();
+	provideFs( denoFs );
+	registerParts( ELEMENTS );
+	if ( args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, args.slice( 1 ) );
+	if ( args[0] === ROUTES_ARG ) {
+		const [ [ , defaultTitle ], , , , , , routes ] = await loadPages(
+			startFile,
+			provided,
+		);
+		printRoutes( routes, defaultTitle, args[1] );
+		exit( 0 );
+	}
+	setDevMode( RELOAD && args[0] !== "ghpages" );
+	let engine: Engine;
+	try {
+		engine = await createEngine(
+			startFile,
+			provided,
+			RELOAD ? RELOAD_SCRIPT : undefined,
+		);
+	} catch ( error ) {
+		if ( !isDevMode() ) throw error;
+		console.error( error );
+		const html = errorPage( error, RELOAD_SCRIPT );
+		engine = [
+			() =>
+				new Response( html, {
+					status: 500,
+					headers: { "content-type": "text/html; charset=utf-8" },
+				} ),
+			[],
+		];
+	}
+	const [ answer, addresses ] = engine;
+	if ( args[0] === "ghpages" ) {
+		await exportPages(
+			( path ) => answer( new Request( new URL( path, "http://localhost" ) ) ),
+			addresses,
+		);
+		exit( 0 );
+	}
+	if ( RELOAD ) pickFreePort();
+	return {
+		fetch: ( request ) => RELOAD && new URL( request.url ).pathname === RELOAD_STREAM_PATH ? reloadStream() : answer( request ),
+		onListen: onOpen,
+	};
+}
+
+if ( import.meta.main ) {
+	await runCli();
+}
+
+
+===== FILE: ./infra/deno/config/config-msg.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/config/config-msg.ts
+ * @module infra/deno/config/config-msg
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Konfiguracja komunikatów, poradników i opcji ekranu TUI.
+ */
+
+import { type DialogBundle, DialogRegistry } from "../core/cmd-dialog.ts";
+
+export enum Lang {
+	En = "en",
+	Pl = "pl",
+}
+
+export const ALT_SCREEN = false;
+export const ECHO_CHOICES = true;
+
+const enBundle: DialogBundle<Lang> = {
+	selectLangLabel: "Select CLI language / Wybierz język CLI",
+	selectLangOptions: [
+		{ label: "English", value: Lang.En, hint: Lang.En },
+		{ label: "Polski", value: Lang.Pl, hint: Lang.Pl },
+	],
+	selectCommandLabel: "Select command",
+	boolFlagsLabel: "options (flags)",
+	guide: {
+		title: "FULL CLI GUIDE",
+		usagePrefix: "Usage",
+		usagePattern: "deno run -A mod.ts [command] [options]",
+		globalFlagsHeading: "Global flags",
+		commandsHeading: "Commands",
+		optionsHeading: "Options",
+		subcommandsHeading: "Subcommands",
+		aliasesLabel: "aliases",
+		requiredLabel: "required",
+		globalFlags: [
+			{ flag: "--ui", describe: "Starts interactive TUI" },
+			{ flag: "--dry-run", describe: "Sandbox mode without changes" },
+			{
+				flag: "-h, --help",
+				describe: "Help for the given command (or full guide without command)",
+			},
+			{ flag: "--lang <en|pl>", describe: "CLI language" },
+		],
+	},
+};
+
+const plBundle: DialogBundle<Lang> = {
+	selectLangLabel: "Select CLI language / Wybierz język CLI",
+	selectLangOptions: [
+		{ label: "English", value: Lang.En, hint: Lang.En },
+		{ label: "Polski", value: Lang.Pl, hint: Lang.Pl },
+	],
+	selectCommandLabel: "Wybierz komendę",
+	boolFlagsLabel: "opcje (flagi)",
+	guide: {
+		title: "PEŁNY PORADNIK CLI",
+		usagePrefix: "Użycie",
+		usagePattern: "deno run -A mod.ts [komenda] [opcje]",
+		globalFlagsHeading: "Flagi globalne",
+		commandsHeading: "Komendy",
+		optionsHeading: "Opcje",
+		subcommandsHeading: "Podkomendy",
+		aliasesLabel: "aliasy",
+		requiredLabel: "wymagane",
+		globalFlags: [
+			{ flag: "--ui", describe: "Uruchamia interaktywny TUI" },
+			{ flag: "--dry-run", describe: "Tryb piaskownicy bez zmian" },
+			{
+				flag: "-h, --help",
+				describe: "Pomoc dla podanej komendy (lub pełny poradnik bez komendy)",
+			},
+			{ flag: "--lang <en|pl>", describe: "Język CLI" },
+		],
+	},
+};
+
+export const dialogs = new DialogRegistry<Lang>( Lang.En, {
+	altScreen: ALT_SCREEN,
+	echoChoices: ECHO_CHOICES,
+} ).registerAll( {
+	[Lang.En]: enBundle,
+	[Lang.Pl]: plBundle,
+} );
+
+
+===== FILE: ./infra/deno/config/config-reg.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/config/config-reg.ts
+ * @module infra/deno/config/config-reg
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Domenowa rejestracja komend, podkomend i flag CLI.
+ */
+
+import { CommandRegistry, type FlagSpec, type SubcommandSpec } from "../core/cmd-reg.ts";
+import { dialogs, Lang } from "./config-msg.ts";
+
+export { Lang };
+
+export enum RootFlag {
+	Lang = "--lang <en|pl>",
+}
+
+export enum Cmd {
+	Init = "init",
+	Outdated = "outdated",
+	Libs = "libs",
+	New = "new",
+	Routes = "routes",
+	Doctor = "doctor",
+	FixTypes = "fix-types",
+	CheckRemap = "check-remap",
+	FixRemap = "fix-remap",
+	List = "list",
+	Stop = "stop",
+}
+
+export enum SubInit {
+	PageName = "<page-name>",
+}
+
+export enum SubInitFlag {
+	PageLang = "--page-lang <lang-page>",
+	RepoName = "--repo <repo-name>",
+	NoTipVsCode = "--no-tip-vscode",
+	NoTypes = "--no-types",
+	NoGit = "--no-git",
+	NoGitAttr = "--no-git-attr",
+	NoGitIgnore = "--no-git-ignore",
+	NoGitHookPreCommit = "--no-git-hook-pre-commit",
+	KeepVendor = "--keep-vendor",
+}
+
+export enum SubLibs {
+	Lib = "<lib-name>",
+}
+
+export enum SubNew {
+	Page = "page <path-name>",
+	Hydration = "hydration <path-name>",
+	Element = "element <path-name>",
+	Fragment = "fragment <path-name>",
+	Layout = "layout <path-name>",
+	State = "state <path-name>",
+}
+
+export enum SubNewFlag {
+	NoCss = "--no-css",
+}
+
+export enum SubStop {
+	All = "all",
+	Port = "<port-number>",
+}
+
+const pick = <T>( lang: Lang, map: Record<Lang, T> ): T => map[lang];
+
+const subNewFlags: Record<SubNewFlag, FlagSpec<Lang>> = {
+	[SubNewFlag.NoCss]: {
+		onPresent: false,
+		defaultValue: true,
+		describe: ( lang ) =>
+			pick( lang, {
+				[Lang.En]: "Do not create a companion .css file",
+				[Lang.Pl]: "nie tworzy powiązanego pliku .css",
+			} ),
+	},
+};
+
+const subNewSpecs = {} as Record<SubNew, SubcommandSpec<Lang>>;
+for ( const entry of Object.values( SubNew ) ) {
+	subNewSpecs[entry] = {
+		acceptsValue: true,
+		required: true,
+		value: { kind: "path", required: true },
+		describe: ( lang ) =>
+			pick( lang, {
+				[Lang.En]: `creates ${entry}`,
+				[Lang.Pl]: `tworzy ${entry}`,
+			} ),
+	};
+}
+
+export const registry = new CommandRegistry( Cmd, [ Lang.En, Lang.Pl ] )
+	.registerGuideLabels( {
+		[Lang.En]: dialogs.getGuide( Lang.En ),
+		[Lang.Pl]: dialogs.getGuide( Lang.Pl ),
+	} )
+	.registerRootFlags( {
+		enum: RootFlag,
+		specs: {
+			[RootFlag.Lang]: {
+				value: {
+					kind: "string",
+					defaultValue: Lang.En,
+					allowedValues: [ Lang.En, Lang.Pl ],
+				},
+				describe: ( lang ) =>
+					pick( lang, {
+						[Lang.En]: "CLI language (en, pl)",
+						[Lang.Pl]: "Język CLI (en, pl)",
+					} ),
+			},
+		},
+	} )
+	.register( {
+		[Cmd.Init]: {
+			syntax: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "init <page-name> [options]",
+					[Lang.Pl]: "init <nazwa strony głównej> [opcje]",
+				} ),
+			describe: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "creates a new project (interactively or with flags)",
+					[Lang.Pl]: "tworzy nowy projekt (interaktywnie lub z flagami)",
+				} ),
+			subcommands: {
+				enum: SubInit,
+				specs: {
+					[SubInit.PageName]: {
+						acceptsValue: true,
+						required: true,
+						value: { kind: "string" },
+						syntax: ( lang ) =>
+							pick( lang, {
+								[Lang.En]: "<page-name>",
+								[Lang.Pl]: "<nazwa strony głównej>",
+							} ),
+						describe: ( lang ) =>
+							pick( lang, {
+								[Lang.En]: "Home page name",
+								[Lang.Pl]: "nazwa głównej strony",
+							} ),
+						flags: {
+							enum: SubInitFlag,
+							specs: {
+								[SubInitFlag.PageLang]: {
+									value: { kind: "string", defaultValue: "en-GB" },
+									describe: ( lang ) =>
+										pick( lang, {
+											[Lang.En]: "Page language code, e.g. en-GB, pl",
+											[Lang.Pl]: "kod języka strony, np. en-GB, pl",
+										} ),
+								},
+								[SubInitFlag.RepoName]: {
+									value: { kind: "string" },
+									describe: ( lang ) =>
+										pick( lang, {
+											[Lang.En]: "Repository name – if not provided, in current folder",
+											[Lang.Pl]: "nazwa repozytorium - jeśli nie podana, w obecnym folderze",
+										} ),
+								},
+								[SubInitFlag.NoTipVsCode]: {
+									onPresent: false,
+									defaultValue: true,
+									describe: ( lang ) =>
+										pick( lang, {
+											[Lang.En]: "Do not add `./.vscode/extensions.json`",
+											[Lang.Pl]: "nie dodawaj `./.vscode/extensions.json`",
+										} ),
+								},
+								[SubInitFlag.NoTypes]: {
+									onPresent: false,
+									defaultValue: true,
+									describe: ( lang ) =>
+										pick( lang, {
+											[Lang.En]: "do not add type definitions and `./tsconfig.json`",
+											[Lang.Pl]: "nie dodawaj definicji typów i `./tsconfig.json`",
+										} ),
+								},
+								[SubInitFlag.NoGit]: {
+									onPresent: false,
+									defaultValue: true,
+									describe: ( lang ) =>
+										pick( lang, {
+											[Lang.En]: "do not initialise Git `./.git`",
+											[Lang.Pl]: "nie inicjalizuj Git `./.git`",
+										} ),
+								},
+								[SubInitFlag.NoGitAttr]: {
+									onPresent: false,
+									defaultValue: true,
+									describe: ( lang ) =>
+										pick( lang, {
+											[Lang.En]: "do not add `./.gitattributes`",
+											[Lang.Pl]: "nie dodawaj `./.gitattributes`",
+										} ),
+								},
+								[SubInitFlag.NoGitIgnore]: {
+									onPresent: false,
+									defaultValue: true,
+									describe: ( lang ) =>
+										pick( lang, {
+											[Lang.En]: "do not add `./.gitignore`",
+											[Lang.Pl]: "nie dodawaj `./.gitignore`",
+										} ),
+								},
+								[SubInitFlag.NoGitHookPreCommit]: {
+									onPresent: false,
+									defaultValue: true,
+									describe: ( lang ) =>
+										pick( lang, {
+											[Lang.En]: "do not add `./.githooks/pre-commit`",
+											[Lang.Pl]: "nie dodawaj `./.githooks/pre-commit`",
+										} ),
+								},
+								[SubInitFlag.KeepVendor]: {
+									onPresent: true,
+									defaultValue: false,
+									describe: ( lang ) =>
+										pick( lang, {
+											[Lang.En]: "keep downloaded modules in `./vendor/**`",
+											[Lang.Pl]: "trzymaj pobrane moduły w `./vendor/**`",
+										} ),
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+		[Cmd.Outdated]: {
+			aliases: [ "old" ],
+			describe: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "Shows libraries that have a newer version.",
+					[Lang.Pl]: "pokazuje biblioteki, które mają nowszą wersję",
+				} ),
+		},
+		[Cmd.Libs]: {
+			syntax: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "libs, libs <lib-name>",
+					[Lang.Pl]: "libs, libs <nazwa biblioteki>",
+				} ),
+			describe: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "Lists libraries in the tsx-web set.",
+					[Lang.Pl]: "wypisuje biblioteki z zestawu tsx-web.",
+				} ),
+			subcommands: {
+				enum: SubLibs,
+				specs: {
+					[SubLibs.Lib]: {
+						acceptsValue: true,
+						value: { kind: "string" },
+						syntax: ( lang ) =>
+							pick( lang, {
+								[Lang.En]: "<lib-name>",
+								[Lang.Pl]: "<nazwa biblioteki>",
+							} ),
+						describe: ( lang ) =>
+							pick( lang, {
+								[Lang.En]: "Inspect a specific library from the set",
+								[Lang.Pl]: "pokazuje szczegóły wybranej biblioteki z zestawu",
+							} ),
+					},
+				},
+			},
+		},
+		[Cmd.New]: {
+			syntax: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "new [file type] <path-name> [options]",
+					[Lang.Pl]: "new [typ pliku] <path-name> [opcje]",
+				} ),
+			describe: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "Creates a file with the right ending and a code skeleton.",
+					[Lang.Pl]: "tworzy plik z dobrą końcówką i szkieletem kodu",
+				} ),
+			flags: { enum: SubNewFlag, specs: subNewFlags },
+			subcommands: { enum: SubNew, specs: subNewSpecs },
+		},
+		[Cmd.Routes]: {
+			describe: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "Prints the page map.",
+					[Lang.Pl]: "wypisuje mapę stron.",
+				} ),
+		},
+		[Cmd.Doctor]: {
+			describe: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "Runs all checks without starting the server.",
+					[Lang.Pl]: "robi wszystkie sprawdzenia bez uruchamiania serwera.",
+				} ),
+		},
+		[Cmd.FixTypes]: {
+			describe: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "Refreshes types/ with package type files.",
+					[Lang.Pl]: "odświeża types/ plikami typów z paczki.",
+				} ),
+		},
+		[Cmd.CheckRemap]: {
+			describe: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "Compares deno.jsonc or deno.json with tsx-web list.",
+					[Lang.Pl]: "porównuje deno.jsonc lub deno.json ze spisem tsx-web.",
+				} ),
+		},
+		[Cmd.FixRemap]: {
+			describe: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "Adds and corrects entries in deno.jsonc or deno.json.",
+					[Lang.Pl]: "dopisuje i poprawia wiersze w deno.jsonc lub deno.json.",
+				} ),
+		},
+		[Cmd.List]: {
+			describe: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "Shows running TSX-WEB servers.",
+					[Lang.Pl]: "pokazuje działające serwery TSX-WEB.",
+				} ),
+		},
+		[Cmd.Stop]: {
+			syntax: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "stop <all | <port-number>>",
+					[Lang.Pl]: "stop <all | numer portu>",
+				} ),
+			describe: ( lang ) =>
+				pick( lang, {
+					[Lang.En]: "Stops running server(s).",
+					[Lang.Pl]: "zatrzymuje serwer(y).",
+				} ),
+			subcommands: {
+				enum: SubStop,
+				specs: {
+					[SubStop.All]: {
+						value: {
+							kind: "string",
+							allowedValues: [ "all" ],
+							defaultValue: "all",
+						},
+						describe: ( lang ) =>
+							pick( lang, {
+								[Lang.En]: "stops all running servers",
+								[Lang.Pl]: "zatrzymuje wszystkie działające serwery",
+							} ),
+					},
+					[SubStop.Port]: {
+						acceptsValue: true,
+						value: { kind: "number", pattern: /^\d{1,5}$/ },
+						syntax: ( lang ) =>
+							pick( lang, {
+								[Lang.En]: "<port-number>",
+								[Lang.Pl]: "<numer portu>",
+							} ),
+						describe: ( lang ) =>
+							pick( lang, {
+								[Lang.En]: "stops the server on the given port",
+								[Lang.Pl]: "zatrzymuje serwer na podanym porcie",
+							} ),
+					},
+				},
+			},
+		},
+	} );
+
+
+===== FILE: ./infra/deno/config/config-run.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/config/config-run.ts
+ * @module infra/deno/config/config-run
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Potoki opcji i callbacki wykonawcze tsx-web
+ */
+
+import type { PreparedCommand } from "../core/cmd-prepare.ts";
+import { Cmd, type Lang, type registry } from "./config-reg.ts";
+import type { registry_tui } from "./config-tui.ts";
+import { runInitJob } from "../jobs/init/run.ts";
+import { runNewJob } from "../jobs/new/run.ts";
+import { runLibsJob } from "../jobs/libs/run.ts";
+import { runOutdatedJob } from "../jobs/outdated/run.ts";
+import { runRoutesJob } from "../jobs/routes/run.ts";
+import { runDoctorJob } from "../jobs/doctor/run.ts";
+import { runFixTypesJob } from "../jobs/fix-types/run.ts";
+import { runCheckRemapJob } from "../jobs/remap/check.ts";
+import { runFixRemapJob } from "../jobs/remap/fix.ts";
+import { runListServersJob } from "../jobs/servers/list.ts";
+import { runStopServersJob } from "../jobs/servers/stop.ts";
+
+export interface RunContext {
+	readonly registry: typeof registry;
+	readonly tui: typeof registry_tui;
+}
+
+export type CommandHandler = (
+	prepared: PreparedCommand<Cmd, Lang>,
+	ctx: RunContext,
+) => Promise<void> | void;
+
+export const commandHandlers: Record<Cmd, CommandHandler> = {
+	[Cmd.Init]: runInitJob,
+	[Cmd.Outdated]: runOutdatedJob,
+	[Cmd.Libs]: runLibsJob,
+	[Cmd.New]: runNewJob,
+	[Cmd.Routes]: runRoutesJob,
+	[Cmd.Doctor]: runDoctorJob,
+	[Cmd.FixTypes]: runFixTypesJob,
+	[Cmd.CheckRemap]: runCheckRemapJob,
+	[Cmd.FixRemap]: runFixRemapJob,
+	[Cmd.List]: runListServersJob,
+	[Cmd.Stop]: runStopServersJob,
+};
+
+
+===== FILE: ./infra/deno/config/config-tui.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/config/config-tui.ts
+ * @module infra/deno/config/config-tui
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Rejestracja przepływów TUI dla wszystkich komend z `registry`.
+ */
+
+import { CommandTui, type TuiStep } from "../core/cmd-tui.ts";
+import { dialogs, Lang } from "./config-msg.ts";
+import { Cmd, registry, SubInit, SubInitFlag, SubLibs, SubNew, SubNewFlag, SubStop } from "./config-reg.ts";
+
+const compactSteps = (
+	steps: ReadonlyArray<TuiStep<Record<string, unknown>> | undefined>,
+): readonly TuiStep<Record<string, unknown>>[] => steps.filter( ( s ): s is TuiStep<Record<string, unknown>> => s !== undefined );
+
+const baseTui = new CommandTui( registry, Lang.En, {
+	altScreen: () => dialogs.getAltScreen(),
+	echoChoices: () => dialogs.getEchoChoices(),
+	boolFlagsLabel: ( lang ) => dialogs.get( lang as Lang ).boolFlagsLabel,
+} );
+
+const initBoolFlags: readonly SubInitFlag[] = [
+	SubInitFlag.NoTipVsCode,
+	SubInitFlag.NoTypes,
+	SubInitFlag.NoGit,
+	SubInitFlag.NoGitAttr,
+	SubInitFlag.NoGitIgnore,
+	SubInitFlag.NoGitHookPreCommit,
+	SubInitFlag.KeepVendor,
+];
+
+const initValueFlags: readonly SubInitFlag[] = [
+	SubInitFlag.RepoName,
+	SubInitFlag.PageLang,
+];
+
+const newWithCssSubcommands: ReadonlySet<string> = new Set( [
+	SubNew.Page,
+	SubNew.Hydration,
+	SubNew.Element,
+	SubNew.Fragment,
+	SubNew.Layout,
+] );
+
+export const registry_tui = baseTui.registerFlows( {
+	[Cmd.Init]: compactSteps( [
+		baseTui.boolFlagsStep( Cmd.Init, "flags", SubInit.PageName, initBoolFlags ),
+		...baseTui.valueSteps( Cmd.Init, SubInit.PageName, initValueFlags ),
+	] ),
+	[Cmd.Libs]: compactSteps( [
+		baseTui.subcommandSelectStep( Cmd.Libs ),
+		...baseTui.valueSteps( Cmd.Libs, SubLibs.Lib ),
+	] ),
+	[Cmd.New]: compactSteps( [
+		baseTui.subcommandSelectStep( Cmd.New ),
+		baseTui.boolFlagsStep(
+			Cmd.New,
+			"flags",
+			SubNew.Page,
+			[ SubNewFlag.NoCss ],
+			( state ) =>
+				typeof state.subcommand === "string"
+				&& newWithCssSubcommands.has( state.subcommand ),
+		),
+		...Object.values( SubNew ).flatMap( ( sub ) => baseTui.valueSteps( Cmd.New, sub ) ),
+	] ),
+	[Cmd.Stop]: compactSteps( [
+		baseTui.subcommandSelectStep( Cmd.Stop ),
+		...baseTui.valueSteps( Cmd.Stop, SubStop.Port ),
+	] ),
+	[Cmd.Outdated]: [],
+	[Cmd.Routes]: [],
+	[Cmd.Doctor]: [],
+	[Cmd.FixTypes]: [],
+	[Cmd.CheckRemap]: [],
+	[Cmd.FixRemap]: [],
+	[Cmd.List]: [],
+} );
+
+
+===== FILE: ./infra/deno/core/cmd-dialog.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/core/cmd-dialog.ts
+ * @module infra/deno/core/cmd-dialog
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Rejestr wielojęzycznych pakietów dialogowych oraz stanu TUI.
+ */
+
+import type { GuideLabels } from "./cmd-reg.ts";
+
+export interface SelectOption<TLang extends string> {
+	readonly label: string;
+	readonly value: TLang;
+	readonly hint?: string;
+}
+
+export interface DialogBundle<TLang extends string> {
+	readonly selectLangLabel: string;
+	readonly selectLangOptions: ReadonlyArray<SelectOption<TLang>>;
+	readonly selectCommandLabel: string;
+	readonly boolFlagsLabel?: string;
+	readonly guide: GuideLabels;
+}
+
+export interface DialogStateOptions {
+	readonly altScreen?: boolean;
+	readonly echoChoices?: boolean;
+}
+
+/** Zarządza paczkami tekstów CLI/TUI oraz dynamicznym stanem ekranu. */
+export class DialogRegistry<TLang extends string> {
+	private readonly bundles = new Map<TLang, DialogBundle<TLang>>();
+	private altScreen: boolean;
+	private echoChoices: boolean;
+
+	constructor(
+		private readonly defaultLang: TLang,
+		opts: DialogStateOptions = {},
+	) {
+		this.altScreen = opts.altScreen ?? false;
+		this.echoChoices = opts.echoChoices ?? true;
+	}
+
+	/** Rejestruje pakiet dialogowy dla pojedynczego języka. */
+	register( lang: TLang, bundle: DialogBundle<TLang> ): this {
+		this.bundles.set( lang, bundle );
+		return this;
+	}
+
+	/** Rejestruje pakiety dialogowe dla wszystkich języków naraz. */
+	registerAll( bundles: Record<TLang, DialogBundle<TLang>> ): this {
+		for (
+			const [ lang, bundle ] of Object.entries( bundles ) as Array<
+				[ TLang, DialogBundle<TLang> ]
+			>
+		) {
+			this.bundles.set( lang, bundle );
+		}
+		return this;
+	}
+
+	/** Zwraca pakiet dla wskazanego języka lub języka domyślnego. */
+	get( lang?: TLang ): DialogBundle<TLang> {
+		const target = lang ?? this.defaultLang;
+		const bundle = this.bundles.get( target ) ?? this.bundles.get( this.defaultLang );
+		if ( !bundle ) {
+			throw new Error( `No dialog bundle registered for language "${target}".` );
+		}
+		return bundle;
+	}
+
+	/** Zwraca etykiety poradnika dla wskazanego języka. */
+	getGuide( lang?: TLang ): GuideLabels {
+		return this.get( lang ).guide;
+	}
+
+	/** Zwraca domyślny język rejestru. */
+	getDefaultLang(): TLang {
+		return this.defaultLang;
+	}
+
+	/** Ustawia tryb alternatywnego bufora ekranu. */
+	setAltScreen( enabled: boolean ): this {
+		this.altScreen = enabled;
+		return this;
+	}
+
+	/** Zwraca aktualny stan trybu alternatywnego bufora ekranu. */
+	getAltScreen(): boolean {
+		return this.altScreen;
+	}
+
+	/** Ustawia wypisywanie podsumowań wyborów po zatwierdzeniu kroku. */
+	setEchoChoices( enabled: boolean ): this {
+		this.echoChoices = enabled;
+		return this;
+	}
+
+	/** Zwraca stan wypisywania podsumowań wyborów. */
+	getEchoChoices(): boolean {
+		return this.echoChoices;
+	}
+}
+
+
+===== FILE: ./infra/deno/core/cmd-prepare.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/core/cmd-prepare.ts
+ * @module infra/deno/core/cmd-prepare
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description uniwersalny silnik (zero wiedzy o domenie)
+ */
+
+export interface PreparedCommand<
+	TCmd extends string = string,
+	TLang extends string = string,
+	TOptions extends Record<string, unknown> = Record<string, unknown>,
+> {
+	readonly cmd: TCmd;
+	readonly lang: TLang;
+	readonly dryRun: boolean;
+	readonly executed: boolean;
+	readonly description?: string;
+	readonly options: TOptions;
+}
+
+export function prepareCommand<
+	TCmd extends string,
+	TLang extends string,
+	TOptions extends Record<string, unknown> = Record<string, unknown>,
+>( input: {
+	readonly cmd: TCmd;
+	readonly lang: TLang;
+	readonly dryRun: boolean;
+	readonly executed?: boolean;
+	readonly description?: string;
+	readonly options: TOptions;
+} ): PreparedCommand<TCmd, TLang, TOptions> {
+	return {
+		cmd: input.cmd,
+		lang: input.lang,
+		dryRun: input.dryRun,
+		executed: input.executed ?? false,
+		...( input.description !== undefined ? { description: input.description } : {} ),
+		options: input.options,
+	};
+}
+
+
+===== FILE: ./infra/deno/core/cmd-reg.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/core/cmd-reg.ts
+ * @module infra/deno/core/cmd-reg
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Rejestr komend, podkomend, flag oraz generator poradników CLI.
+ */
+
+export type EnumValue<TEnum extends Record<string, string>> = TEnum[keyof TEnum];
+export type DescribeCallback<TLang extends string> = ( lang: TLang ) => string;
+
+export type InputKind = "string" | "number" | "path";
+
+export interface ValueMeta {
+	readonly kind?: InputKind;
+	readonly required?: boolean;
+	readonly defaultValue?: string | number | boolean;
+	readonly allowedValues?: readonly string[];
+	readonly pattern?: RegExp;
+}
+
+export interface FlagSpec<TLang extends string> {
+	readonly aliases?: readonly string[];
+	readonly required?: boolean;
+	readonly takesValue?: boolean;
+	readonly onPresent?: boolean;
+	readonly defaultValue?: boolean;
+	readonly value?: ValueMeta;
+	readonly valueHint?: string;
+	readonly describe: DescribeCallback<NoInfer<TLang>>;
+}
+
+export interface EnumBundle<TEnum extends Record<string, string>, TSpec> {
+	readonly enum: TEnum;
+	readonly specs: Record<EnumValue<TEnum>, TSpec>;
+}
+
+export type FlagsInput<TLang extends string> =
+	| EnumBundle<Record<string, string>, FlagSpec<TLang>>
+	| Record<string, FlagSpec<TLang>>;
+
+export interface SubcommandSpec<TLang extends string> {
+	readonly aliases?: readonly string[];
+	readonly required?: boolean;
+	readonly acceptsValue?: boolean;
+	readonly value?: ValueMeta;
+	readonly syntax?: DescribeCallback<NoInfer<TLang>>;
+	readonly describe: DescribeCallback<NoInfer<TLang>>;
+	readonly flags?: FlagsInput<TLang>;
+}
+
+export type SubMenuInput<TLang extends string> =
+	| EnumBundle<Record<string, string>, SubcommandSpec<TLang>>
+	| Record<string, SubcommandSpec<TLang>>;
+
+export interface CommandSpec<TLang extends string> {
+	readonly aliases?: readonly string[];
+	readonly syntax?: DescribeCallback<NoInfer<TLang>>;
+	readonly describe: DescribeCallback<NoInfer<TLang>>;
+	readonly flags?: FlagsInput<TLang>;
+	readonly subcommands?: SubMenuInput<TLang>;
+}
+
+export interface GuideLabels {
+	readonly title: string;
+	readonly usagePrefix: string;
+	readonly usagePattern: string;
+	readonly globalFlagsHeading: string;
+	readonly commandsHeading: string;
+	readonly optionsHeading: string;
+	readonly subcommandsHeading: string;
+	readonly aliasesLabel: string;
+	readonly requiredLabel: string;
+	readonly globalFlags: ReadonlyArray<{
+		readonly flag: string;
+		readonly describe: string;
+	}>;
+}
+
+export function extractValuePlaceholder( token: string ): string | undefined {
+	const match = token.match( /<[^>]+>/ );
+	return match ? match[0] : undefined;
+}
+
+export function flagTakesValue(
+	token: string,
+	spec?: { readonly takesValue?: boolean; readonly value?: ValueMeta },
+): boolean {
+	if ( spec?.takesValue !== undefined ) return spec.takesValue;
+	if ( spec?.value !== undefined ) return true;
+	return extractValuePlaceholder( token ) !== undefined;
+}
+
+export function isRequired( spec?: {
+	readonly required?: boolean;
+	readonly value?: ValueMeta;
+} ): boolean {
+	return Boolean( spec?.required || spec?.value?.required );
+}
+
+export function resolveBooleanFlag<TLang extends string>(
+	spec?: FlagSpec<TLang>,
+): boolean {
+	return spec?.onPresent ?? true;
+}
+
+export function resolveFlagState<TLang extends string>(
+	spec: FlagSpec<TLang> | undefined,
+	present: boolean,
+): boolean {
+	const onPresent = spec?.onPresent ?? true;
+	if ( present ) return onPresent;
+	return spec?.defaultValue ?? !onPresent;
+}
+
+export function isEnumBundle<TSpec>(
+	input: unknown,
+): input is EnumBundle<Record<string, string>, TSpec> {
+	return (
+		typeof input === "object"
+		&& input !== null
+		&& "enum" in input
+		&& "specs" in input
+	);
+}
+
+export function extractSubEntries<TLang extends string>(
+	input: SubMenuInput<TLang> | undefined,
+): Array<[ string, SubcommandSpec<TLang> ]> {
+	if ( !input ) return [];
+	if ( isEnumBundle<SubcommandSpec<TLang>>( input ) ) {
+		const entries: Array<[ string, SubcommandSpec<TLang> ]> = [];
+		for ( const key of Object.values( input.enum ) as string[] ) {
+			const spec = input.specs[key];
+			if ( spec ) entries.push( [ key, spec ] );
+		}
+		return entries;
+	}
+	return Object.entries( input );
+}
+
+export function extractFlagEntries<TLang extends string>(
+	input: FlagsInput<TLang> | undefined,
+): Array<[ string, FlagSpec<TLang> ]> {
+	if ( !input ) return [];
+	if ( isEnumBundle<FlagSpec<TLang>>( input ) ) {
+		const entries: Array<[ string, FlagSpec<TLang> ]> = [];
+		for ( const key of Object.values( input.enum ) as string[] ) {
+			const spec = input.specs[key];
+			if ( spec ) entries.push( [ key, spec ] );
+		}
+		return entries;
+	}
+	return Object.entries( input );
+}
+
+export interface HelpTableOptions {
+	readonly indent?: string;
+	readonly gap?: number;
+	readonly maxColumnWidth?: number;
+	readonly maxLineWidth?: number;
+	readonly aliasSeparator?: string;
+}
+
+/** Rejestr komend i generator poradników tekstowych. */
+export class CommandRegistry<
+	TEnum extends Record<string, string>,
+	TLang extends string,
+> {
+	private readonly commands: readonly EnumValue<TEnum>[];
+	private readonly supportedLangs: ReadonlySet<TLang>;
+	private readonly specs = new Map<EnumValue<TEnum>, CommandSpec<TLang>>();
+	private readonly rootFlags: Array<[ string, FlagSpec<TLang> ]> = [];
+	private guideLabels?: Partial<Record<TLang, GuideLabels>>;
+
+	constructor( cmdEnum: TEnum, langs: readonly TLang[] = [] ) {
+		this.commands = Object.values( cmdEnum ) as EnumValue<TEnum>[];
+		this.supportedLangs = new Set( langs );
+	}
+
+	hasLang( lang: TLang ): boolean {
+		return this.supportedLangs.has( lang );
+	}
+
+	registerGuideLabels( labels: Partial<Record<TLang, GuideLabels>> ): this {
+		this.guideLabels = labels;
+		return this;
+	}
+
+	getCommands(): readonly EnumValue<TEnum>[] {
+		return this.commands;
+	}
+
+	getSpec( cmd: EnumValue<TEnum> ): CommandSpec<TLang> | undefined {
+		return this.specs.get( cmd );
+	}
+
+	registerRootFlags<TRootEnum extends Record<string, string>>(
+		bundle: EnumBundle<TRootEnum, FlagSpec<TLang>>,
+	): this {
+		for ( const key of Object.values( bundle.enum ) as EnumValue<TRootEnum>[] ) {
+			const spec = bundle.specs[key];
+			if ( spec ) this.rootFlags.push( [ key, spec ] );
+		}
+		return this;
+	}
+
+	getRootFlags(): ReadonlyArray<readonly [ string, FlagSpec<TLang> ]> {
+		return this.rootFlags;
+	}
+
+	register( specs: Record<EnumValue<TEnum>, CommandSpec<TLang>> ): this {
+		for ( const cmd of this.commands ) this.specs.set( cmd, specs[cmd] );
+		return this;
+	}
+
+	resolve( input: string ): EnumValue<TEnum> | undefined {
+		for ( const cmd of this.commands ) {
+			if ( cmd === input ) return cmd;
+			if ( this.specs.get( cmd )?.aliases?.includes( input ) ) return cmd;
+		}
+		return undefined;
+	}
+
+	private formatMeta(
+		spec: {
+			readonly required?: boolean;
+			readonly onPresent?: boolean;
+			readonly defaultValue?: boolean;
+			readonly value?: ValueMeta;
+		},
+		labels?: GuideLabels,
+	): string {
+		const parts: string[] = [];
+		if ( isRequired( spec ) ) parts.push( labels?.requiredLabel ?? "required" );
+		if ( spec.onPresent !== undefined ) parts.push( `onPresent=${spec.onPresent}` );
+		if ( spec.defaultValue !== undefined ) parts.push( `default=${spec.defaultValue}` );
+		if ( spec.value?.kind ) parts.push( `kind=${spec.value.kind}` );
+		if ( spec.value?.defaultValue !== undefined ) parts.push( `default=${String( spec.value.defaultValue )}` );
+		if ( spec.value?.allowedValues?.length ) {
+			const allowed = spec.value.allowedValues;
+			parts.push(
+				allowed.length <= 16 ? `allowed=[${allowed.join( ", " )}]` : `allowed=(${allowed.length})`,
+			);
+		}
+		if ( spec.value?.pattern ) parts.push( `pattern=${spec.value.pattern.toString()}` );
+		return parts.length > 0 ? ` (${parts.join( ", " )})` : "";
+	}
+
+	renderCommandGuide( cmd: EnumValue<TEnum>, lang: TLang ): string {
+		const spec = this.specs.get( cmd );
+		if ( !spec ) return `${cmd}`;
+		const labels = this.guideLabels?.[lang];
+		const header = spec.syntax ? spec.syntax( lang ) : cmd;
+		const aliases = spec.aliases?.length ? ` (${labels?.aliasesLabel ?? "aliases"}: ${spec.aliases.join( ", " )})` : "";
+		const lines: string[] = [ `${header}${aliases}`, `  ${spec.describe( lang )}` ];
+
+		const flags = extractFlagEntries( spec.flags );
+		if ( flags.length > 0 ) {
+			lines.push( `  ${labels?.optionsHeading ?? "Options"}:` );
+			for ( const [ key, fSpec ] of flags ) {
+				lines.push(
+					`    ${key}${this.formatMeta( fSpec, labels )} — ${fSpec.describe( lang )}`,
+				);
+			}
+		}
+
+		const subs = extractSubEntries( spec.subcommands );
+		if ( subs.length > 0 ) {
+			lines.push( `  ${labels?.subcommandsHeading ?? "Subcommands"}:` );
+			for ( const [ subKey, subSpec ] of subs ) {
+				const subHeader = subSpec.syntax ? subSpec.syntax( lang ) : subKey;
+				lines.push(
+					`    ${subHeader}${this.formatMeta( subSpec, labels )} — ${subSpec.describe( lang )}`,
+				);
+				for ( const [ fKey, fSpec ] of extractFlagEntries( subSpec.flags ) ) {
+					lines.push(
+						`      ${fKey}${this.formatMeta( fSpec, labels )} — ${fSpec.describe( lang )}`,
+					);
+				}
+			}
+		}
+		return lines.join( "\n" );
+	}
+
+	renderGuide( lang: TLang ): string {
+		const labels = this.guideLabels?.[lang];
+		const lines: string[] = [];
+		if ( labels ) {
+			lines.push(
+				labels.title,
+				`${labels.usagePrefix}: ${labels.usagePattern}`,
+				"",
+				`${labels.globalFlagsHeading}:`,
+			);
+			const maxFlagLen = Math.max(
+				...labels.globalFlags.map( ( g ) => g.flag.length ),
+				0,
+			);
+			for ( const g of labels.globalFlags ) lines.push( `  ${g.flag.padEnd( maxFlagLen + 4 )}${g.describe}` );
+			lines.push( "", `${labels.commandsHeading}:` );
+		}
+		for ( const cmd of this.commands ) lines.push( this.renderCommandGuide( cmd, lang ), "" );
+		return lines.join( "\n" ).trimEnd();
+	}
+
+	render( lang: TLang, opts: HelpTableOptions = {} ): string {
+		const indent = opts.indent ?? "  ";
+		const gap = opts.gap ?? 3;
+		const maxCol = opts.maxColumnWidth ?? 34;
+		const maxLine = opts.maxLineWidth ?? 80;
+		const sep = opts.aliasSeparator ?? ", ";
+		const rows = this.commands.map( ( cmd ) => {
+			const spec = this.specs.get( cmd );
+			const aliases = spec?.aliases ?? [];
+			return {
+				label: aliases.length > 0 ? `${cmd}${sep}${aliases.join( sep )}` : cmd,
+				desc: spec ? spec.describe( lang ) : "",
+			};
+		} );
+		const longest = Math.max( ...rows.map( ( r ) => r.label.length ), 0 );
+		const colWidth = Math.min( longest, maxCol );
+		const descIndent = " ".repeat( indent.length + colWidth + gap );
+		const descWidth = Math.max( 16, maxLine - descIndent.length );
+		return rows
+			.map( ( { label, desc } ) => {
+				const [ first = "", ...rest ] = wrapText( desc, descWidth );
+				const head = label.length <= colWidth ? `${indent}${label.padEnd( colWidth )}${" ".repeat( gap )}${first}` : `${indent}${label}\n${descIndent}${first}`;
+				return rest.length === 0 ? head : [ head, ...rest.map( ( line ) => `${descIndent}${line}` ) ].join( "\n" );
+			} )
+			.join( "\n" );
+	}
+}
+
+function wrapText( text: string, width: number ): string[] {
+	const words = text.trim().split( /\s+/ ).filter( Boolean );
+	if ( words.length === 0 ) return [ "" ];
+	const lines: string[] = [];
+	let current = "";
+	for ( const word of words ) {
+		if ( !current ) current = word;
+		else if ( current.length + 1 + word.length <= width ) current += ` ${word}`;
+		else {
+			lines.push( current );
+			current = word;
+		}
+	}
+	if ( current ) lines.push( current );
+	return lines;
+}
+
+
+===== FILE: ./infra/deno/core/cmd-tui.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/core/cmd-tui.ts
+ * @module infra/deno/core/cmd-tui
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Interaktywny silnik TUI (raw mode, tabele, kroki przepływu).
+ */
+
+import { type CommandRegistry, type EnumValue, extractFlagEntries, extractSubEntries, isRequired } from "./cmd-reg.ts";
+import Deno from "../mock/deno.ts";
+
+export interface TuiSelectOption<TValue extends string = string> {
+	readonly label: string;
+	readonly value: TValue;
+	readonly hint?: string;
+}
+
+export interface TuiTextOptions {
+	readonly label: string;
+	readonly defaultValue?: string;
+	readonly validate?: ( value: string ) => true | string;
+}
+
+export interface TuiSelectOptions<TValue extends string = string> {
+	readonly label: string;
+	readonly options: readonly TuiSelectOption<TValue>[];
+	readonly initialValue?: TValue;
+	readonly labelColumnWidth?: number;
+	readonly gap?: number;
+}
+
+export interface TuiMultiSelectOptions<TValue extends string = string> {
+	readonly label: string;
+	readonly options: readonly TuiSelectOption<TValue>[];
+	readonly initialSelected?: readonly TValue[];
+	readonly labelColumnWidth?: number;
+	readonly gap?: number;
+}
+
+export interface TuiConfirmOptions {
+	readonly label: string;
+	readonly defaultValue?: boolean;
+}
+
+export type TuiStepType = "select" | "multiselect" | "text" | "confirm";
+
+export type TuiStep<
+	TState extends Record<string, unknown> = Record<string, unknown>,
+	TKey extends keyof TState & string = keyof TState & string,
+> =
+	| {
+		readonly key: TKey;
+		readonly type: "select";
+		readonly label: string | (( state: Partial<TState> ) => string);
+		readonly options:
+			| readonly TuiSelectOption<string>[]
+			| (( state: Partial<TState> ) => readonly TuiSelectOption<string>[]);
+		readonly defaultValue?:
+			| string
+			| (( state: Partial<TState> ) => string | undefined);
+		readonly when?: ( state: Partial<TState> ) => boolean;
+	}
+	| {
+		readonly key: TKey;
+		readonly type: "multiselect";
+		readonly label: string | (( state: Partial<TState> ) => string);
+		readonly options:
+			| readonly TuiSelectOption<string>[]
+			| (( state: Partial<TState> ) => readonly TuiSelectOption<string>[]);
+		readonly defaultValue?:
+			| readonly string[]
+			| (( state: Partial<TState> ) => readonly string[] | undefined);
+		readonly when?: ( state: Partial<TState> ) => boolean;
+	}
+	| {
+		readonly key: TKey;
+		readonly type: "text";
+		readonly label: string | (( state: Partial<TState> ) => string);
+		readonly defaultValue?:
+			| string
+			| (( state: Partial<TState> ) => string | undefined);
+		readonly validate?: (
+			value: string,
+			state: Partial<TState>,
+		) => true | string;
+		readonly when?: ( state: Partial<TState> ) => boolean;
+	}
+	| {
+		readonly key: TKey;
+		readonly type: "confirm";
+		readonly label: string | (( state: Partial<TState> ) => string);
+		readonly defaultValue?:
+			| boolean
+			| (( state: Partial<TState> ) => boolean | undefined);
+		readonly when?: ( state: Partial<TState> ) => boolean;
+	};
+
+export interface TuiFlowOptions<TState extends Record<string, unknown>> {
+	readonly steps: readonly TuiStep<TState>[];
+	readonly initialState?: Partial<TState>;
+}
+
+export interface CommandTuiOptions {
+	readonly altScreen?: boolean | (() => boolean);
+	readonly echoChoices?: boolean | (() => boolean);
+	readonly boolFlagsLabel?: ( lang: string, cmd: string ) => string | undefined;
+}
+
+function getTerminalColumns(): number {
+	try {
+		const cols = Deno.consoleSize?.().columns;
+		if ( typeof cols === "number" && cols > 20 ) return cols;
+	} catch {
+		// fallback
+	}
+	return 100;
+}
+
+function wrapColumn( text: string, width: number ): string[] {
+	const clean = text.replace( /\s+/g, " " ).trim();
+	if ( !clean ) return [ "" ];
+	if ( width <= 8 ) return [ clean ];
+	const words = clean.split( " " );
+	const lines: string[] = [];
+	let line = "";
+	for ( const w of words ) {
+		if ( !line ) line = w;
+		else if ( line.length + 1 + w.length <= width ) line += ` ${w}`;
+		else {
+			lines.push( line );
+			line = w;
+		}
+	}
+	if ( line ) lines.push( line );
+	return lines;
+}
+
+/** Silnik interaktywnych przepływów TUI powiązany z `CommandRegistry`. */
+export class CommandTui<
+	TEnum extends Record<string, string>,
+	TLang extends string,
+> {
+	private readonly encoder = new TextEncoder();
+	private readonly flows = new Map<
+		EnumValue<TEnum>,
+		readonly TuiStep<Record<string, unknown>>[]
+	>();
+	private readonly altScreenOpt: boolean | (() => boolean);
+	private readonly echoChoicesOpt: boolean | (() => boolean);
+	private readonly boolFlagsLabelOpt?: (
+		lang: TLang,
+		cmd: EnumValue<TEnum>,
+	) => string | undefined;
+
+	constructor(
+		public readonly registry: CommandRegistry<TEnum, TLang>,
+		private readonly fallbackLang: TLang,
+		opts: CommandTuiOptions = {},
+	) {
+		this.altScreenOpt = opts.altScreen ?? false;
+		this.echoChoicesOpt = opts.echoChoices ?? true;
+		if ( opts.boolFlagsLabel ) {
+			this.boolFlagsLabelOpt = ( lang, cmd ) => opts.boolFlagsLabel!( lang, cmd );
+		}
+	}
+
+	private get altScreen(): boolean {
+		return typeof this.altScreenOpt === "function" ? this.altScreenOpt() : this.altScreenOpt;
+	}
+
+	private get echoChoices(): boolean {
+		return typeof this.echoChoicesOpt === "function" ? this.echoChoicesOpt() : this.echoChoicesOpt;
+	}
+
+	registerFlows(
+		flows: Partial<
+			Record<EnumValue<TEnum>, readonly TuiStep<Record<string, unknown>>[]>
+		>,
+	): this {
+		for ( const key of Object.keys( flows ) as Array<EnumValue<TEnum>> ) {
+			const steps = flows[key];
+			if ( Array.isArray( steps ) ) this.flows.set( key, steps );
+		}
+		return this;
+	}
+
+	getFlow(
+		cmd: EnumValue<TEnum>,
+	): readonly TuiStep<Record<string, unknown>>[] | undefined {
+		return this.flows.get( cmd );
+	}
+
+	private resolveLang( state: Partial<Record<string, unknown>> ): TLang {
+		return (
+			typeof state.lang === "string" ? state.lang : this.fallbackLang
+		) as TLang;
+	}
+
+	private buildTableLines(
+		header: string,
+		options: readonly TuiSelectOption<string>[],
+		cursor: number,
+		opts: {
+			multi?: boolean;
+			selected?: ReadonlySet<number>;
+			labelColumnWidth?: number;
+			gap?: number;
+		},
+	): string[] {
+		const cols = getTerminalColumns();
+		const gap = opts.gap ?? 3;
+		const prefixWidth = opts.multi ? 6 : 2;
+		const maxLabelLen = options.reduce(
+			( m, o ) => Math.max( m, o.label.length ),
+			0,
+		);
+		const colWidth = Math.min(
+			opts.labelColumnWidth ?? Math.max( maxLabelLen, 8 ),
+			Math.max( 12, Math.floor( cols * 0.35 ) ),
+		);
+		const descStart = prefixWidth + colWidth + gap;
+		const descWidth = Math.max( 16, cols - descStart );
+		const lines: string[] = [ wrapColumn( header, cols ).join( " " ) ];
+
+		for ( let i = 0; i < options.length; i++ ) {
+			const opt = options[i];
+			if ( !opt ) continue;
+			const ptr = i === cursor ? ">" : " ";
+			const marker = opts.multi ? `${ptr} ${opts.selected?.has( i ) ? "[x]" : "[ ]"} ` : `${ptr} `;
+			const hintLines = opt.hint ? wrapColumn( opt.hint, descWidth ) : [ "" ];
+			lines.push(
+				`${marker}${opt.label.padEnd( colWidth )}${" ".repeat( gap )}${hintLines[0] ?? ""}`,
+			);
+			for ( let h = 1; h < hintLines.length; h++ ) lines.push( `${" ".repeat( descStart )}${hintLines[h]}` );
+		}
+		return lines;
+	}
+
+	private async runRawMenu<TValue extends string>( opts: {
+		label: string;
+		helpHint: string;
+		options: readonly TuiSelectOption<TValue>[];
+		initialCursor: number;
+		multi: boolean;
+		selected?: Set<number>;
+		labelColumnWidth?: number;
+		gap?: number;
+	} ): Promise<number> {
+		let cursor = opts.initialCursor;
+		const useAlt = this.altScreen;
+		const enterSeq = this.encoder.encode(
+			useAlt ? "\x1b[?1049h\x1b[?25l" : "\x1b[?25l",
+		);
+		const leaveSeq = this.encoder.encode(
+			useAlt ? "\x1b[?25h\x1b[?1049l" : "\x1b[?25h",
+		);
+
+		const render = ( firstTime: boolean ) => {
+			const lines = this.buildTableLines(
+				`${opts.label} (${opts.helpHint})`,
+				opts.options,
+				cursor,
+				{
+					multi: opts.multi,
+					...( opts.selected !== undefined ? { selected: opts.selected } : {} ),
+					...( opts.labelColumnWidth !== undefined ? { labelColumnWidth: opts.labelColumnWidth } : {} ),
+					...( opts.gap !== undefined ? { gap: opts.gap } : {} ),
+				},
+			);
+			const prefix = useAlt ? "\x1b[H\x1b[J" : firstTime ? "" : `\x1b[${lines.length}A`;
+			const body = lines.map( ( l ) => ( useAlt ? l : `\x1b[2K${l}` ) );
+			Deno.stdout.writeSync(
+				this.encoder.encode( `${prefix}${body.join( "\r\n" )}\r\n` ),
+			);
+		};
+
+		Deno.stdin.setRaw( true );
+		Deno.stdout.writeSync( enterSeq );
+		const buf = new Uint8Array( 8 );
+
+		try {
+			render( true );
+			while ( true ) {
+				const n = await Deno.stdin.read( buf );
+				if ( n === null || n === 0 ) break;
+				const b0 = buf[0];
+				if ( b0 === 3 ) {
+					Deno.stdout.writeSync( leaveSeq );
+					Deno.stdin.setRaw( false );
+					Deno.exit( 130 );
+				}
+				if ( b0 === 13 || b0 === 10 ) break;
+				if ( opts.multi && b0 === 32 && opts.selected ) {
+					if ( opts.selected.has( cursor ) ) opts.selected.delete( cursor );
+					else opts.selected.add( cursor );
+					render( false );
+				}
+				if ( n >= 3 && b0 === 27 && buf[1] === 91 ) {
+					if ( buf[2] === 65 ) {
+						cursor = ( cursor - 1 + opts.options.length ) % opts.options.length;
+						render( false );
+					} else if ( buf[2] === 66 ) {
+						cursor = ( cursor + 1 ) % opts.options.length;
+						render( false );
+					}
+				}
+			}
+		} finally {
+			Deno.stdout.writeSync( leaveSeq );
+			Deno.stdin.setRaw( false );
+		}
+		return cursor;
+	}
+
+	async select<TValue extends string>(
+		opts: TuiSelectOptions<TValue>,
+	): Promise<TValue> {
+		if ( opts.options.length === 0 ) throw new Error( `Tui select "${opts.label}" has no options.` );
+		const idx = opts.options.findIndex( ( o ) => o.value === opts.initialValue );
+		const cursor = await this.runRawMenu( {
+			label: opts.label,
+			helpHint: "↑/↓, Enter",
+			options: opts.options,
+			initialCursor: idx >= 0 ? idx : 0,
+			multi: false,
+			...( opts.labelColumnWidth !== undefined ? { labelColumnWidth: opts.labelColumnWidth } : {} ),
+			...( opts.gap !== undefined ? { gap: opts.gap } : {} ),
+		} );
+		const chosen = opts.options[cursor];
+		if ( !chosen ) throw new Error( `Tui select "${opts.label}" invalid cursor ${cursor}.` );
+		if ( this.echoChoices && !this.altScreen ) console.log( `${opts.label}: ${chosen.label}` );
+		return chosen.value;
+	}
+
+	async multiSelect<TValue extends string>(
+		opts: TuiMultiSelectOptions<TValue>,
+	): Promise<TValue[]> {
+		const initialSet = new Set( opts.initialSelected ?? [] );
+		const selected = new Set<number>();
+		opts.options.forEach( ( opt, idx ) => {
+			if ( initialSet.has( opt.value ) ) selected.add( idx );
+		} );
+		await this.runRawMenu( {
+			label: opts.label,
+			helpHint: "↑/↓, Space, Enter",
+			options: opts.options,
+			initialCursor: 0,
+			multi: true,
+			selected,
+			...( opts.labelColumnWidth !== undefined ? { labelColumnWidth: opts.labelColumnWidth } : {} ),
+			...( opts.gap !== undefined ? { gap: opts.gap } : {} ),
+		} );
+		const picked = opts.options
+			.filter( ( _, i ) => selected.has( i ) )
+			.map( ( o ) => o.value );
+		if ( this.echoChoices && !this.altScreen ) console.log( `${opts.label}: [${picked.join( ", " )}]` );
+		return picked;
+	}
+
+	text( opts: TuiTextOptions ): string {
+		const def = opts.defaultValue ?? "";
+		while ( true ) {
+			const raw = prompt( `${opts.label}${def !== "" ? ` [${def}]` : ""}:` );
+			const trimmed = ( raw ?? "" ).trim();
+			const value = trimmed !== "" ? trimmed : def;
+			if ( !opts.validate ) return value;
+			const res = opts.validate( value );
+			if ( res === true ) return value;
+			console.error( `  ! ${res}` );
+		}
+	}
+
+	confirm( opts: TuiConfirmOptions ): boolean {
+		const def = opts.defaultValue ?? false;
+		const raw = ( prompt( `${opts.label} [${def ? "Y/n" : "y/N"}]:` ) ?? "" )
+			.trim()
+			.toLowerCase();
+		if ( raw === "" ) return def;
+		if ( raw === "y" || raw === "yes" || raw === "t" || raw === "tak" ) return true;
+		if ( raw === "n" || raw === "no" || raw === "nie" ) return false;
+		return def;
+	}
+
+	async runFlow<TState extends Record<string, unknown>>(
+		opts: TuiFlowOptions<TState>,
+	): Promise<TState> {
+		const state: Record<string, unknown> = { ...( opts.initialState ?? {} ) };
+		for ( const step of opts.steps ) {
+			if ( step.when && !step.when( state as Partial<TState> ) ) continue;
+			const label = typeof step.label === "function" ? step.label( state as Partial<TState> ) : step.label;
+			const def = typeof step.defaultValue === "function" ? step.defaultValue( state as Partial<TState> ) : step.defaultValue;
+
+			if ( step.type === "select" ) {
+				const options = typeof step.options === "function" ? step.options( state as Partial<TState> ) : step.options;
+				const initialValue = ( typeof def === "string" ? def : undefined )
+					?? ( typeof state[step.key] === "string" ? ( state[step.key] as string ) : undefined );
+				state[step.key] = await this.select( {
+					label,
+					options,
+					...( initialValue !== undefined ? { initialValue } : {} ),
+				} );
+			} else if ( step.type === "multiselect" ) {
+				const options = typeof step.options === "function" ? step.options( state as Partial<TState> ) : step.options;
+				const initialSelected = Array.isArray( def ) ? def : Array.isArray( state[step.key] ) ? ( state[step.key] as string[] ) : undefined;
+				state[step.key] = await this.multiSelect( {
+					label,
+					options,
+					...( initialSelected !== undefined ? { initialSelected } : {} ),
+				} );
+			} else if ( step.type === "confirm" ) {
+				state[step.key] = this.confirm( {
+					label,
+					defaultValue: typeof def === "boolean" ? def : Boolean( state[step.key] ),
+				} );
+			} else {
+				state[step.key] = this.text( {
+					label,
+					defaultValue: typeof def === "string" ? def : String( state[step.key] ?? "" ),
+					...( step.validate
+						? {
+							validate: ( v: string ) => step.validate!( v, state as Partial<TState> ),
+						}
+						: {} ),
+				} );
+			}
+		}
+		return state as TState;
+	}
+
+	subcommandSelectStep(
+		cmd: EnumValue<TEnum>,
+		key = "subcommand",
+	): TuiStep<Record<string, unknown>> | undefined {
+		const spec = this.registry.getSpec( cmd );
+		const subEntries = extractSubEntries( spec?.subcommands );
+		if ( !spec || subEntries.length === 0 ) return undefined;
+		const includeBase = subEntries.length === 1 && !isRequired( subEntries[0]?.[1] );
+		return {
+			key,
+			type: "select",
+			label: ( state ) =>
+				this.registry.getSpec( cmd )?.syntax?.( this.resolveLang( state ) )
+					?? `${cmd}`,
+			options: ( state ) => {
+				const lang = this.resolveLang( state );
+				const subOptions = subEntries.map( ( [ subKey, sub ] ) => ( {
+					label: sub.syntax ? sub.syntax( lang ) : subKey,
+					value: subKey,
+					hint: sub.describe( lang ),
+				} ) );
+				return includeBase
+					? [
+						{
+							label: `${cmd}`,
+							value: `${cmd}`,
+							hint: spec.describe( lang ),
+						},
+						...subOptions,
+					]
+					: subOptions;
+			},
+		};
+	}
+
+	valueSteps(
+		cmd: EnumValue<TEnum>,
+		subKey?: string,
+		onlyKeys?: readonly string[],
+	): TuiStep<Record<string, unknown>>[] {
+		const spec = this.registry.getSpec( cmd );
+		if ( !spec ) return [];
+		const steps: TuiStep<Record<string, unknown>>[] = [];
+		const subEntries = extractSubEntries( spec.subcommands );
+		const singleSub = subEntries.length === 1;
+		const subSpec = subKey ? subEntries.find( ( [ k ] ) => k === subKey )?.[1] : subEntries[0]?.[1];
+		const matchesSub = ( state: Partial<Record<string, unknown>> ) =>
+			!subKey
+			|| ( singleSub && state.subcommand === undefined )
+			|| state.subcommand === subKey;
+
+		if ( subSpec?.acceptsValue ) {
+			steps.push( {
+				key: "target",
+				type: "text",
+				when: matchesSub,
+				label: ( state ) => {
+					const lang = this.resolveLang( state );
+					const title = subSpec.syntax ? subSpec.syntax( lang ) : ( subKey ?? subEntries[0]?.[0] ?? `${cmd}` );
+					return `${title} — ${subSpec.describe( lang )}`;
+				},
+				defaultValue: typeof subSpec.value?.defaultValue === "string" ? subSpec.value.defaultValue : "",
+				validate: ( val, state ) => {
+					if (
+						( subSpec.required
+							|| subSpec.value?.required
+							|| ( subKey !== undefined && state.subcommand === subKey ) )
+						&& val.trim() === ""
+					) return "Required";
+					if (
+						subSpec.value?.allowedValues
+						&& val !== ""
+						&& !subSpec.value.allowedValues.includes( val )
+					) return `Allowed: ${subSpec.value.allowedValues.join( ", " )}`;
+					if (
+						subSpec.value?.pattern
+						&& val !== ""
+						&& !subSpec.value.pattern.test( val )
+					) return `Invalid format: ${subSpec.value.pattern}`;
+					return true;
+				},
+			} );
+		}
+
+		const flagEntries = [
+			...extractFlagEntries( spec.flags ),
+			...extractFlagEntries( subSpec?.flags ),
+		].filter(
+			( [ k ] ) => !onlyKeys || onlyKeys.length === 0 || onlyKeys.includes( k ),
+		);
+		for ( const [ flagKey, flagSpec ] of flagEntries ) {
+			if ( flagSpec.value !== undefined || flagSpec.takesValue ) {
+				steps.push( {
+					key: flagKey,
+					type: "text",
+					when: matchesSub,
+					label: ( state ) => `${flagKey} — ${flagSpec.describe( this.resolveLang( state ) )}`,
+					defaultValue: typeof flagSpec.value?.defaultValue === "string" ? flagSpec.value.defaultValue : "",
+					validate: ( val ) => {
+						if (
+							flagSpec.value?.allowedValues
+							&& val !== ""
+							&& !flagSpec.value.allowedValues.includes( val )
+						) return `Allowed: ${flagSpec.value.allowedValues.join( ", " )}`;
+						if (
+							flagSpec.value?.pattern
+							&& val !== ""
+							&& !flagSpec.value.pattern.test( val )
+						) return `Invalid format: ${flagSpec.value.pattern}`;
+						return true;
+					},
+				} );
+			}
+		}
+		return steps;
+	}
+
+	boolFlagsStep(
+		cmd: EnumValue<TEnum>,
+		key = "flags",
+		subKey?: string,
+		onlyKeys?: readonly string[],
+		when?: ( state: Partial<Record<string, unknown>> ) => boolean,
+	): TuiStep<Record<string, unknown>> | undefined {
+		const spec = this.registry.getSpec( cmd );
+		if ( !spec ) return undefined;
+		const subEntries = extractSubEntries( spec.subcommands );
+		const singleSub = subEntries.length === 1;
+		const subSpec = subKey ? subEntries.find( ( [ k ] ) => k === subKey )?.[1] : subEntries[0]?.[1];
+		const flagEntries = [
+			...extractFlagEntries( spec.flags ),
+			...extractFlagEntries( subSpec?.flags ),
+		].filter(
+			( [ k ] ) => !onlyKeys || onlyKeys.length === 0 || onlyKeys.includes( k ),
+		);
+		const boolFlags = flagEntries.filter(
+			( [ , f ] ) => f.value === undefined && !f.takesValue,
+		);
+		if ( boolFlags.length === 0 ) return undefined;
+
+		return {
+			key,
+			type: "multiselect",
+			when: when
+				?? ( ( state ) =>
+					!subKey
+					|| ( singleSub && state.subcommand === undefined )
+					|| state.subcommand === subKey ),
+			label: ( state ) => {
+				const lang = this.resolveLang( state );
+				return this.boolFlagsLabelOpt?.( lang, cmd ) ?? `${cmd} — flags`;
+			},
+			options: ( state ) => {
+				const lang = this.resolveLang( state );
+				return boolFlags.map( ( [ flagKey, flagSpec ] ) => ( {
+					label: flagKey,
+					value: flagKey,
+					hint: `${flagSpec.describe( lang )} [onPresent=${flagSpec.onPresent ?? true}, default=${flagSpec.defaultValue ?? false}]`,
+				} ) );
+			},
+			defaultValue: boolFlags
+				.filter( ( [ , f ] ) => ( f.onPresent ?? true ) === ( f.defaultValue ?? false ) )
+				.map( ( [ k ] ) => k ),
+		};
+	}
+
+	selectCommand(
+		label: string,
+		lang: TLang,
+		initialValue?: EnumValue<TEnum>,
+	): Promise<EnumValue<TEnum>> {
+		const options: TuiSelectOption<EnumValue<TEnum>>[] = this.registry
+			.getCommands()
+			.map( ( cmd ) => {
+				const spec = this.registry.getSpec( cmd );
+				return {
+					label: spec?.syntax ? spec.syntax( lang ) : cmd,
+					value: cmd,
+					...( spec !== undefined ? { hint: spec.describe( lang ) } : {} ),
+				};
+			} );
+		return this.select( {
+			label,
+			options,
+			...( initialValue !== undefined ? { initialValue } : {} ),
+		} );
+	}
+
+	renderHelp( lang: TLang ): string {
+		return this.registry.render( lang );
+	}
+}
+
+
+===== FILE: ./infra/deno/fs.ts =====
+import type { DirEntry, HostFs } from "../../core/paths/fs.ts";
+
+export const denoFs: HostFs = {
+	async readTextFile( url ) {
+		try {
+			return await Deno.readTextFile( url );
+		} catch ( error ) {
+			if ( error instanceof Deno.errors.NotFound ) return null;
+			throw error;
+		}
+	},
+
+	async isFile( url ) {
+		try {
+			return ( await Deno.stat( url ) ).isFile;
+		} catch ( error ) {
+			if ( error instanceof Deno.errors.NotFound ) return false;
+			throw error;
+		}
+	},
+
+	async *readDir( directory ): AsyncGenerator<DirEntry> {
+		for await ( const entry of Deno.readDir( directory ) ) {
+			yield {
+				name: entry.name,
+				isFile: entry.isFile,
+				isDirectory: entry.isDirectory,
+			};
+		}
+	},
+
+	async openFileStream( url ) {
+		try {
+			// stat przed open: na Windows próba otwarcia katalogu z read:true potrafi rzucić PermissionDenied zamiast IsADirectory
+			if ( !( await Deno.stat( url ) ).isFile ) return null;
+			const file = await Deno.open( url, { read: true } );
+			return file.readable;
+		} catch ( error ) {
+			if ( error instanceof Deno.errors.NotFound ) return null;
+			throw error;
+		}
+	},
+};
+
+
+===== FILE: ./infra/deno/jobs/bilingual.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/bilingual.ts
+ * @module infra/deno/jobs/bilingual
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+/** Komunikat w dwóch językach: brytyjski angielski i polski. */
+export type BilingualMessage = readonly [ en: string, pl: string ];
+
+/** Dwa wiersze pod sobą, każdy ze znakiem języka. */
+export const formatBilingual = ( [ en, pl ]: BilingualMessage ): string => `EN  ${en}\nPL  ${pl}`;
+
+
+===== FILE: ./infra/deno/jobs/dev/port.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/dev/port.ts
+ * @module infra/deno/jobs/dev/port
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description
+ * Wolny port dla testów (`deno task dev`): 8000, a gdy jest zajęty — pierwszy wolny po nim.
+ *
+ * Tylko dla testów. W produkcji adres jest ustalony z góry, więc zajęty port ma zatrzymać serwer
+ * błędem, a nie przenieść go po cichu pod inny adres.
+ *
+ * Serwer otwiera `deno serve`, a nie silnik. Port podaje mu zmienna środowiskowa, którą czyta tuż przed
+ * otwarciem. Zmienna przetrwa restart po zmianie pliku, więc strona zostaje pod tym samym adresem.
+ */
+import { formatBilingual } from "../bilingual.ts";
+
+const SERVE_ADDRESS_VAR = "Ende" in globalThis ? "ENDE_SERVE_ADDRESS" : "DENO_SERVE_ADDRESS";
+const FIRST_PORT = 8000;
+const MAX_ATTEMPTS = 100;
+
+/** Wybiera wolny port i podaje go `deno serve`. */
+export function pickFreePort(): void {
+	const startPort = Number(
+		Deno.env.get( SERVE_ADDRESS_VAR )?.match( /^tcp:.*:(\d+)$/ )?.[1] ?? FIRST_PORT,
+	);
+	for ( let port = startPort; port < startPort + MAX_ATTEMPTS; port++ ) {
+		if ( !isFree( port ) ) continue;
+		Deno.env.set( SERVE_ADDRESS_VAR, `tcp:0.0.0.0:${port}` );
+		if ( port !== startPort ) {
+			console.log(
+				formatBilingual( [
+					`Port ${startPort} is in use; using ${port}.`,
+					`Port ${startPort} jest zajęty; używam ${port}.`,
+				] ),
+			);
+		}
+		return;
+	}
+	throw new Error(
+		`\n${formatBilingual( [ `No free port from ${startPort} to ${startPort + MAX_ATTEMPTS - 1}.`, `Brak wolnego portu od ${startPort} do ${startPort + MAX_ATTEMPTS - 1}.` ] )}`,
+	);
+}
+
+/** Sprawdza port, otwierając go na chwilę. PermissionDenied: port zarezerwowany przez system (zdarza się w Windows). */
+function isFree( port: number ): boolean {
+	try {
+		Deno.listen( { port } ).close();
+		return true;
+	} catch ( error ) {
+		if (
+			error instanceof Deno.errors.AddrInUse
+			|| error instanceof Deno.errors.PermissionDenied
+		) return false;
+		throw error;
+	}
+}
+
+
+===== FILE: ./infra/deno/jobs/dev/reload.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/dev/reload.ts
+ * @module infra/deno/jobs/dev/reload
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+/** Samoczynne przeładowanie strony po restarcie serwera (deno task dev). */
+export const RELOAD = Deno.env.get( "RELOAD" ) === "1";
+
+/** Adres, pod którym przeglądarka czeka na restart serwera. */
+export const RELOAD_STREAM_PATH = "/__reload";
+
+/** Inny przy każdym uruchomieniu serwera. */
+const RUN_ID = crypto.randomUUID();
+
+/** Strumień SSE: identyfikator uruchomienia; połączenie zostaje otwarte aż do restartu. */
+export const reloadStream = () =>
+	new Response(
+		new ReadableStream( {
+			start( k ) {
+				k.enqueue( new TextEncoder().encode( `retry: 300\ndata: ${RUN_ID}\n\n` ) );
+			},
+		} ),
+		{
+			headers: {
+				"content-type": "text/event-stream",
+				"cache-control": "no-cache",
+			},
+		},
+	);
+
+/** Skrypt dla przeglądarki: inny identyfikator po ponownym połączeniu → przeładuj. */
+export const RELOAD_SCRIPT = `(()=>{let id;new EventSource("${RELOAD_STREAM_PATH}").onmessage=(e)=>{if(id&&id!==e.data)location.reload();id=e.data;};})();`;
+
+
+===== FILE: ./infra/deno/jobs/doctor/report.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/doctor/report.ts
+ * @module infra/deno/jobs/doctor/report
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import { Lang } from "../../config/config-msg.ts";
+import { type BilingualMessage, formatBilingual } from "../bilingual.ts";
+
+/** Wynik kroku: wszystko dobrze, coś do poprawy (strona działa), albo coś, co zatrzyma start. */
+export type Verdict = "ok" | "warn" | "error";
+
+/** Liczniki [błędy, uwagi] oraz język raportu przekazywane między procesami (DOCTOR_ARG). */
+const counts: [ errors: number, warnings: number ] = [ 0, 0 ];
+let reportLang: Lang | undefined;
+
+/** Argument, z którym plik startowy projektu robi kroki 3–6 zamiast otwierać serwer (mod-new.ts). */
+export const DOCTOR_ARG = "doctor";
+
+/** Kod wyjścia drugiego procesu, gdy znalazł błędy i sam wypisał podsumowanie. Każdy inny niż 0 znaczy, że się wysypał. */
+export const FOUND_ERRORS = 2;
+
+export function parseDoctorLang( raw: string | undefined ): Lang | undefined {
+	return raw === Lang.En || raw === Lang.Pl ? raw : undefined;
+}
+
+/** Ustawia lub przejmuje liczniki i język raportu. */
+export function continueCounts(
+	errors: number,
+	warnings: number,
+	lang?: Lang,
+): void {
+	counts[0] = errors;
+	counts[1] = warnings;
+	reportLang = lang;
+}
+
+export const currentCounts = (): readonly [
+	errors: number,
+	warnings: number,
+] => [ ...counts ];
+
+/** Wybiera wersję językową (albo format dwujęzyczny, gdy uruchomiono start.ts doctor bezpośrednio). */
+export function pickText( [ en, pl ]: BilingualMessage ): string {
+	if ( reportLang === Lang.En ) return en;
+	if ( reportLang === Lang.Pl ) return pl;
+	return formatBilingual( [ en, pl ] );
+}
+
+function verdictLabel( verdict: Verdict ): string {
+	if ( verdict === "ok" ) return "ok";
+	if ( verdict === "warn" ) return reportLang === Lang.En ? "warn" : "uwaga";
+	return reportLang === Lang.En ? "error" : "błąd";
+}
+
+/** Wiersz kroku, a pod nim szczegóły z wcięciem. */
+export function report(
+	step: number,
+	[ en, pl ]: BilingualMessage,
+	verdict: Verdict,
+	details?: string,
+): void {
+	if ( verdict === "error" ) counts[0]++;
+	if ( verdict === "warn" ) counts[1]++;
+	const title = reportLang === Lang.En ? en : reportLang === Lang.Pl ? pl : `${en} / ${pl}`;
+	console.log( `${verdictLabel( verdict ).padEnd( 6 )} ${step}. ${title}` );
+	if ( details !== undefined ) {
+		console.log(
+			details
+				.split( "\n" )
+				.map( ( line ) => `         ${line}` )
+				.join( "\n" ),
+		);
+	}
+}
+
+/** Uwaga do kroku, który już ma swój wiersz (np. kolejny osierocony CSS). */
+export function note( details: string ): void {
+	counts[1]++;
+	console.log( `${verdictLabel( "warn" ).padEnd( 8 )} ${details}` );
+}
+
+/** Dalszych kroków nie da się zrobić bez poprawy wcześniejszego. */
+export const stopped = (): void =>
+	console.log(
+		pickText( [
+			"Further steps need the error above fixed.",
+			"Dalsze kroki wymagają poprawy błędu wyżej.",
+		] ),
+	);
+
+/** Podsumowanie i kod wyjścia: 1, gdy jest jakiś błąd (nadaje się do hooka git). */
+export function finish( exitCodeOnErrors = 1 ): never {
+	const [ errors, warnings ] = counts;
+	console.log();
+	console.log(
+		pickText( [
+			`Errors: ${errors}, warnings: ${warnings}.`,
+			`Błędy: ${errors}, uwagi: ${warnings}.`,
+		] ),
+	);
+	Deno.exit( errors > 0 ? exitCodeOnErrors : 0 );
+}
+
+
+===== FILE: ./infra/deno/jobs/doctor/run.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/doctor/run.ts
+ * @module infra/deno/jobs/doctor/run
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import { compareLibraries, formatLines } from "../../../../core/config/library-versions.ts";
+import { CONFIG_FILE, readConfig } from "../../../../core/config/project.ts";
+import { setProject } from "../../../../core/paths/project.ts";
+import type { CommandHandler } from "../../config/config-run.ts";
+import { projectDenoJson } from "../init/run.ts";
+import { cliArgs, printDryRun } from "../shared.ts";
+import { continueCounts, currentCounts, DOCTOR_ARG, finish, FOUND_ERRORS, pickText, report, stopped } from "./report.ts";
+
+export const runDoctorJob: CommandHandler = async ( prepared, ctx ) => {
+	const args = cliArgs( prepared );
+	if ( prepared.dryRun ) {
+		printDryRun( "doctor", prepared, {
+			args,
+			commands: ctx.registry.getCommands().length,
+		} );
+		return;
+	}
+
+	continueCounts( 0, 0, prepared.lang );
+
+	const folder = Deno.cwd();
+	const project = await projectDenoJson( folder );
+	const hasStart = ( await Deno.stat( "start.ts" ).catch( () => null ) )?.isFile === true;
+	if ( project === null || !hasStart ) {
+		const missing = project === null ? "deno.json / deno.jsonc" : "start.ts";
+		report(
+			1,
+			[ "Project files", "Pliki projektu" ],
+			"error",
+			pickText( [
+				`No ${missing} here: run it in the project folder.`,
+				`Nie ma tu ${missing}: uruchom w folderze projektu.`,
+			] ),
+		);
+		stopped();
+		return finish();
+	}
+
+	setProject(
+		new URL(
+			`file:///${folder.replaceAll( "\\", "/" ).replace( /^\//, "" )}/start.ts`,
+		).href,
+	);
+	try {
+		await readConfig();
+		const hasConfig = ( await Deno.stat( CONFIG_FILE ).catch( () => null ) )?.isFile === true;
+		if ( hasConfig ) {
+			report( 1, [ "Project files", "Pliki projektu" ], "ok" );
+		} else {
+			report(
+				1,
+				[ "Project files", "Pliki projektu" ],
+				"warn",
+				pickText( [
+					`No ${CONFIG_FILE}: default settings will be used.`,
+					`Nie ma ${CONFIG_FILE}: silnik weźmie ustawienia domyślne.`,
+				] ),
+			);
+		}
+	} catch ( error ) {
+		report(
+			1,
+			[ "Project files", "Pliki projektu" ],
+			"error",
+			( error as Error ).message,
+		);
+		stopped();
+		return finish();
+	}
+
+	const [ file, content ] = project;
+	const [ missing, different ] = compareLibraries( content.imports ?? {} );
+	const fix = pickText( [
+		"To fix: deno run -A jsr:@cis/tsx-web fix-remap",
+		"Poprawka: deno run -A jsr:@cis/tsx-web fix-remap",
+	] );
+	if ( different.length > 0 ) {
+		report(
+			2,
+			[ "Libraries", "Biblioteki" ],
+			"error",
+			`${pickText( [ `Different address in ${file}; should be:`, `Inny adres w ${file}; powinno być:` ] )}\n${formatLines( different )}\n${fix}`,
+		);
+		stopped();
+		return finish();
+	}
+	if ( missing.length > 0 ) {
+		report(
+			2,
+			[ "Libraries", "Biblioteki" ],
+			"warn",
+			`${pickText( [ `Missing in ${file}:`, `Brakuje w ${file}:` ] )}\n${formatLines( missing )}\n${fix}`,
+		);
+	} else {
+		report( 2, [ "Libraries", "Biblioteki" ], "ok" );
+	}
+
+	const [ errors, warnings ] = currentCounts();
+	const { code } = await new Deno.Command( Deno.execPath(), {
+		args: [
+			"run",
+			"-A",
+			"start.ts",
+			DOCTOR_ARG,
+			`${errors}`,
+			`${warnings}`,
+			prepared.lang,
+		],
+		stdin: "null",
+	} ).spawn().status;
+	if ( code === 0 ) Deno.exit( 0 );
+	if ( code === FOUND_ERRORS ) Deno.exit( 1 );
+	report(
+		3,
+		[ "Pages", "Strony" ],
+		"error",
+		pickText( [
+			"start.ts failed to load (see above).",
+			"start.ts nie wczytał się (komunikat wyżej).",
+		] ),
+	);
+	stopped();
+	return finish();
+};
+
+
+===== FILE: ./infra/deno/jobs/doctor/site-checks.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/doctor/site-checks.ts
+ * @module infra/deno/jobs/doctor/site-checks
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import { orphanCss } from "../../../../core/page/styles.ts";
+import { prepareBrowserModules } from "../../../../infra/deno/syntax/partial-hydration-modules.ts";
+import { type LoadedSite, loadPages, type Provided } from "../../../../core/server/start.tsx";
+import { compareTypes } from "../fix-types/type-files.ts";
+import { continueCounts, finish, FOUND_ERRORS, note, parseDoctorLang, pickText, report, stopped } from "./report.ts";
+
+/**
+ * Kroki 3–6 polecenia `doctor` (jobs/doctor/run.ts), wołane z mod-new.ts, gdy plik startowy dostał argument `doctor`.
+ * Pierwsze trzy elementy tablicy to [błędy, uwagi, język] z kroków 1–2. Każdy krok łapie swój błąd, żeby zawsze było podsumowanie.
+ */
+export async function runSiteChecks(
+	startFile: string,
+	provided: Provided,
+	[ errors = "0", warnings = "0", rawLang ]: readonly string[],
+): Promise<never> {
+	continueCounts( Number( errors ), Number( warnings ), parseDoctorLang( rawLang ) );
+
+	let site: LoadedSite | undefined;
+	try {
+		site = await loadPages( startFile, provided, false );
+		report(
+			3,
+			[ "Pages", "Strony" ],
+			"ok",
+			`${site[4].length}: ${site[4].join( " " )}`,
+		);
+	} catch ( error ) {
+		report( 3, [ "Pages", "Strony" ], "error", ( error as Error ).message );
+	}
+
+	if ( site === undefined ) {
+		stopped();
+	} else {
+		const [ [ , , , loader ], [ denoConfigFile ], hydrated ] = site;
+		try {
+			await prepareBrowserModules( denoConfigFile, loader, hydrated );
+			report(
+				4,
+				[ "Hydrated components", "Komponenty ożywiane" ],
+				"ok",
+				`${hydrated.length} (${loader})`,
+			);
+		} catch ( error ) {
+			report(
+				4,
+				[ "Hydrated components", "Komponenty ożywiane" ],
+				"error",
+				( error as Error ).message,
+			);
+		}
+	}
+
+	try {
+		const orphans = await orphanCss();
+		const orphanMsg = ( css: string ) =>
+			pickText( [
+				`${css}: no matching .tsx file — this CSS will not be included on any page`,
+				`${css}: brak pliku .tsx o tej samej nazwie — ten CSS nie trafi na żadną stronę`,
+			] );
+		if ( orphans.length === 0 ) report( 5, [ "CSS files", "Pliki CSS" ], "ok" );
+		else {
+			report(
+				5,
+				[ "CSS files", "Pliki CSS" ],
+				"warn",
+				orphanMsg( orphans[0] ?? "" ),
+			);
+			for ( const css of orphans.slice( 1 ) ) note( orphanMsg( css ) );
+		}
+	} catch ( error ) {
+		report( 5, [ "CSS files", "Pliki CSS" ], "error", ( error as Error ).message );
+	}
+	try {
+		const checks = await compareTypes( Deno.cwd() );
+		const stale = ( checks ?? [] ).filter( ( [ , state ] ) => state !== "same" );
+		if ( stale.length === 0 ) {
+			report(
+				6,
+				[ "Types", "Typy" ],
+				"ok",
+				checks === null ? pickText( [ "no types/", "bez types/" ] ) : undefined,
+			);
+		} else {
+			const lines = stale.map( ( [ file, state ] ) =>
+				pickText( [
+					`types/${file}: ${state === "missing" ? "missing" : "differs from package"}`,
+					`types/${file}: ${state === "missing" ? "brak" : "inny niż w paczce"}`,
+				] )
+			);
+			const fix = pickText( [
+				"To fix: deno run -A jsr:@cis/tsx-web fix-types",
+				"Poprawka: deno run -A jsr:@cis/tsx-web fix-types",
+			] );
+			report( 6, [ "Types", "Typy" ], "warn", `${lines.join( "\n" )}\n${fix}` );
+		}
+	} catch ( error ) {
+		report( 6, [ "Types", "Typy" ], "error", ( error as Error ).message );
+	}
+	return finish( FOUND_ERRORS );
+}
+
+
+===== FILE: ./infra/deno/jobs/export.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/export.ts
+ * @module infra/deno/jobs/export
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description
+ * Eksport statyczny (np. GitHub Pages): to, co pokazuje `deno task readText`, zapisane jako pliki w dist/.
+ *
+ *   deno task ghpages                      → dist/ projektu dla strony pod adresem głównym "/"
+ *   BASE=/dot-gener/ deno task ghpages     → dist/ dla https://j-cis.github.io/dot-gener/
+ *
+ * Strony renderuje ten sam serwer (core/server/start.tsx), wywoływany w pamięci — bez portu.
+ * Różnice względem serwera, wymuszone przez hosting samych plików:
+ *  - adresy od "/" w href i src dostają przedrostek BASE (strona projektu leży pod /<repozytorium>/);
+ *  - moduły klienta zapisujemy jako *.ts.js / *.tsx.js: GitHub Pages podaje .ts jako video/mp2t,
+ *    a przeglądarka uruchamia moduł tylko z typem JavaScript. Import map kieruje na nie dawne adresy
+ *    (@/…, /… i względne), więc kod modułów zostaje bajt w bajt taki, jak podaje serwer;
+ *  - 404.html (GitHub Pages pokazuje go pod każdym nieistniejącym adresem) to odpowiedź serwera na /404.
+ */
+import { browserFile, browserFiles } from "../../../core/page/parts.ts";
+import { PACKAGE_PATH } from "../../../core/paths/package.ts";
+import { inProject } from "../../../core/paths/project.ts";
+
+/** Przedrostek adresów: "/" albo "/repozytorium/" — zawsze z ukośnikiem na obu końcach. */
+const BASE = `/${( Deno.env.get( "BASE" ) ?? "" ).replace( /^\/+|\/+$/g, "" )}/`.replace(
+	"//",
+	"/",
+);
+
+/** Importy w JS (jak IMPORT w partial-hydration-modules.ts): `… from "x"`, `import "x"`, `import("x")`. */
+const IMPORT = /\bfrom\s*["']([^"']+)["']|\bimport\s*\(?\s*["']([^"']+)["']/g;
+/** Moduły klienta, których żąda HTML: <script src="…ts"> i ożywiane komponenty (data-hydration). */
+const MODULE_IN_HTML = /\s(?:src|data-hydration)="(\/[^"]+\.tsx?)"/g;
+
+/** Zapisuje stronę do dist/ projektu. `fetchPath` pyta serwer w pamięci o stronę lub moduł pod podaną ścieżką. */
+export async function exportPages(
+	fetchPath: ( path: string ) => Response | Promise<Response>,
+	pageAddresses: readonly string[],
+): Promise<void> {
+	const DIST = inProject( "dist/" );
+	await Deno.remove( DIST, { recursive: true } ).catch( ( error ) => {
+		if ( !( error instanceof Deno.errors.NotFound ) ) throw error;
+	} );
+	const assets = await copyDir( inProject( "web/assets/" ), DIST );
+
+	// --- strony i 404 (HTML z serwera) ---
+	const pages = new Map<string, string>(); // plik w dist/ → HTML
+	for ( const address of pageAddresses ) {
+		pages.set(
+			address === "/" ? "index.html" : `${address.slice( 1 )}/index.html`,
+			await text( address, [ 200 ] ),
+		);
+	}
+	pages.set( "404.html", await text( "/404", [ 404, 200 ] ) );
+
+	// --- moduły klienta: z HTML, a dalej po importach (jak buildClientGraph w partial-hydration-modules.ts) ---
+	const modules = new Map<string, string>(); // ścieżka (np. /@tsx-web/core/page/partial-hydration-runtime.ts) → JS
+	const fromHtml = new Set(
+		[ ...pages.values() ].flatMap( ( html ) => [ ...html.matchAll( MODULE_IN_HTML ) ].map( ( m ) => m[1] ?? "" ) ),
+	);
+	const queue = [ ...fromHtml ].filter( ( s ) => s !== "" );
+	for ( let path = queue.pop(); path !== undefined; path = queue.pop() ) {
+		if ( modules.has( path ) ) continue;
+		const response = await fetchPath( path );
+		if (
+			response.status !== 200
+			|| !response.headers.get( "content-type" )?.startsWith( "text/javascript" )
+		) {
+			const message = `${path}: serwer nie podaje go jako modułu (HTTP ${response.status})`;
+			if ( fromHtml.has( path ) ) throw new Error( message );
+			console.warn( `pomijam ${message}` ); // import znaleziony wyrażeniem w tekście — serwer też by go nie podał
+			continue;
+		}
+		const js = await response.text();
+		modules.set( path, js );
+		for ( const m of js.matchAll( IMPORT ) ) {
+			const dep = localModule( m[1] ?? m[2] ?? "", path );
+			if ( dep !== null && !modules.has( dep ) ) queue.push( dep );
+		}
+	}
+
+	// --- zapis ---
+	// import map: każdy moduł pod każdym adresem, pod którym przeglądarka może go zażądać → jego plik *.js
+	const redirects = {
+		...Object.fromEntries(
+			[ ...modules.keys() ].flatMap( ( s ) => [
+				[ `@${s}`, toJs( s ) ],
+				[ s, toJs( s ) ],
+				[ `${BASE}${s.slice( 1 )}`, toJs( s ) ],
+			] ),
+		),
+		// części paczki: @cis/tsx-web/… → ich plik *.js
+		...Object.fromEntries(
+			browserFiles().map( ( [ spec, file ] ) => [ spec, toJs( PACKAGE_PATH + file ) ] ),
+		),
+	};
+	for ( const [ file, html ] of pages ) await writeFile( new URL( file, DIST ), rewrite( html ) );
+	for ( const [ path, js ] of modules ) await writeFile( new URL( `${path.slice( 1 )}.js`, DIST ), js );
+	console.log(
+		`eksport → dist/ (baza ${BASE}) — strony: ${pageAddresses.length}, 404.html, moduły klienta: ${modules.size}, pliki z web/assets/: ${assets}`,
+	);
+
+	/** Treść odpowiedzi serwera; inny status niż oczekiwany to błąd eksportu. */
+	async function text(
+		path: string,
+		statuses: readonly number[],
+	): Promise<string> {
+		const response = await fetchPath( path );
+		if ( !statuses.includes( response.status ) ) {
+			throw new Error(
+				`${path}: HTTP ${response.status}, oczekiwano ${statuses.join( " lub " )}`,
+			);
+		}
+		return await response.text();
+	}
+
+	/** HTML z serwera → HTML dla dist/: import map z BASE i *.js, adresy od "/" z przedrostkiem BASE. */
+	function rewrite( html: string ): string {
+		let importMapCount = 0;
+		const result = html
+			.replace(
+				/(<script type="importmap">)(.*?)(<\/script>)/s,
+				( _, openTag: string, json: string, closeTag: string ) => {
+					importMapCount++;
+					const exportsMap: { imports: Record<string, string> } = JSON.parse( json );
+					exportsMap.imports = {
+						...exportsMap.imports,
+						"@/": BASE,
+						...redirects,
+					};
+					return openTag + JSON.stringify( exportsMap ) + closeTag;
+				},
+			)
+			.replace(
+				/(\s(?:href|src)=")(\/(?!\/)[^"]*)"/g,
+				( _, attribute: string, path: string ) => {
+					return `${attribute}${modules.has( path ) ? toJs( path ) : BASE + path.slice( 1 )}"`;
+				},
+			);
+		if ( importMapCount !== 1 ) {
+			throw new Error(
+				`oczekiwano jednej <script type="importmap"> na stronie, jest ${importMapCount}`,
+			);
+		}
+		return result;
+	}
+}
+
+// ——— pomocnicze ———
+
+/** Ścieżka lokalnego modułu albo null (import map / https) — jak resolveLocal w partial-hydration-modules.ts. */
+function localModule( spec: string, importer: string ): string | null {
+	const part = browserFile( spec );
+	if ( part !== null ) return PACKAGE_PATH + part;
+	if ( spec.startsWith( "@/" ) ) return spec.slice( 1 );
+	if ( spec.startsWith( "/" ) ) return spec;
+	if ( spec.startsWith( "./" ) || spec.startsWith( "../" ) ) return new URL( spec, `http://x${importer}` ).pathname;
+	return null;
+}
+
+/** Adres pliku *.js w dist/ dla ścieżki modułu. */
+function toJs( path: string ): string {
+	return `${BASE}${path.slice( 1 )}.js`;
+}
+
+async function writeFile( url: URL, content: string ): Promise<void> {
+	await Deno.mkdir( new URL( "./", url ), { recursive: true } );
+	await Deno.writeTextFile( url, content );
+}
+
+/** Kopiuje katalog rekurencyjnie; zwraca liczbę plików. */
+async function copyDir( z: URL, target: URL ): Promise<number> {
+	await Deno.mkdir( target, { recursive: true } );
+	let count = 0;
+	for await ( const entry of Deno.readDir( z ) ) {
+		const name = encodeURIComponent( entry.name );
+		if ( entry.isDirectory ) {
+			count += await copyDir(
+				new URL( `${name}/`, z ),
+				new URL( `${name}/`, target ),
+			);
+		} else if ( entry.isFile ) {
+			await Deno.copyFile( new URL( name, z ), new URL( name, target ) );
+			count++;
+		}
+	}
+	return count;
+}
+
+
+===== FILE: ./infra/deno/jobs/fix-types/run.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/fix-types/run.ts
+ * @module infra/deno/jobs/fix-types/run
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+import type { CommandHandler } from "../../config/config-run.ts";
+import { Lang } from "../../config/config-reg.ts";
+import { projectDenoJson } from "../init/run.ts";
+import { cliArgs, printDryRun } from "../shared.ts";
+import { compareTypes, TYPE_FILES } from "./type-files.ts";
+
+async function freeTrashPath( folder: string, file: string ): Promise<string> {
+	const base = `${folder}/trash/types/${file}`;
+	for ( let i = 0;; i++ ) {
+		const path = i === 0 ? base : `${base}.${i}`;
+		if ( !( await Deno.stat( path ).catch( () => null ) ) ) return path;
+	}
+}
+
+export const runFixTypesJob: CommandHandler = async ( prepared ) => {
+	const t = ( en: string, pl: string ): string => prepared.lang === Lang.Pl ? pl : en;
+	const folder = cliArgs( prepared )[0] ?? Deno.cwd();
+	if ( prepared.dryRun ) {
+		printDryRun( "fix-types", prepared, { folder } );
+		return;
+	}
+	if ( ( await projectDenoJson( folder ) ) === null ) {
+		console.error(
+			t(
+				"No deno.json / deno.jsonc here: run it in the project folder.",
+				"Nie ma tu deno.json ani deno.jsonc: uruchom w folderze projektu.",
+			),
+		);
+		Deno.exit( 1 );
+	}
+	await Deno.mkdir( `${folder}/types`, { recursive: true } );
+	const checks = ( await compareTypes( folder ) ) ?? [];
+	for ( const [ file, state, packageText, projectText ] of checks ) {
+		const path = `${folder}/types/${file}`;
+		if ( state === "same" ) {
+			console.log( `= types/${file}` );
+			continue;
+		}
+		let text = packageText.replaceAll( "\r\n", "\n" );
+		if ( state === "different" && projectText !== undefined ) {
+			if ( projectText.includes( "\r\n" ) ) text = text.replaceAll( "\n", "\r\n" );
+			const trash = await freeTrashPath( folder, file );
+			await Deno.mkdir( `${folder}/trash/types`, { recursive: true } );
+			await Deno.rename( path, trash );
+		}
+		await Deno.writeTextFile( path, text );
+		console.log( `${state === "missing" ? "+" : "~"} types/${file}` );
+	}
+	if ( checks.length !== TYPE_FILES.length ) Deno.exit( 1 );
+	if ( checks.some( ( [ , state ] ) => state === "different" ) ) {
+		console.log(
+			t( "Old versions are in trash/types/.", "Stare wersje są w trash/types/." ),
+		);
+	}
+};
+
+
+===== FILE: ./infra/deno/jobs/fix-types/type-files.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/fix-types/type-files.ts
+ * @module infra/deno/jobs/fix-types/type-files
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import { PACKAGE_ROOT } from "../../runtime.ts";
+
+/** Deklaracje dla edytora. Deno i Ende deklarują to samo, więc projekt dostaje tylko plik programu, w którym działa polecenie. */
+export const TYPE_FILES = [
+	"Ende" in globalThis ? "ende.d.ts" : "deno.d.ts",
+	"preact.d.ts",
+	"preact-signals.d.ts",
+	"remap.d.ts",
+	"LICENSE-MIT.txt",
+] as const;
+
+export type TypeFile = (typeof TYPE_FILES)[number];
+
+/**
+ * Plik z templates/types/ w paczce. Czytany dopiero, gdy jest potrzebny, a nie importem: import wciągnąłby te
+ * deklaracje do sprawdzania typów paczki, gdzie kłócą się z typami wbudowanymi w Deno.
+ */
+export const readTypeFile = async ( file: TypeFile ): Promise<string> =>
+	await (
+		await fetch( new URL( `templates/types/${sourceName( file )}`, PACKAGE_ROOT ) )
+	).text();
+
+/**
+ * Nazwa pliku w paczce: `preact.d.ts` leży jako `preact.d.ts.txt`. JSR przerabia publikowane pliki .ts
+ * (np. `declare module "preact"` zamienia na `declare module "./preact"`), a do projektu ma trafić plik bez zmian.
+ */
+const sourceName = ( file: TypeFile ): string => file.endsWith( ".d.ts" ) ? `${file}.txt` : file;
+
+/** Stan pliku typów w projekcie: brak, inny niż w paczce, taki sam. */
+export type TypeFileState = "missing" | "different" | "same";
+
+/** [plik, stan, treść w paczce, treść w projekcie (gdy jest)] dla każdego pliku z TYPE_FILES. */
+export type TypeFileCheck = readonly [
+	file: TypeFile,
+	state: TypeFileState,
+	packageText: string,
+	projectText: string | undefined,
+];
+
+/** Bez względu na końce wierszy: po `git checkout` na Windows plik może mieć CRLF, a treść ta sama. */
+const sameText = ( a: string, b: string ) => a.replaceAll( "\r\n", "\n" ) === b.replaceAll( "\r\n", "\n" );
+
+/**
+ * Porównuje types/ projektu z plikami typów paczki. `null`, gdy projekt nie ma folderu types/
+ * (w `init` odpowiedź „nie”). Inne pliki w types/ nie są sprawdzane.
+ */
+export async function compareTypes(
+	folder: string,
+): Promise<TypeFileCheck[] | null> {
+	if ( !( await Deno.stat( `${folder}/types` ).catch( () => null ) )?.isDirectory ) return null;
+	return await Promise.all(
+		TYPE_FILES.map( async ( file ): Promise<TypeFileCheck> => {
+			const packageText = await readTypeFile( file );
+			const projectText = await Deno.readTextFile(
+				`${folder}/types/${file}`,
+			).catch( () => undefined );
+			if ( projectText === undefined ) return [ file, "missing", packageText, undefined ];
+			return [
+				file,
+				sameText( packageText, projectText ) ? "same" : "different",
+				packageText,
+				projectText,
+			];
+		} ),
+	);
+}
+
+
+===== FILE: ./infra/deno/jobs/init/run.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/init/run.ts
+ * @module infra/deno/jobs/init/run
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import { parse } from "@std/jsonc";
+import packageConfigText from "../../../../deno.jsonc" with { type: "text" };
+import { browserImports, importLines } from "../../../../mapping/import-lines.ts";
+import index from "../../../../templates/index.tsx.txt" with { type: "text" };
+import style from "../../../../templates/styles.css" with { type: "text" };
+import extensions from "../../../../templates/vscode-extensions.jsonc" with { type: "text" };
+import tsconfig from "../../../../templates/tsconfig.json" with { type: "text" };
+import gitattributes from "../../../../templates/gitattributes.txt" with { type: "text" };
+import gitignore from "../../../../templates/gitignore.txt" with { type: "text" };
+import PRE_COMMIT from "../../../../templates/githooks-pre-commit.sh" with { type: "text" };
+import NO_NPM from "../../../../templates/githooks-no-npm.sh" with { type: "text" };
+import type { CommandHandler } from "../../config/config-run.ts";
+import { Lang, SubInitFlag } from "../../config/config-reg.ts";
+import { PACKAGE_ROOT } from "../../runtime.ts";
+import { readTypeFile, TYPE_FILES } from "../fix-types/type-files.ts";
+import { cliArgs, pickedFlags, printDryRun, stringOption } from "../shared.ts";
+
+/** Własny deno.jsonc paczki: import jako tekst, bo import `type: "json"` nie przyjmuje komentarzy JSONC. */
+const packageConfig = parse( packageConfigText ) as {
+	readonly version: string;
+	readonly fmt: Readonly<Record<string, unknown>>;
+};
+
+export interface DenoJson {
+	readonly links?: readonly string[];
+	readonly nodeModulesDir: "none";
+	readonly vendor?: true;
+	readonly tasks: Readonly<Record<string, string>>;
+	readonly imports: Readonly<Record<string, string>>;
+	readonly compilerOptions: Readonly<Record<string, unknown>>;
+	readonly fmt: Readonly<Record<string, unknown>>;
+}
+
+export type ExistingDenoJson = readonly [
+	file: string,
+	content: Partial<DenoJson>,
+];
+
+const START_TS = `import { start } from "@cis/tsx-web";
+import hljs from "highlight.js/lib/common";
+import katex from "katex";
+import * as preact from "preact";
+import { renderToString } from "preact-render-to-string";
+
+export default await start( import.meta.url, { preact, renderToString, hljs, katex } );
+`;
+
+const preCommit = (): string => ( PRE_COMMIT + NO_NPM ).replaceAll( "\r\n", "\n" );
+
+const segments = ( path: string ): string[] => path.split( "/" ).filter( ( segment ) => segment !== "" );
+
+export function localPackage( directory: string ): string | null {
+	if ( PACKAGE_ROOT.protocol !== "file:" ) return null;
+	const windows = Deno.build.os === "windows";
+	const packageSegments = segments( decodeURIComponent( PACKAGE_ROOT.pathname ) );
+	const projectSegments = segments(
+		windows ? directory.replaceAll( "\\", "/" ) : directory,
+	);
+	const equal = ( a: string | undefined, b: string | undefined ): boolean => windows ? a?.toLowerCase() === b?.toLowerCase() : a === b;
+	if ( windows && !equal( packageSegments[0], projectSegments[0] ) ) return null;
+	let shared = 0;
+	while (
+		shared < Math.min( packageSegments.length, projectSegments.length )
+		&& equal( packageSegments[shared], projectSegments[shared] )
+	) shared++;
+	const up = projectSegments.slice( shared ).map( () => ".." );
+	return [
+		...( up.length > 0 ? up : [ "." ] ),
+		...packageSegments.slice( shared ),
+	].join( "/" );
+}
+
+export function denoJson( localPath: string | null, vendor: boolean ): DenoJson {
+	return {
+		...( localPath === null ? {} : { links: [ localPath ] } ),
+		nodeModulesDir: "none",
+		...( vendor ? { vendor: true as const } : {} ),
+		tasks: {
+			start: "deno serve -A start.ts",
+			dev: "RELOAD=1 deno serve -A --watch=. --watch-exclude=dist/,trash/,.git/ start.ts",
+			ghpages: "deno run -A start.ts ghpages",
+		},
+		imports: {
+			"@/": "./",
+			"@cis/tsx-web": `jsr:@cis/tsx-web@^${packageConfig.version}`,
+			...Object.fromEntries( importLines().map( ( [ name, url ] ) => [ name, url ] ) ),
+		},
+		compilerOptions: {
+			strict: true,
+			lib: [ "dom", "dom.iterable", "dom.asynciterable", "deno.ns" ],
+			jsx: "react-jsx",
+			jsxImportSource: "preact",
+		},
+		fmt: packageConfig.fmt,
+	};
+}
+
+function configToml( title: string, language: string ): string {
+	return `# Ustawienia tsx-web
+
+# język strony: <html lang="…">
+lang = ${JSON.stringify( language )}
+
+# tytuł strony, która nie eksportuje własnego \`title\`
+title = ${JSON.stringify( title )}
+
+# biblioteki z deno.json dostępne w przeglądarce (w ożywianych komponentach)
+browser-imports = [ ${
+		browserImports()
+			.map( ( name ) => JSON.stringify( name ) )
+			.join( ", " )
+	} ]
+
+# domyślny transpilator TS/TSX → JS dla przeglądarki: natywny TypeScript >= 7.1.0
+# całkowicie bez Node, działa w Deno i w Ende (TSGO, katalog ts7, rozszerzenie VS Code lub PATH)
+loader = "loader without node"
+
+# tylko w deno task dev:
+# - warn-only: sprawdzenia, które zamiast zatrzymać serwer dają ostrzeżenie
+#   (start, ghpages i doctor dalej się na nich zatrzymują): "guide", "state-scope", "libraries"
+# - loader: tymczasowe obejście wyłącznie do testów (@deno/loader używa modułów node:* wbudowanych w Deno, nie działa w Ende)
+[dev]
+warn-only = []
+# loader = "@deno/loader with node:fs"
+`;
+}
+
+export async function projectDenoJson(
+	directory: string,
+): Promise<ExistingDenoJson | null> {
+	for ( const file of [ "deno.json", "deno.jsonc" ] as const ) {
+		try {
+			return [
+				file,
+				( parse( await Deno.readTextFile( `${directory}/${file}` ) )
+					?? {} ) as Partial<DenoJson>,
+			];
+		} catch ( error ) {
+			if ( !( error instanceof Deno.errors.NotFound ) ) throw error;
+		}
+	}
+	return null;
+}
+
+async function writeNew(
+	directory: string,
+	path: string,
+	content: string,
+): Promise<boolean> {
+	const file = `${directory}/${path}`;
+	const sep = Math.max( file.lastIndexOf( "/" ), file.lastIndexOf( "\\" ) );
+	if ( sep > 0 ) await Deno.mkdir( file.slice( 0, sep ), { recursive: true } );
+	try {
+		await Deno.writeTextFile( file, content, { createNew: true } );
+		return true;
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.AlreadyExists ) return false;
+		throw error;
+	}
+}
+
+async function git(
+	directory: string,
+	...args: string[]
+): Promise<readonly [ ok: boolean, output: string ] | null> {
+	try {
+		const { success, stdout } = await new Deno.Command( "git", {
+			args,
+			cwd: directory,
+			stdout: "piped",
+			stderr: "null",
+		} ).output();
+		return [ success, new TextDecoder().decode( stdout ).trim() ];
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return null;
+		throw error;
+	}
+}
+
+async function setUpGit(
+	directory: string,
+	opts: { readonly init: boolean; readonly hooks: boolean },
+	t: ( en: string, pl: string ) => string,
+): Promise<void> {
+	const root = await git( directory, "rev-parse", "--show-toplevel" );
+	if ( root === null ) {
+		if ( opts.init || opts.hooks ) {
+			console.log(
+				`\n${t( "git not found; skipped git init and the hook.", "Nie znaleziono git; pominięto git init i strażnika." )}`,
+			);
+		}
+		return;
+	}
+	let inRepository = root[0];
+	if ( opts.init && !inRepository ) {
+		inRepository = ( await git( directory, "init", "--quiet" ) )?.[0] ?? false;
+		console.log(
+			inRepository ? "+ git init" : `\n${t( "git init failed.", "git init się nie udał." )}`,
+		);
+	} else if ( opts.init ) {
+		console.log(
+			`= git init  (${t( "already in a repository", "już jest w repozytorium" )})`,
+		);
+	}
+	if ( !opts.hooks || !inRepository ) return;
+	const topLevel = ( await git( directory, "rev-parse", "--show-toplevel" ) )?.[1];
+	const isTopLevel = ( await Deno.realPath( directory ) )
+		=== ( topLevel === undefined ? "" : await Deno.realPath( topLevel ).catch( () => "" ) );
+	if (
+		isTopLevel
+		&& ( await git( directory, "config", "core.hooksPath", ".githooks" ) )?.[0]
+	) {
+		console.log( "+ git config core.hooksPath .githooks" );
+	} else {
+		console.log(
+			`\n${t( "Turn on the hook in the main folder of the repository:", "Włącz strażnika w głównym folderze repozytorium:" )}\n    git config core.hooksPath .githooks`,
+		);
+	}
+}
+
+function printMissing(
+	[ file, content ]: ExistingDenoJson,
+	wanted: DenoJson,
+	t: ( en: string, pl: string ) => string,
+): void {
+	const printAdd = (
+		section: keyof DenoJson,
+		lines: readonly string[],
+		topLevel = false,
+	): void => {
+		const header = topLevel ? t( `Add to ${file}:`, `Dopisz do ${file}:` ) : t(
+			`Add to "${section}" in ${file}:`,
+			`Dopisz do „${section}” w ${file}:`,
+		);
+		console.log( `\n${header}` );
+		for ( const line of lines ) console.log( `    ${line},` );
+	};
+
+	const links = ( wanted.links ?? [] ).filter(
+		( path ) => !content.links?.includes( path ),
+	);
+	if ( links.length > 0 ) {
+		printAdd(
+			"links",
+			links.map( ( path ) => JSON.stringify( path ) ),
+		);
+	}
+	for ( const key of [ "nodeModulesDir", "vendor" ] as const ) {
+		const value = wanted[key];
+		if ( value !== undefined && content[key] === undefined ) {
+			printAdd( key, [ `${JSON.stringify( key )}: ${JSON.stringify( value )}` ], true );
+		}
+	}
+	for (
+		const section of [
+			"tasks",
+			"imports",
+			"compilerOptions",
+			"fmt",
+		] as const
+	) {
+		const present = content[section] ?? {};
+		const missing = Object.entries( wanted[section] ).filter(
+			( [ key ] ) => !Object.hasOwn( present, key ),
+		);
+		if ( missing.length === 0 ) continue;
+		printAdd(
+			section,
+			missing.map(
+				( [ key, value ] ) => `${JSON.stringify( key )}: ${JSON.stringify( value )}`,
+			),
+		);
+	}
+}
+
+export const runInitJob: CommandHandler = async ( prepared ) => {
+	const t = ( en: string, pl: string ): string => prepared.lang === Lang.Pl ? pl : en;
+	const flags = pickedFlags( prepared );
+	const pageName = stringOption( prepared, "target" ) ?? cliArgs( prepared )[0] ?? "index";
+	const repoName = stringOption( prepared, SubInitFlag.RepoName );
+	const pageLang = stringOption( prepared, SubInitFlag.PageLang ) ?? "en-GB";
+
+	const plan = {
+		pageName,
+		repoName,
+		pageLang,
+		vscodeExtensions: !flags.has( SubInitFlag.NoTipVsCode ),
+		types: !flags.has( SubInitFlag.NoTypes ),
+		git: !flags.has( SubInitFlag.NoGit ),
+		gitAttributes: !flags.has( SubInitFlag.NoGitAttr ),
+		gitIgnore: !flags.has( SubInitFlag.NoGitIgnore ),
+		gitHooks: !flags.has( SubInitFlag.NoGitHookPreCommit ),
+		vendor: flags.has( SubInitFlag.KeepVendor ),
+	};
+
+	if ( prepared.dryRun ) {
+		printDryRun( "init", prepared, plan );
+		return;
+	}
+
+	const targetDir = repoName ? `${Deno.cwd()}/${repoName}` : Deno.cwd();
+	const wanted = denoJson( localPackage( targetDir ), plan.vendor );
+	const existing = await projectDenoJson( targetDir );
+
+	const files: (readonly [ path: string, content: string ])[] = [
+		[ "ConfigTSXWEB.toml", configToml( pageName, pageLang ) ],
+		[ "start.ts", START_TS ],
+		[ "web/routes/index.tsx", index ],
+		[ "web/assets/styles.css", style ],
+	];
+	if ( existing === null ) files.unshift( [ "deno.jsonc", `${JSON.stringify( wanted, null, "\t" )}\n` ] );
+	if ( plan.vscodeExtensions ) files.push( [ ".vscode/extensions.json", extensions ] );
+	if ( plan.types ) {
+		files.push( [ "tsconfig.json", tsconfig ] );
+		for ( const file of TYPE_FILES ) files.push( [ `types/${file}`, await readTypeFile( file ) ] );
+	}
+	if ( plan.gitAttributes ) files.push( [ ".gitattributes", gitattributes ] );
+	if ( plan.gitIgnore ) files.push( [ ".gitignore", gitignore ] );
+	if ( plan.gitHooks ) files.push( [ ".githooks/pre-commit", preCommit() ] );
+
+	console.log();
+	const createdLabel = t( "+ created   ", "+ utworzono " );
+	const unchangedLabel = t( "= unchanged ", "= bez zmian " );
+	for ( const [ path, content ] of files ) {
+		console.log(
+			`${( await writeNew( targetDir, path, content ) ) ? createdLabel : unchangedLabel} ${path}`,
+		);
+	}
+	if ( plan.gitHooks && Deno.build.os !== "windows" ) {
+		await Deno.chmod( `${targetDir}/.githooks/pre-commit`, 0o755 );
+	}
+	await setUpGit( targetDir, { init: plan.git, hooks: plan.gitHooks }, t );
+	if ( existing !== null ) printMissing( existing, wanted, t );
+	console.log(
+		`\n${t( "To start:", "Uruchomienie:" )}\n${repoName ? `    cd ${repoName}\n` : ""}    deno task dev`,
+	);
+};
+
+
+===== FILE: ./infra/deno/jobs/libs/run.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/libs/run.ts
+ * @module infra/deno/jobs/libs/run
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import type { CommandHandler } from "../../config/config-run.ts";
+import { Lang } from "../../config/config-reg.ts";
+import { cliArgs, printDryRun, stringOption } from "../shared.ts";
+
+export const runLibsJob: CommandHandler = async ( prepared ) => {
+	const t = ( en: string, pl: string ): string => prepared.lang === Lang.Pl ? pl : en;
+	const filter = stringOption( prepared, "target" ) ?? cliArgs( prepared )[0];
+	if ( prepared.dryRun ) {
+		printDryRun( "libs", prepared, { filter: filter ?? null } );
+		return;
+	}
+	const { LIBRARIES } = await import( "../../../../mapping/all.ts" );
+	const { REMAP } = await import( "../../../../mapping/import-lines.ts" );
+	const needle = filter?.toLowerCase();
+	let count = 0;
+	for ( const [ packages, , entries ] of LIBRARIES ) {
+		const matches = entries.filter(
+			( [ spec, desc ] ) =>
+				!needle
+				|| spec.toLowerCase().includes( needle )
+				|| desc.toLowerCase().includes( needle ),
+		);
+		if ( matches.length === 0 ) continue;
+		count += matches.length;
+		console.log(
+			`\n${packages.map( ( [ name, ver ] ) => `${name} ${ver}` ).join( ", " )}\n`,
+		);
+		for ( const [ spec, desc, use ] of matches ) {
+			console.log( `  ${use.padEnd( 9 )}  ${REMAP}${spec}` );
+			console.log( `             ${desc}` );
+			if ( !spec.endsWith( ".css" ) && !spec.includes( "<" ) ) {
+				console.log( `             import { … } from "${REMAP}${spec}";` );
+			}
+			console.log();
+		}
+	}
+	if ( count === 0 ) {
+		console.log(
+			t( `Nothing matches "${filter}".`, `Nic nie pasuje do „${filter}”.` ),
+		);
+	}
+};
+
+
+===== FILE: ./infra/deno/jobs/new/run.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/new/run.ts
+ * @module infra/deno/jobs/new/run
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import PAGE from "../../../../templates/new/page.tsx.txt" with { type: "text" };
+import HYDRATION from "../../../../templates/new/hydration.tsx.txt" with { type: "text" };
+import ELEMENT from "../../../../templates/new/element.tsx.txt" with { type: "text" };
+import FRAGMENT from "../../../../templates/new/fragment.tsx.txt" with { type: "text" };
+import LAYOUT from "../../../../templates/new/layout.tsx.txt" with { type: "text" };
+import STATE from "../../../../templates/new/state.ts.txt" with { type: "text" };
+import type { CommandHandler } from "../../config/config-run.ts";
+import { Lang, SubNew, SubNewFlag } from "../../config/config-reg.ts";
+import { projectDenoJson } from "../init/run.ts";
+import { cliArgs, pickedFlags, printDryRun, stringOption } from "../shared.ts";
+
+const KINDS = {
+	page: [ PAGE, "route" ],
+	hydration: [ HYDRATION, "component" ],
+	element: [ ELEMENT, "component" ],
+	fragment: [ FRAGMENT, "component" ],
+	layout: [ LAYOUT, "route" ],
+	state: [ STATE, "route" ],
+} as const satisfies Record<
+	string,
+	readonly [ template: string, place: "route" | "component" ]
+>;
+
+type NewKind = keyof typeof KINDS;
+
+const isNewKind = ( word: string ): word is NewKind => Object.hasOwn( KINDS, word );
+
+const pascal = ( word: string ) =>
+	word
+		.split( /[^\p{L}\p{N}]+/u )
+		.filter( Boolean )
+		.map( ( w ) => ( w[0]?.toUpperCase() ?? "" ) + w.slice( 1 ) )
+		.join( "" );
+
+const kebab = ( word: string ) => word.replace( /(\p{Ll})(\p{Lu})/gu, "$1-$2" ).toLowerCase();
+
+function planFiles(
+	kind: NewKind,
+	path: string,
+	css: boolean,
+	t: ( en: string, pl: string ) => string,
+): readonly (readonly [ path: string, content: string ])[] {
+	const [ template, place ] = KINDS[kind];
+	const clean = path.replaceAll( "\\", "/" ).replace( /^\/+|\/+$/g, "" );
+	const fill = ( name: string, label: string ) =>
+		template
+			.replaceAll( "{{Name}}", name )
+			.replaceAll( "{{label}}", label )
+			.replaceAll( "{{kebab}}", kebab( name ) );
+	if ( place === "route" ) {
+		const folder = clean === "." || clean === "" ? "web/routes" : `web/routes/${clean}`;
+		const segments = clean === "." ? [] : clean.split( "/" );
+		if ( segments.some( ( s ) => s.startsWith( "_" ) ) ) {
+			throw new Error(
+				t(
+					`A folder starting with "_" is not an address: ${clean}`,
+					`Folder zaczynający się od „_” nie jest adresem: ${clean}`,
+				),
+			);
+		}
+		const last = segments.at( -1 ) ?? "start";
+		const name = pascal( last ) || "Start";
+		if ( kind === "page" ) {
+			return [
+				[ `${folder}/index.tsx`, fill( `${name}Page`, last ) ],
+				...( css ? [ [ `${folder}/index.css`, "" ] as const ] : [] ),
+			];
+		}
+		if ( kind === "layout" ) {
+			return [
+				[ `${folder}/_layout.tsx`, fill( `${name}Layout`, last ) ],
+				...( css ? [ [ `${folder}/_layout.css`, "" ] as const ] : [] ),
+			];
+		}
+		return [ [ `${folder}/_state.ts`, fill( name, last ) ] ];
+	}
+	const name = clean.split( "/" ).at( -1 ) ?? "";
+	if ( !/^\p{Lu}[\p{L}\p{N}]*$/u.test( name ) ) {
+		throw new Error(
+			t(
+				`A component name starts with a capital letter and has only letters and digits: ${name}`,
+				`Nazwa komponentu zaczyna się wielką literą i ma tylko litery i cyfry: ${name}`,
+			),
+		);
+	}
+	if ( clean.startsWith( "web/assets/" ) ) {
+		throw new Error(
+			t(
+				"Not in web/assets/: the server sends files from there as they are.",
+				"Nie w web/assets/: serwer podaje stamtąd pliki bez zmian.",
+			),
+		);
+	}
+	return [
+		[ `${clean}.${kind}.tsx`, fill( name, name ) ],
+		...( css ? [ [ `${clean}.${kind}.css`, "" ] as const ] : [] ),
+	];
+}
+
+export const runNewJob: CommandHandler = async ( prepared ) => {
+	const t = ( en: string, pl: string ): string => prepared.lang === Lang.Pl ? pl : en;
+	const subcommand = stringOption( prepared, "subcommand" ) ?? SubNew.Page;
+	const rawTarget = stringOption( prepared, "target" ) ?? cliArgs( prepared ).join( " " ).trim();
+	const withCss = !pickedFlags( prepared ).has( SubNewFlag.NoCss );
+	const rawKind = subcommand.split( " " )[0] ?? "";
+
+	if ( !isNewKind( rawKind ) ) {
+		console.error( t( `Unknown kind: ${rawKind}`, `Nieznany rodzaj: ${rawKind}` ) );
+		Deno.exit( 1 );
+	}
+	if ( !rawTarget ) {
+		console.error(
+			t(
+				`Missing <path-name> for subcommand "${subcommand}".`,
+				`Brak <path-name> dla podkomendy „${subcommand}”.`,
+			),
+		);
+		Deno.exit( 1 );
+	}
+	if ( prepared.dryRun ) {
+		printDryRun( "new", prepared, { subcommand, target: rawTarget, withCss } );
+		return;
+	}
+
+	const stop = ( message: string ): never => {
+		console.error( message );
+		Deno.exit( 1 );
+	};
+
+	if ( ( await projectDenoJson( Deno.cwd() ) ) === null ) {
+		stop(
+			t(
+				"No deno.json / deno.jsonc here: run it in the project folder.",
+				"Nie ma tu deno.json ani deno.jsonc: uruchom w folderze projektu.",
+			),
+		);
+	}
+	let files: ReturnType<typeof planFiles>;
+	try {
+		files = planFiles( rawKind, rawTarget, withCss, t );
+	} catch ( error ) {
+		return stop( ( error as Error ).message );
+	}
+	for ( const [ file ] of files ) {
+		if (
+			await Deno.stat( file ).then(
+				() => true,
+				() => false,
+			)
+		) {
+			stop(
+				t(
+					`Already exists, nothing was changed: ${file}`,
+					`Już istnieje, nic nie zmieniono: ${file}`,
+				),
+			);
+		}
+	}
+	for ( const [ file, content ] of files ) {
+		const sep = file.lastIndexOf( "/" );
+		if ( sep > 0 ) await Deno.mkdir( file.slice( 0, sep ), { recursive: true } );
+		await Deno.writeTextFile( file, content, { createNew: true } );
+		console.log( `+ ${file}` );
+	}
+};
+
+
+===== FILE: ./infra/deno/jobs/outdated/run.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/outdated/run.ts
+ * @module infra/deno/jobs/outdated/run
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import type { CommandHandler } from "../../config/config-run.ts";
+import { Lang } from "../../config/config-reg.ts";
+import { denoJson, projectDenoJson } from "../init/run.ts";
+import { cliArgs, printDryRun } from "../shared.ts";
+
+type Package = readonly [ name: string, current: string, info: string ];
+
+function findPackage( address: string ): Package | null {
+	const [ , esmName, esmVersion ] = address.match( /^https:\/\/esm\.sh\/((?:@[^/@]+\/)?[^/@]+)@([^/?&]+)/ ) ?? [];
+	if ( esmName !== undefined && esmVersion !== undefined ) {
+		return [ esmName, esmVersion, `https://esm.sh/${esmName}/package.json` ];
+	}
+	const [ , jsrName, jsrVersion ] = address.match( /^jsr:\/?(@[^/]+\/[^/@]+)@([^/]+)/ ) ?? [];
+	if ( jsrName !== undefined && jsrVersion !== undefined ) {
+		return [ jsrName, jsrVersion, `https://jsr.io/${jsrName}/meta.json` ];
+	}
+	return null;
+}
+
+async function fetchLatest( info: string ): Promise<string | null> {
+	try {
+		const response = await fetch( info );
+		if ( !response.ok ) {
+			await response.body?.cancel();
+			return null;
+		}
+		const { version, latest }: { version?: string; latest?: string } = await response.json();
+		return version ?? latest ?? null;
+	} catch {
+		return null;
+	}
+}
+
+const isNewer = ( latest: string, current: string ): boolean =>
+	latest.localeCompare( current.replace( /^[\^~]/, "" ), "en", { numeric: true } )
+		> 0;
+
+export const runOutdatedJob: CommandHandler = async ( prepared ) => {
+	const t = ( en: string, pl: string ): string => prepared.lang === Lang.Pl ? pl : en;
+	const folder = cliArgs( prepared )[0] ?? Deno.cwd();
+	if ( prepared.dryRun ) {
+		printDryRun( "outdated", prepared, { folder } );
+		return;
+	}
+	const project = await projectDenoJson( folder );
+	const imports = project === null ? denoJson( null, false ).imports : ( project[1].imports ?? {} );
+	const packages = new Map(
+		Object.values( imports ).flatMap( ( address ) => {
+			const found = findPackage( address );
+			return found === null ? [] : [ [ `${found[0]}@${found[1]}`, found ] as const ];
+		} ),
+	);
+	const results = await Promise.all(
+		[ ...packages.values() ].map(
+			async ( [ name, current, info ] ) => [ name, current, await fetchLatest( info ) ] as const,
+		),
+	);
+	const newer = results.filter(
+		( [ , current, latest ] ) => latest !== null && isNewer( latest, current ),
+	);
+
+	console.log(
+		project === null
+			? t(
+				"No deno.json / deno.jsonc here. Versions that init writes to new projects:",
+				"Nie ma tu deno.json ani deno.jsonc. Wersje, które init wpisuje do nowych projektów:",
+			)
+			: t( `Libraries in ${project[0]}:`, `Biblioteki w ${project[0]}:` ),
+	);
+	const width = Math.max( 0, ...results.map( ( [ name ] ) => name.length ) );
+	for ( const [ name, current, latest ] of results ) {
+		const state = latest === null ? t( "? not checked", "? nie sprawdzono" ) : isNewer( latest, current ) ? `→ ${latest}` : t( "= up to date", "= aktualna" );
+		console.log( `    ${name.padEnd( width )}  ${current.padEnd( 10 )}  ${state}` );
+	}
+	if ( newer.length === 0 || project === null ) return;
+	console.log(
+		`\n${
+			t(
+				`Change the version in ${project[0]} everywhere the package appears, e.g. "preact" and "preact/".`,
+				`Zmień wersję w ${project[0]} wszędzie, gdzie jest ta paczka, np. "preact" i "preact/".`,
+			)
+		}`,
+	);
+};
+
+
+===== FILE: ./infra/deno/jobs/remap/check.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/remap/check.ts
+ * @module infra/deno/jobs/remap/check
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import { compareLibraries, formatLines } from "../../../../core/config/library-versions.ts";
+import type { CommandHandler } from "../../config/config-run.ts";
+import { Lang } from "../../config/config-reg.ts";
+import { projectDenoJson } from "../init/run.ts";
+import { cliArgs, printDryRun } from "../shared.ts";
+
+export const runCheckRemapJob: CommandHandler = async ( prepared ) => {
+	const t = ( en: string, pl: string ): string => prepared.lang === Lang.Pl ? pl : en;
+	const folder = cliArgs( prepared )[0] ?? Deno.cwd();
+	if ( prepared.dryRun ) {
+		printDryRun( "check-remap", prepared, { folder } );
+		return;
+	}
+	const project = await projectDenoJson( folder );
+	if ( project === null ) {
+		console.error(
+			t(
+				`No deno.json / deno.jsonc in ${folder}`,
+				`Nie ma deno.json ani deno.jsonc w ${folder}`,
+			),
+		);
+		Deno.exit( 1 );
+	}
+	const [ file, content ] = project;
+	const [ missing, different ] = compareLibraries( content.imports ?? {} );
+	if ( missing.length === 0 && different.length === 0 ) {
+		console.log(
+			t(
+				`${file}: matches the tsx-web list.`,
+				`${file}: zgodny ze spisem tsx-web.`,
+			),
+		);
+		return;
+	}
+	if ( missing.length > 0 ) {
+		console.log(
+			`${t( `Missing in ${file}:`, `Brakuje w ${file}:` )}\n${formatLines( missing )}\n`,
+		);
+	}
+	if ( different.length > 0 ) {
+		console.log(
+			`${t( `Different address in ${file}; should be:`, `Inny adres w ${file}; powinno być:` )}\n${formatLines( different )}\n`,
+		);
+	}
+	console.log(
+		t(
+			"To fix: deno run -A jsr:@cis/tsx-web fix-remap",
+			"Poprawka: deno run -A jsr:@cis/tsx-web fix-remap",
+		),
+	);
+	Deno.exit( 1 );
+};
+
+
+===== FILE: ./infra/deno/jobs/remap/fix.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/remap/fix.ts
+ * @module infra/deno/jobs/remap/fix
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import { compareLibraries } from "../../../../core/config/library-versions.ts";
+import { browserImports } from "../../../../mapping/import-lines.ts";
+import type { CommandHandler } from "../../config/config-run.ts";
+import { Lang } from "../../config/config-reg.ts";
+import { projectDenoJson } from "../init/run.ts";
+import { cliArgs, printDryRun } from "../shared.ts";
+
+async function addBrowserImports( path: string ): Promise<readonly string[]> {
+	let raw: string;
+	try {
+		raw = await Deno.readTextFile( path );
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return [];
+		throw error;
+	}
+	const line = raw.match( /^browser-imports\s*=\s*\[([^\]]*)\]/m );
+	if ( line === null ) return [];
+	const present = [ ...( line[1] ?? "" ).matchAll( /"([^"]*)"/g ) ].map(
+		( [ , name = "" ] ) => name,
+	);
+	const added = browserImports().filter( ( name ) => !present.includes( name ) );
+	if ( added.length === 0 ) return [];
+	const list = [ ...present, ...added ]
+		.map( ( name ) => JSON.stringify( name ) )
+		.join( ", " );
+	await Deno.writeTextFile(
+		path,
+		raw.replace( line[0], `browser-imports = [ ${list} ]` ),
+	);
+	return added;
+}
+
+export const runFixRemapJob: CommandHandler = async ( prepared ) => {
+	const t = ( en: string, pl: string ): string => prepared.lang === Lang.Pl ? pl : en;
+	const folder = cliArgs( prepared )[0] ?? Deno.cwd();
+	if ( prepared.dryRun ) {
+		printDryRun( "fix-remap", prepared, { folder } );
+		return;
+	}
+	const project = await projectDenoJson( folder );
+	if ( project === null ) {
+		console.error(
+			t(
+				`No deno.json / deno.jsonc in ${folder}`,
+				`Nie ma deno.json ani deno.jsonc w ${folder}`,
+			),
+		);
+		Deno.exit( 1 );
+	}
+	const [ file, content ] = project;
+	const [ missing, different ] = compareLibraries( content.imports ?? {} );
+	const changes = [ ...different, ...missing ];
+	if ( changes.length > 0 ) {
+		if ( file === "deno.jsonc" ) {
+			console.error(
+				t(
+					"deno.jsonc is not changed (it would lose comments). Use: check-remap",
+					"deno.jsonc nie jest zmieniany (zgubiłby komentarze). Użyj: check-remap",
+				),
+			);
+			Deno.exit( 1 );
+		}
+		const path = `${folder}/${file}`;
+		const raw = await Deno.readTextFile( path );
+		const eol = raw.includes( "\r\n" ) ? "\r\n" : "\n";
+		const imports = {
+			...content.imports,
+			...Object.fromEntries( changes.map( ( [ name, url ] ) => [ name, url ] ) ),
+		};
+		await Deno.writeTextFile(
+			path,
+			JSON.stringify( { ...content, imports }, null, "\t" ).replaceAll(
+				"\n",
+				eol,
+			) + eol,
+		);
+		for ( const [ name ] of different ) console.log( `~ ${file}  ${name}` );
+		for ( const [ name ] of missing ) console.log( `+ ${file}  ${name}` );
+	}
+	const added = await addBrowserImports( `${folder}/ConfigTSXWEB.toml` );
+	for ( const name of added ) console.log( `+ ConfigTSXWEB.toml  browser-imports  ${name}` );
+	if ( changes.length === 0 && added.length === 0 ) {
+		console.log(
+			t(
+				`${file}: already matches the tsx-web list.`,
+				`${file}: już zgodny ze spisem tsx-web.`,
+			),
+		);
+	}
+};
+
+
+===== FILE: ./infra/deno/jobs/routes.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/routes.ts
+ * @module infra/deno/jobs/routes
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import { inProject } from "../../../core/paths/project.ts";
+import type { RouteInfo } from "../../../core/server/start.tsx";
+import { Lang } from "../config/config-msg.ts";
+import { formatBilingual } from "./bilingual.ts";
+
+/** Argument, z którym plik startowy projektu wypisuje mapę stron zamiast otwierać serwer (mod-new.ts). */
+export const ROUTES_ARG = "routes";
+
+/**
+ * Wypisuje strony, po jednej w wierszu, w równych kolumnach:
+ *
+ *   /                   Start           guide A    ramy: /
+ *   /koty               Koty            guide B    ramy: /, koty   stan: koty
+ *   /koty/czarne-koty   (Mój serwis)    —          ramy: /, koty   stan: koty
+ *
+ * Tytuł w nawiasie to domyślny z ConfigTSXWEB.toml (strona nie ma `title`). Ramy i stan to foldery
+ * pod web/routes/ z plikami _layout.tsx i _state.ts, od zewnętrznego; „/” to sama web/routes/.
+ */
+export function printRoutes(
+	routes: readonly RouteInfo[],
+	defaultTitle: string,
+	rawLang?: string,
+): void {
+	const lang = rawLang === Lang.En || rawLang === Lang.Pl ? rawLang : undefined;
+	const layoutsLabel = lang === Lang.En ? "layouts" : "ramy";
+	const stateLabel = lang === Lang.En ? "state" : "stan";
+	const root = inProject( "web/routes/" ).href;
+	const folders = ( files: readonly URL[] ) =>
+		files
+			.map(
+				( url ) =>
+					decodeURIComponent(
+						new URL( "./", url ).href.slice( root.length ).replace( /\/$/, "" ),
+					) || "/",
+			)
+			.join( ", " );
+	const rows = routes.map(
+		( [ address, title, guide, layouts, states ] ) =>
+			[
+				address,
+				title ?? `(${defaultTitle})`,
+				guide === undefined ? "—" : `guide ${guide.pos}`,
+				layouts.length === 0 ? "" : `${layoutsLabel}: ${folders( layouts )}`,
+				states.length === 0 ? "" : `${stateLabel}: ${folders( states )}`,
+			] as const,
+	);
+	const widths = [ 0, 1, 2, 3 ].map( ( i ) => Math.max( 0, ...rows.map( ( row ) => row[i]?.length ?? 0 ) ) );
+	for ( const row of rows ) {
+		console.log(
+			row
+				.map( ( cell, i ) => cell.padEnd( widths[i] ?? 0 ) )
+				.join( "   " )
+				.trimEnd(),
+		);
+	}
+	console.log();
+	const enSummary = `${routes.length} pages. (…) = default title from ConfigTSXWEB.toml; ${layoutsLabel} = _layout.tsx, ${stateLabel} = _state.ts, folders under web/routes/.`;
+	const plSummary = `Stron: ${routes.length}. (…) = tytuł domyślny z ConfigTSXWEB.toml; ${layoutsLabel} = _layout.tsx, ${stateLabel} = _state.ts, foldery pod web/routes/.`;
+	console.log(
+		lang === Lang.En ? enSummary : lang === Lang.Pl ? plSummary : formatBilingual( [ enSummary, plSummary ] ),
+	);
+}
+
+
+===== FILE: ./infra/deno/jobs/routes/run.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/routes/run.ts
+ * @module infra/deno/jobs/routes/run
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import type { CommandHandler } from "../../config/config-run.ts";
+import { Lang } from "../../config/config-reg.ts";
+import { ROUTES_ARG } from "../routes.ts";
+import { cliArgs, printDryRun } from "../shared.ts";
+
+export const runRoutesJob: CommandHandler = async ( prepared ) => {
+	const t = ( en: string, pl: string ): string => prepared.lang === Lang.Pl ? pl : en;
+	const args = cliArgs( prepared );
+	if ( prepared.dryRun ) {
+		printDryRun( "routes", prepared, { args } );
+		return;
+	}
+	const hasConfig = ( await Deno.stat( "deno.json" ).catch( () => null ) )?.isFile
+		|| ( await Deno.stat( "deno.jsonc" ).catch( () => null ) )?.isFile;
+	const hasStart = ( await Deno.stat( "start.ts" ).catch( () => null ) )?.isFile;
+	const missing = !hasConfig ? "deno.json / deno.jsonc" : hasStart ? null : "start.ts";
+	if ( missing !== null ) {
+		console.error(
+			t(
+				`No ${missing} here: run it in the project folder.`,
+				`Nie ma tu ${missing}: uruchom w folderze projektu.`,
+			),
+		);
+		Deno.exit( 1 );
+	}
+	const { code } = await new Deno.Command( Deno.execPath(), {
+		args: [ "run", "-A", "start.ts", ROUTES_ARG, prepared.lang ],
+		stdin: "null",
+	} ).spawn().status;
+	if ( code !== 0 ) Deno.exit( code );
+};
+
+
+===== FILE: ./infra/deno/jobs/servers/list.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/servers/list.ts
+ * @module infra/deno/jobs/servers/list
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import type { CommandHandler } from "../../config/config-run.ts";
+import { Lang } from "../../config/config-reg.ts";
+import { localPackage } from "../init/run.ts";
+import { printDryRun } from "../shared.ts";
+import { runningServers, type ServerEntry } from "./register.ts";
+
+const describeServer = (
+	{ pid, port, testing, project }: ServerEntry,
+	t: ( en: string, pl: string ) => string,
+): string => `    ${port}  ${testing ? t( "testing      ", "testy        " ) : t( "fixed address", "stały adres  " )}  PID ${pid}  ${project}`;
+
+export const runListServersJob: CommandHandler = ( prepared ) => {
+	const t = ( en: string, pl: string ): string => prepared.lang === Lang.Pl ? pl : en;
+	if ( prepared.dryRun ) {
+		printDryRun( "list", prepared, {} );
+		return;
+	}
+	const servers = runningServers();
+	console.log(
+		t(
+			`Running tsx-web servers: ${servers.length}`,
+			`Działające serwery tsx-web: ${servers.length}`,
+		),
+	);
+	for ( const server of servers ) console.log( describeServer( server, t ) );
+	if ( servers.length === 0 ) return;
+	console.log(
+		`\n${t( "To stop one server (by port) or all:", "Aby zatrzymać jeden serwer (według portu) albo wszystkie:" )}`,
+	);
+	const localPath = localPackage( Deno.cwd() );
+	const target = localPath === null ? "jsr:@cis/tsx-web" : `${localPath}/mod-new.ts`;
+	for ( const which of [ servers[0]?.port, "all" ] ) {
+		console.log( `    deno run -A ${target} stop ${which}` );
+	}
+};
+
+
+===== FILE: ./infra/deno/jobs/servers/register.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/servers/register.ts
+ * @module infra/deno/jobs/servers/register
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description
+ * Spis działających serwerów tsx-web na tym komputerze, dla poleceń `list` i `stop`.
+ *
+ * Każdy serwer ma w folderze użytkownika dwa pliki: <PID>.json z opisem i <PID>.lock, na którym trzyma
+ * blokadę. Blokadę zdejmuje system, gdy proces się kończy, także nagle. Dlatego:
+ *
+ *   blokada zajęta → serwer działa i na pewno jest to tsx-web, a nie obcy program z tym samym numerem
+ *   blokada wolna  → serwera już nie ma; jego pliki są usuwane
+ *
+ * Nic z tego nie jest widoczne przez sieć.
+ */
+
+/** Opis jednego serwera. `testing`: port dobrany sam (`deno task dev`); inaczej adres stały. */
+export interface ServerEntry {
+	readonly pid: number;
+	readonly port: number;
+	readonly testing: boolean;
+	readonly project: string;
+}
+
+/** Blokada tego procesu; zmienna trzyma plik otwarty, dopóki serwer działa. */
+let lock: Deno.FsFile | undefined;
+
+/** Wpisuje ten proces do spisu. Bez folderu użytkownika (np. w kontenerze) spisu nie ma. */
+export function registerServer( server: ServerEntry ): void {
+	const folder = registerFolder();
+	if ( folder === null ) return;
+	Deno.mkdirSync( folder, { recursive: true } );
+	lock = Deno.openSync( `${folder}/${server.pid}.lock`, {
+		create: true,
+		write: true,
+	} );
+	lock.lockSync( true );
+	Deno.writeTextFileSync(
+		`${folder}/${server.pid}.json`,
+		JSON.stringify( server ),
+	);
+}
+
+/** Serwery, które teraz działają, według portu. */
+export function runningServers(): ServerEntry[] {
+	const folder = registerFolder();
+	if ( folder === null ) return [];
+	const servers: ServerEntry[] = [];
+	for ( const name of entryFiles( folder ) ) {
+		if ( isAlive( `${folder}/${name}.lock` ) ) servers.push( JSON.parse( Deno.readTextFileSync( `${folder}/${name}.json` ) ) );
+		else for ( const ext of [ "json", "lock" ] as const ) Deno.removeSync( `${folder}/${name}.${ext}` );
+	}
+	return servers.sort( ( a, b ) => a.port - b.port );
+}
+
+/** Czy ktoś trzyma blokadę na tym pliku. */
+function isAlive( file: string ): boolean {
+	using handle = Deno.openSync( file, { create: true, write: true } );
+	return !handle.tryLockSync( true );
+}
+
+/** Nazwy wpisów (PID) w folderze spisu; folderu może jeszcze nie być. */
+function entryFiles( folder: string ): string[] {
+	try {
+		return [ ...Deno.readDirSync( folder ) ].flatMap( ( { name } ) => name.endsWith( ".json" ) ? [ name.slice( 0, -5 ) ] : [] );
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return [];
+		throw error;
+	}
+}
+
+function registerFolder(): string | null {
+	const home = Deno.env.get(
+		Deno.build.os === "windows" ? "LOCALAPPDATA" : "HOME",
+	);
+	if ( home === undefined ) return null;
+	return Deno.build.os === "windows" ? `${home}/tsx-web/processes` : `${home}/.local/state/tsx-web/processes`;
+}
+
+
+===== FILE: ./infra/deno/jobs/servers/sign-in.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/servers/sign-in.ts
+ * @module infra/deno/jobs/servers/sign-in
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import { formatBilingual } from "../bilingual.ts";
+import { registerServer } from "./register.ts";
+import { projectRoot } from "../../../../core/paths/project.ts";
+import { RELOAD } from "../dev/reload.ts";
+
+/** Po otwarciu portu: wypisuje adres strony i wpisuje serwer do spisu dla poleceń `list` i `stop`. */
+export function onOpen( address: Deno.Addr ): void {
+	if ( address.transport !== "tcp" ) return;
+	const host = address.hostname === "0.0.0.0" || address.hostname === "::" ? "localhost" : address.hostname;
+	console.log( `\n    http://${host}:${address.port}/\n` );
+	// spis to wygoda: gdy nie da się go zapisać (np. brak uprawnień), serwer działa dalej
+	try {
+		registerServer( {
+			pid: Deno.pid,
+			port: address.port,
+			testing: RELOAD,
+			project: path( projectRoot() ),
+		} );
+	} catch ( error ) {
+		const reason = error instanceof Error ? error.message : String( error );
+		console.warn(
+			formatBilingual( [
+				`This server will not appear in "list": ${reason}`,
+				`Tego serwera nie będzie w „list”: ${reason}`,
+			] ),
+		);
+	}
+}
+
+/** Adres file: folderu → zwykła ścieżka systemu. */
+function path( url: string ): string {
+	const unix = decodeURIComponent( new URL( url ).pathname ).replace( /\/$/, "" );
+	return Deno.build.os === "windows" ? unix.slice( 1 ).replaceAll( "/", "\\" ) : unix;
+}
+
+
+===== FILE: ./infra/deno/jobs/servers/stop.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/servers/stop.ts
+ * @module infra/deno/jobs/servers/stop
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import type { CommandHandler } from "../../config/config-run.ts";
+import { Lang, SubStop } from "../../config/config-reg.ts";
+import { cliArgs, printDryRun, stringOption } from "../shared.ts";
+import { runListServersJob } from "./list.ts";
+import { runningServers, type ServerEntry } from "./register.ts";
+
+async function remaining(
+	selected: readonly ServerEntry[],
+): Promise<ReadonlySet<number>> {
+	const pids = new Set( selected.map( ( { pid } ) => pid ) );
+	for ( let attempt = 0;; attempt++ ) {
+		const alive = new Set(
+			runningServers()
+				.map( ( { pid } ) => pid )
+				.filter( ( pid ) => pids.has( pid ) ),
+		);
+		if ( alive.size === 0 || attempt === 20 ) return alive;
+		await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
+	}
+}
+
+export const runStopServersJob: CommandHandler = async ( prepared, ctx ) => {
+	const t = ( en: string, pl: string ): string => prepared.lang === Lang.Pl ? pl : en;
+	const subcommand = stringOption( prepared, "subcommand" );
+	const selector = subcommand === SubStop.All ? SubStop.All : ( stringOption( prepared, "target" ) ?? cliArgs( prepared )[0] );
+	if ( !selector ) {
+		if ( prepared.dryRun ) {
+			printDryRun( "stop", prepared, { selector: null } );
+			return;
+		}
+		return await runListServersJob( prepared, ctx );
+	}
+	if ( prepared.dryRun ) {
+		printDryRun( "stop", prepared, { selector } );
+		return;
+	}
+	const selected = runningServers().filter(
+		( { port } ) => selector === SubStop.All || String( port ) === selector,
+	);
+	if ( selected.length === 0 ) {
+		console.error(
+			t(
+				`No running tsx-web server: ${selector}`,
+				`Nie ma działającego serwera tsx-web: ${selector}`,
+			),
+		);
+		Deno.exit( 1 );
+	}
+	for ( const { pid } of selected ) Deno.kill( pid, "SIGKILL" );
+	const left = await remaining( selected );
+	for ( const server of selected ) {
+		const mode = server.testing ? t( "testing      ", "testy        " ) : t( "fixed address", "stały adres  " );
+		const result = left.has( server.pid ) ? t( "! still running", "! nadal działa " ) : t( "- stopped      ", "- zatrzymano   " );
+		console.log(
+			`${result}    ${server.port}  ${mode}  PID ${server.pid}  ${server.project}`,
+		);
+	}
+	if ( left.size > 0 ) Deno.exit( 1 );
+};
+
+
+===== FILE: ./infra/deno/jobs/shared.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/shared.ts
+ * @module infra/deno/jobs/shared
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ...
+ */
+
+import type { PreparedCommand } from "../core/cmd-prepare.ts";
+import type { Cmd, Lang } from "../config/config-reg.ts";
+
+export function pickedFlags( prepared: PreparedCommand<Cmd, Lang> ): Set<string> {
+	const raw = prepared.options.flags;
+	return Array.isArray( raw ) ? new Set( raw.filter( ( x ): x is string => typeof x === "string" ) ) : new Set();
+}
+
+export function stringOption(
+	prepared: PreparedCommand<Cmd, Lang>,
+	key: string,
+): string | undefined {
+	const v = prepared.options[key];
+	return typeof v === "string" && v.trim() !== "" ? v.trim() : undefined;
+}
+
+export function cliArgs(
+	prepared: PreparedCommand<Cmd, Lang>,
+): readonly string[] {
+	const v = prepared.options.args;
+	return Array.isArray( v ) ? v.filter( ( x ): x is string => typeof x === "string" ) : [];
+}
+
+export function printDryRun(
+	label: string,
+	prepared: PreparedCommand<Cmd, Lang>,
+	details: Record<string, unknown>,
+): void {
+	console.log(
+		`[dry-run] ${label}: ${JSON.stringify( { cmd: prepared.cmd, lang: prepared.lang, ...details } )}`,
+	);
+}
+
+
+===== FILE: ./infra/deno/mock/deno.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/mock/deno.ts
+ * @module infra/deno/mock/deno
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description  Deklaracja typów środowiska Deno używanych przez warstwę TUI..
+ */
+
+declare const Deno: {
+	readonly stdin: {
+		setRaw( mode: boolean ): void;
+		read( buffer: Uint8Array ): Promise<number | null>;
+	};
+	readonly stdout: {
+		writeSync( data: Uint8Array ): number;
+	};
+	consoleSize?(): { columns: number; rows: number };
+	exit( code: number ): never;
+};
+
+export default Deno;
+
+
+===== FILE: ./infra/deno/runtime.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/runtime.ts
+ * @module infra/deno/runtime
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Punkt podłączenia środowiska uruchomieniowego Deno oraz punkt wejścia CLI/TUI dla mod-new.ts.
+ */
+
+import { provideFs } from "../../core/paths/fs.ts";
+import type { FlagSpec } from "./core/cmd-reg.ts";
+import type { Lang } from "./config/config-msg.ts";
+import type { Cmd } from "./config/config-reg.ts";
+import { denoFs } from "./fs.ts";
+
+/** Katalog główny paczki — przy zmianie głębokości folderu runtime poprawiasz tylko `../../` tutaj. */
+export const PACKAGE_ROOT = new URL( "../../", import.meta.url );
+
+export type ServerAddress = Deno.Addr;
+
+export { denoFs };
+export { exportPages } from "./jobs/export.ts";
+export { pickFreePort } from "./jobs/dev/port.ts";
+export { printRoutes, ROUTES_ARG } from "./jobs/routes.ts";
+export { DOCTOR_ARG } from "./jobs/doctor/report.ts";
+export { runSiteChecks } from "./jobs/doctor/site-checks.ts";
+export { RELOAD, RELOAD_SCRIPT, RELOAD_STREAM_PATH, reloadStream } from "./jobs/dev/reload.ts";
+export { onOpen } from "./jobs/servers/sign-in.ts";
+
+export function getArgs(): readonly string[] {
+	return Deno.args;
+}
+
+export function exit( code = 0 ): never {
+	Deno.exit( code );
+}
+
+interface ParsedArgs {
+	readonly ui: boolean;
+	readonly help: boolean;
+	readonly dryRun: boolean;
+	readonly altScreen?: boolean;
+	readonly lang?: Lang;
+	readonly positional: readonly string[];
+}
+
+/** Główny punkt wejścia CLI/TUI (wywoływany z mod-new.ts lub bezpośrednio). */
+export async function runCli(
+	args: readonly string[] = Deno.args,
+): Promise<never> {
+	provideFs( denoFs );
+	const [
+		{ prepareCommand },
+		{ extractFlagEntries, extractSubEntries, flagTakesValue, isRequired },
+		{ dialogs, Lang: LangEnum },
+		{ Cmd: CmdEnum, registry },
+		{ registry_tui },
+		{ commandHandlers },
+	] = await Promise.all( [
+		import( "./core/cmd-prepare.ts" ),
+		import( "./core/cmd-reg.ts" ),
+		import( "./config/config-msg.ts" ),
+		import( "./config/config-reg.ts" ),
+		import( "./config/config-tui.ts" ),
+		import( "./config/config-run.ts" ),
+	] );
+
+	/** Parsuje flagi główne oraz argumenty pozycyjne wiersza poleceń. */
+	function parseArgs( rawArgs: readonly string[] ): ParsedArgs {
+		let ui = false;
+		let help = false;
+		let dryRun = false;
+		let altScreen: boolean | undefined;
+		let lang: Lang | undefined;
+		const positional: string[] = [];
+
+		for ( let i = 0; i < rawArgs.length; i++ ) {
+			const token = rawArgs[i];
+			if ( token === undefined ) continue;
+			if ( token === "--ui" ) {
+				ui = true;
+				continue;
+			}
+			if ( token === "-h" || token === "--help" ) {
+				help = true;
+				continue;
+			}
+			if ( token === "--dry-run" ) {
+				dryRun = true;
+				continue;
+			}
+			if ( token === "--alt-screen" ) {
+				altScreen = true;
+				continue;
+			}
+			if ( token === "--no-alt-screen" ) {
+				altScreen = false;
+				continue;
+			}
+			if ( token === "--lang" ) {
+				const next = rawArgs[++i];
+				if ( next !== LangEnum.En && next !== LangEnum.Pl ) {
+					throw new Error(
+						`Invalid value "${next ?? ""}" for --lang. Allowed: ${LangEnum.En}, ${LangEnum.Pl}`,
+					);
+				}
+				lang = next;
+				continue;
+			}
+			if ( token.startsWith( "--lang=" ) ) {
+				const val = token.slice( "--lang=".length );
+				if ( val !== LangEnum.En && val !== LangEnum.Pl ) {
+					throw new Error(
+						`Invalid value "${val}" for --lang. Allowed: ${LangEnum.En}, ${LangEnum.Pl}`,
+					);
+				}
+				lang = val;
+				continue;
+			}
+			positional.push( token );
+		}
+
+		return {
+			ui,
+			help,
+			dryRun,
+			...( altScreen !== undefined ? { altScreen } : {} ),
+			...( lang !== undefined ? { lang } : {} ),
+			positional,
+		};
+	}
+
+	const folderArgCmds: ReadonlySet<Cmd> = new Set( [
+		CmdEnum.Outdated,
+		CmdEnum.FixTypes,
+		CmdEnum.CheckRemap,
+		CmdEnum.FixRemap,
+	] );
+
+	/** Parsuje podkomendę, flagi i argumenty komendy w trybie CLI do formatu zgodnego z TUI. */
+	function parseCommandOptions(
+		cmd: Cmd,
+		tokens: readonly string[],
+		lang: Lang,
+	): Record<string, unknown> {
+		const t = ( en: string, pl: string ): string => lang === LangEnum.Pl ? pl : en;
+		const spec = registry.getSpec( cmd );
+		if ( !spec ) return { args: [ ...tokens ] };
+
+		const subEntries = extractSubEntries( spec.subcommands );
+		const flagMap = new Map<string, readonly [ string, FlagSpec<Lang> ]>();
+
+		const addFlags = (
+			entries: ReadonlyArray<readonly [ string, FlagSpec<Lang> ]>,
+		) => {
+			for ( const [ key, fSpec ] of entries ) {
+				const primary = key.split( /\s+/ )[0];
+				if ( primary ) flagMap.set( primary, [ key, fSpec ] );
+				for ( const alias of fSpec.aliases ?? [] ) {
+					const cleanAlias = alias.split( /\s+/ )[0];
+					if ( cleanAlias ) flagMap.set( cleanAlias, [ key, fSpec ] );
+				}
+			}
+		};
+
+		addFlags( extractFlagEntries( spec.flags ) );
+		for ( const [ , subSpec ] of subEntries ) {
+			addFlags( extractFlagEntries( subSpec.flags ) );
+		}
+
+		const options: Record<string, unknown> = {};
+		const picked: string[] = [];
+		const restPositional: string[] = [];
+
+		for ( let i = 0; i < tokens.length; i++ ) {
+			const token = tokens[i];
+			if ( token === undefined ) continue;
+
+			if ( token.startsWith( "-" ) ) {
+				const eqIdx = token.indexOf( "=" );
+				const rawName = eqIdx >= 0 ? token.slice( 0, eqIdx ) : token;
+				const inlineVal = eqIdx >= 0 ? token.slice( eqIdx + 1 ) : undefined;
+				const matched = flagMap.get( rawName );
+				if ( !matched ) {
+					throw new Error(
+						t( `Unknown option: ${rawName}`, `Nieznana opcja: ${rawName}` ),
+					);
+				}
+				const [ flagKey, fSpec ] = matched;
+				if ( flagTakesValue( flagKey, fSpec ) ) {
+					const val = inlineVal ?? tokens[++i];
+					if (
+						val === undefined
+						|| ( inlineVal === undefined && val.startsWith( "-" ) )
+					) {
+						throw new Error(
+							t(
+								`Option ${rawName} requires a value.`,
+								`Opcja ${rawName} wymaga wartości.`,
+							),
+						);
+					}
+					if (
+						fSpec.value?.allowedValues
+						&& !fSpec.value.allowedValues.includes( val )
+					) {
+						throw new Error(
+							t(
+								`Invalid value "${val}" for ${rawName}. Allowed: ${fSpec.value.allowedValues.join( ", " )}`,
+								`Nieprawidłowa wartość „${val}” dla ${rawName}. Dozwolone: ${fSpec.value.allowedValues.join( ", " )}`,
+							),
+						);
+					}
+					if ( fSpec.value?.pattern && !fSpec.value.pattern.test( val ) ) {
+						throw new Error(
+							t(
+								`Invalid format "${val}" for ${rawName}.`,
+								`Nieprawidłowy format „${val}” dla ${rawName}.`,
+							),
+						);
+					}
+					options[flagKey] = val;
+				} else if ( !picked.includes( flagKey ) ) {
+					picked.push( flagKey );
+				}
+				continue;
+			}
+
+			restPositional.push( token );
+		}
+
+		if ( picked.length > 0 ) options.flags = picked;
+
+		let posIdx = 0;
+		const firstPos = restPositional[0];
+		let matchedSub: (typeof subEntries)[number] | undefined;
+
+		if ( firstPos !== undefined && subEntries.length > 0 ) {
+			const namedSub = subEntries.find( ( [ subKey, subSpec ] ) => {
+				if ( subKey.startsWith( "<" ) ) return false;
+				const keyword = subKey.split( /\s+/ )[0];
+				return (
+					keyword === firstPos || ( subSpec.aliases?.includes( firstPos ) ?? false )
+				);
+			} );
+
+			if ( namedSub ) {
+				matchedSub = namedSub;
+				options.subcommand = namedSub[0];
+				posIdx = 1;
+				if ( namedSub[1].acceptsValue && restPositional[1] !== undefined ) {
+					options.target = restPositional[1];
+					posIdx = 2;
+				}
+			} else {
+				const valueSub = subEntries.find( ( [ subKey ] ) => subKey.startsWith( "<" ) );
+				if ( valueSub ) {
+					matchedSub = valueSub;
+					options.subcommand = valueSub[0];
+					options.target = firstPos;
+					posIdx = 1;
+				}
+			}
+		}
+
+		if ( matchedSub ) {
+			const [ subKey, subSpec ] = matchedSub;
+			if ( subSpec.acceptsValue ) {
+				const targetVal = typeof options.target === "string" ? options.target : "";
+				if ( isRequired( subSpec ) && targetVal.trim() === "" ) {
+					throw new Error(
+						t(
+							`Missing required value for "${subKey}".`,
+							`Brak wymaganej wartości dla „${subKey}”.`,
+						),
+					);
+				}
+				if (
+					targetVal !== ""
+					&& subSpec.value?.allowedValues
+					&& !subSpec.value.allowedValues.includes( targetVal )
+				) {
+					throw new Error(
+						t(
+							`Invalid value "${targetVal}". Allowed: ${subSpec.value.allowedValues.join( ", " )}`,
+							`Nieprawidłowa wartość „${targetVal}”. Dozwolone: ${subSpec.value.allowedValues.join( ", " )}`,
+						),
+					);
+				}
+				if (
+					targetVal !== ""
+					&& subSpec.value?.pattern
+					&& !subSpec.value.pattern.test( targetVal )
+				) {
+					throw new Error(
+						t(
+							`Invalid value "${targetVal}" for "${subKey}".`,
+							`Nieprawidłowa wartość „${targetVal}” dla „${subKey}”.`,
+						),
+					);
+				}
+			}
+		} else if ( firstPos !== undefined && subEntries.length > 0 ) {
+			throw new Error(
+				t(
+					`Unknown subcommand "${firstPos}" for "${cmd}".`,
+					`Nieznana podkomenda „${firstPos}” dla „${cmd}”.`,
+				),
+			);
+		} else if (
+			subEntries.length > 0
+			&& subEntries.every( ( [ , s ] ) => isRequired( s ) )
+		) {
+			throw new Error(
+				t(
+					`Missing required argument for "${cmd}".`,
+					`Brak wymaganego argumentu dla „${cmd}”.`,
+				),
+			);
+		}
+
+		const remainingArgs = restPositional.slice( posIdx );
+		const maxRemaining = subEntries.length > 0 ? 0 : folderArgCmds.has( cmd ) ? 1 : 0;
+		if ( remainingArgs.length > maxRemaining ) {
+			const extra = remainingArgs[maxRemaining];
+			throw new Error(
+				t(
+					`Unexpected argument "${extra}" for "${cmd}".`,
+					`Nieoczekiwany argument „${extra}” dla „${cmd}”.`,
+				),
+			);
+		}
+
+		options.args = remainingArgs;
+		return options;
+	}
+
+	/** Pyta użytkownika o język CLI w interaktywnym selektorze. */
+	async function askLanguage( initialLang?: Lang ): Promise<Lang> {
+		if ( !Deno.stdin.isTerminal() ) return initialLang ?? dialogs.getDefaultLang();
+		const bundle = dialogs.get( initialLang );
+		return await registry_tui.select<Lang>( {
+			label: bundle.selectLangLabel,
+			initialValue: initialLang ?? dialogs.getDefaultLang(),
+			options: [ ...bundle.selectLangOptions ],
+		} );
+	}
+
+	let parsed: ParsedArgs;
+	try {
+		parsed = parseArgs( args );
+	} catch ( error ) {
+		console.error( error instanceof Error ? error.message : String( error ) );
+		Deno.exit( 1 );
+	}
+	const { ui, help, dryRun, altScreen, lang: argLang, positional } = parsed;
+	if ( altScreen !== undefined ) dialogs.setAltScreen( altScreen );
+
+	const resolvedCmd = positional[0] ? registry.resolve( positional[0] ) : undefined;
+
+	if ( !ui ) {
+		const lang = argLang ?? dialogs.getDefaultLang();
+		if ( resolvedCmd ) {
+			if ( help ) {
+				console.log( registry.renderCommandGuide( resolvedCmd, lang ) );
+				Deno.exit( 0 );
+			}
+			let cliOptions: Record<string, unknown>;
+			try {
+				cliOptions = parseCommandOptions(
+					resolvedCmd,
+					positional.slice( 1 ),
+					lang,
+				);
+			} catch ( error ) {
+				console.error( error instanceof Error ? error.message : String( error ) );
+				console.error( registry.renderCommandGuide( resolvedCmd, lang ) );
+				Deno.exit( 1 );
+			}
+			const description = registry.getSpec( resolvedCmd )?.describe( lang );
+			const prepared = prepareCommand( {
+				cmd: resolvedCmd,
+				lang,
+				dryRun,
+				...( description !== undefined ? { description } : {} ),
+				options: cliOptions,
+			} );
+			await commandHandlers[resolvedCmd]( prepared, {
+				registry,
+				tui: registry_tui,
+			} );
+			Deno.exit( 0 );
+		}
+		if ( positional[0] !== undefined && !help ) {
+			console.error(
+				lang === LangEnum.Pl ? `Nieznana komenda: ${positional[0]}\n` : `Unknown command: ${positional[0]}\n`,
+			);
+			console.error( registry.renderGuide( lang ) );
+			Deno.exit( 1 );
+		}
+		console.log( registry.renderGuide( lang ) );
+		Deno.exit( 0 );
+	}
+
+	const lang = argLang ?? ( await askLanguage() );
+	const cmd: Cmd = resolvedCmd
+		?? ( await registry_tui.selectCommand(
+			dialogs.get( lang ).selectCommandLabel,
+			lang,
+		) );
+	if ( help ) {
+		console.log( registry.renderCommandGuide( cmd, lang ) );
+		Deno.exit( 0 );
+	}
+
+	const steps = registry_tui.getFlow( cmd );
+	const selected = steps
+		? await registry_tui.runFlow<Record<string, unknown>>( {
+			initialState: { lang, cmd, dryRun },
+			steps,
+		} )
+		: { lang, cmd, dryRun };
+
+	const description = registry.getSpec( cmd )?.describe( lang );
+	const prepared = prepareCommand( {
+		cmd,
+		lang,
+		dryRun,
+		...( description !== undefined ? { description } : {} ),
+		options: selected,
+	} );
+	await commandHandlers[cmd]( prepared, { registry, tui: registry_tui } );
+	Deno.exit( 0 );
+}
+
+if ( import.meta.main ) {
+	await runCli();
+}
+
+
+===== FILE: ./infra/deno/syntax/partial-hydration-modules.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/syntax/partial-hydration-modules.ts
+ * @module infra/deno/syntax/partial-hydration-modules
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description ..
+ */
+
+import { type LoaderName, loadLoader, type Transpile } from "./select.ts";
+import { browserFile } from "../../../core/page/parts.ts";
+import { BROWSER_START, fileFromPath, isLocal, PACKAGE_PATH, PACKAGE_ROOT } from "../../../core/paths/package.ts";
+import { inProject } from "../../../core/paths/project.ts";
+
+// ⚠️TODO: chyba trzeba zmienić adres na nowy , zmiana z core/loader/partial-hydration-modules.ts na infra/deno/syntax/partial-hydration-modules.ts
+const CLIENT_ENTRY = new URL(
+	"core/page/partial-hydration-runtime.ts",
+	PACKAGE_ROOT,
+).href;
+const TEC = new URL( "core/pipes/Tec.pipe.tsx", PACKAGE_ROOT ).href;
+
+// Importy i reeksporty (`… from "x"`), `import "x"` dla samego skutku i `import("x")` z adresem wpisanym wprost.
+// Szukamy ich w gotowym JS, bo jego zapis jest ujednolicony. Adres policzony w kodzie zostaje niezauważony.
+const IMPORT = /\bfrom\s*["']([^"']+)["']|\bimport\s*\(?\s*["']([^"']+)["']/g;
+
+/** Moduły dla przeglądarki: kod spod adresu (null — to nie kod przeglądarki) i czy wśród nich jest Tec z paczki. */
+export type BrowserModules = readonly [
+	code: ( path: string ) => string | null,
+	withTec: boolean,
+];
+
+/**
+ * Wszystko, o co może poprosić przeglądarka: core/page/partial-hydration-runtime.ts paczki, ożywiane komponenty (`entries`:
+ * pliki *.hydration.tsx z grafów importów stron, core/server/start.tsx) i pliki, które importują — także części paczki. Transpilowane raz, przy starcie; `deno task dev`
+ * uruchamia serwer ponownie po zmianie. Pliki spoza tego grafu (strony, silnik) nigdy nie są podawane.
+ */
+export async function prepareBrowserModules(
+	configFile: URL,
+	loaderName: LoaderName,
+	entries: readonly string[],
+): Promise<BrowserModules> {
+	const prepare = await loadLoader( loaderName );
+	const served = await buildClientGraph( await prepare( configFile, entries ), [
+		CLIENT_ENTRY,
+		...entries,
+	] );
+	console.log( `client modules: ${served.size} (${loaderName})` );
+	const withTec = served.has( TEC );
+	const start = startModule( withTec );
+	return [
+		( path ) => path === BROWSER_START ? start : ( served.get( fileFromPath( path ) ) ?? null ),
+		withTec,
+	];
+}
+
+/** Moduł startowy przeglądarki — odpowiednik pliku startowego projektu: podaje silnikowi Preact (i highlight.js dla Tec). */
+function startModule( withTec: boolean ): string {
+	const lines = [
+		`import * as preact from "preact";`,
+		withTec ? `import hljs from "highlight.js/lib/common";` : "",
+		`import { runHydration } from "${PACKAGE_PATH}core/page/partial-hydration-runtime.ts";`,
+		`await runHydration( preact${withTec ? ", hljs" : ""} );`,
+	];
+	return lines.filter( ( l ) => l !== "" ).join( "\n" );
+}
+
+/** Tak jak przeglądarka: adresy względne, "/…", "@/…" i części paczki są lokalne; same nazwy bierze import map. */
+function resolveLocal( spec: string, referrer: string ): string | null {
+	const part = browserFile( spec );
+	if ( part !== null ) return new URL( part, PACKAGE_ROOT ).href;
+	let url: URL;
+	if ( spec.startsWith( "@/" ) ) url = inProject( spec.slice( 2 ) );
+	else if ( spec.startsWith( "/" ) ) url = new URL( fileFromPath( spec ) );
+	else if ( spec.startsWith( "./" ) || spec.startsWith( "../" ) ) {
+		url = new URL( spec, referrer );
+	} else return null;
+	const href = url.href;
+	return isLocal( href ) ? href : null;
+}
+
+/** Fale: transpiluj nowe moduły, znajdź ich lokalne importy, powtórz. Ten sam graf dla obu loaderów. */
+async function buildClientGraph(
+	transpile: Transpile,
+	entries: readonly string[],
+): Promise<Map<string, string>> {
+	const out = new Map<string, string>();
+	const seen = new Set( entries );
+	let wave = [ ...seen ];
+	while ( wave.length > 0 ) {
+		const nextWave: string[] = [];
+		for ( const [ url, code ] of await transpile( wave ) ) {
+			out.set( url, code );
+			for ( const m of code.matchAll( IMPORT ) ) {
+				// dopasowana jest dokładnie jedna z dwóch grup; typ (noUncheckedIndexedAccess) tego nie wie
+				const spec = m[1] ?? m[2];
+				const dep = spec === undefined ? null : resolveLocal( spec, url );
+				if ( dep === null || seen.has( dep ) ) continue;
+				if ( dep.endsWith( "/_ANY.ts" ) ) {
+					// beczka wciągnęłaby do przeglądarki wszystkie reeksportowane moduły (także te tylko dla serwera)
+					throw new Error(
+						`[client] ${url} importuje beczkę ${dep} — kod przeglądarki importuje pliki bezpośrednio`,
+					);
+				}
+				seen.add( dep );
+				nextWave.push( dep );
+			}
+		}
+		wave = nextWave;
+	}
+	return out;
+}
+
+
+===== FILE: ./infra/deno/syntax/select.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/syntax/select.ts
+ * @module infra/deno/syntax/select
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description
+ * Loader zamienia TS/TSX na JS dla przeglądarki. Wybiera go klucz `loader` w ConfigTSXWEB.toml:
+ *
+ *   "@deno/loader with node:fs"  — infra/deno/sytax/with-node.ts: bez dodatkowych programów, ale sięga do modułów node: wbudowanych w Deno
+ *   "loader without node"        — infra/deno/sytax/without-node.ts: ani jednego modułu node:, działa w Deno i w Ende; wymaga programu tsgo
+ *
+ * Plik wybranego loadera jest wczytywany dopiero przy starcie, spod adresu składanego w kodzie. Dzięki temu
+ * drugi loader (i jego moduły node:) nie trafia nawet do grafu importów projektu.
+ */
+
+/** Transpiluje podane moduły (adresy URL) → adres → JS z wklejoną mapą źródeł. Modułu, którego nie ma, nie ma i w wyniku. */
+export type Transpile = (
+	modules: readonly string[],
+) => Promise<ReadonlyMap<string, string>>;
+
+/** Przygotowuje loader dla projektu: plik konfiguracji Deno i ożywiane komponenty, od których zaczyna się graf. */
+export type Prepare = (
+	configFile: URL,
+	entries: readonly string[],
+) => Promise<Transpile>;
+
+const LOADER_FILES = {
+	"@deno/loader with node:fs": "with-node",
+	"loader without node": "without-node",
+} as const;
+
+/** Nazwa loadera w ConfigTSXWEB.toml. */
+export type LoaderName = keyof typeof LOADER_FILES;
+
+export const LOADER_NAMES = Object.keys( LOADER_FILES ) as readonly LoaderName[];
+
+export const isLoaderName = ( name: unknown ): name is LoaderName => typeof name === "string" && Object.hasOwn( LOADER_FILES, name );
+
+/** Wczytuje wybrany loader. */
+export async function loadLoader( name: LoaderName ): Promise<Prepare> {
+	const { prepare }: { prepare: Prepare } = await import(
+		`./${LOADER_FILES[name]}.ts`
+	);
+	return prepare;
+}
+
+
+===== FILE: ./infra/deno/syntax/typescript.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/syntax/typescript.ts
+ * @module infra/deno/syntax/typescript
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description
+ * Szuka natywnego TypeScriptu >= 7.1.0 (tsc, dawniej tsgo) dla "loader without node". Kolejność:
+ *
+ *   1. zmienna TSGO — pełna ścieżka; świadomy wybór użytkownika wygrywa
+ *   2. lokalny katalog ts7 (%LOCALAPPDATA%/ts7 na Windows, ${XDG_DATA_HOME ?? HOME/.local/share}/tsx-web/ts7 poza Windows)
+ *   3. rozszerzenie VS Code TypeScript (Native Preview), w najnowszej zainstalowanej wersji;
+ *      poleca je .vscode/extensions.json z `init`
+ *   4. "tsc" oraz "tsgo" z PATH
+ *
+ * Folder node_modules w rozszerzeniu to tylko miejsce na dysku: program jest natywny i działa bez Node.
+ */
+
+export const EXTENSION_ID = "TypeScriptTeam.native-preview";
+const MIN_VERSION = [ 7, 1, 0 ] as const;
+
+const OS_NAMES: Readonly<Partial<Record<typeof Deno.build.os, string>>> = {
+	windows: "win32",
+	darwin: "darwin",
+	linux: "linux",
+};
+const CPU_NAMES: Readonly<Record<typeof Deno.build.arch, string>> = {
+	x86_64: "x64",
+	aarch64: "arm64",
+};
+
+/** Ścieżka natywnego TypeScriptu >= 7.1.0. */
+export async function findTypeScript(): Promise<string> {
+	const minLabel = MIN_VERSION.join( "." );
+	const envTsgo = Deno.env.get( "TSGO" );
+	if ( envTsgo !== undefined && envTsgo !== "" ) {
+		const out = await readVersion( envTsgo );
+		if ( out === null ) {
+			throw new Error(
+				`TypeScript >= ${minLabel}: TSGO="${envTsgo}" not found or failed to run --version.`,
+			);
+		}
+		const ver = parseVersion( out );
+		if ( ver === null || !isAtLeast( ver, MIN_VERSION ) ) {
+			throw new Error(
+				`TypeScript >= ${minLabel}: TSGO="${envTsgo}" reported "${out}".`,
+			);
+		}
+		return envTsgo;
+	}
+
+	const candidates: string[] = [
+		...( await fromLocalInstall() ),
+		...( await fromExtensionCandidates() ),
+		"tsc",
+		"tsgo",
+	];
+	let rejected: string | undefined;
+	for ( const candidate of candidates ) {
+		const out = await readVersion( candidate );
+		if ( out === null ) continue;
+		const ver = parseVersion( out );
+		if ( ver !== null && isAtLeast( ver, MIN_VERSION ) ) return candidate;
+		rejected ??= `${candidate} (${out})`;
+	}
+
+	throw new Error(
+		[
+			`TypeScript >= ${minLabel}`,
+			`EN  Not found${
+				rejected ? ` (incompatible: ${rejected})` : ""
+			}. Install TypeScript >= ${minLabel} (VS Code extension ${EXTENSION_ID}, local ts7 directory, or PATH), or set TSGO.`,
+			`PL  Nie znaleziono${
+				rejected ? ` (niezgodna wersja: ${rejected})` : ""
+			}. Zainstaluj TypeScript >= ${minLabel} (rozszerzenie VS Code ${EXTENSION_ID}, lokalny katalog ts7 lub PATH) albo ustaw zmienną TSGO.`,
+			`    https://marketplace.visualstudio.com/items?itemName=${EXTENSION_ID}`,
+		].join( "\n" ),
+	);
+}
+
+function parseVersion( text: string ): readonly [ number, number, number ] | null {
+	const m = text.match( /(\d+)\.(\d+)\.(\d+)/ );
+	if ( !m ) return null;
+	const major = Number( m[1] );
+	const minor = Number( m[2] );
+	const patch = Number( m[3] );
+	if ( Number.isNaN( major ) || Number.isNaN( minor ) || Number.isNaN( patch ) ) return null;
+	return [ major, minor, patch ];
+}
+
+function isAtLeast(
+	[ a1, a2, a3 ]: readonly [ number, number, number ],
+	[ b1, b2, b3 ]: readonly [ number, number, number ],
+): boolean {
+	if ( a1 !== b1 ) return a1 > b1;
+	if ( a2 !== b2 ) return a2 > b2;
+	return a3 >= b3;
+}
+
+async function readVersion( program: string ): Promise<string | null> {
+	try {
+		const { success, stdout, stderr } = await new Deno.Command( program, {
+			args: [ "--version" ],
+			stdout: "piped",
+			stderr: "piped",
+		} ).output();
+		if ( !success ) return null;
+		const output = new TextDecoder().decode( stdout ) + new TextDecoder().decode( stderr );
+		return output.trim() || null;
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return null;
+		throw error;
+	}
+}
+
+function localTs7Dir(): string | null {
+	if ( Deno.build.os === "windows" ) {
+		const localAppData = Deno.env.get( "LOCALAPPDATA" );
+		return localAppData ? `${localAppData}/ts7` : null;
+	}
+	const dataHome = Deno.env.get( "XDG_DATA_HOME" );
+	if ( dataHome ) return `${dataHome}/tsx-web/ts7`;
+	const home = Deno.env.get( "HOME" );
+	return home ? `${home}/.local/share/tsx-web/ts7` : null;
+}
+
+async function fromLocalInstall(): Promise<string[]> {
+	const dir = localTs7Dir();
+	if ( dir === null ) return [];
+	const names = Deno.build.os === "windows" ? new Set( [ "tsc.exe", "tsgo.exe" ] ) : new Set( [ "tsc", "tsgo" ] );
+	const found: string[] = [];
+	const walk = async ( current: string ): Promise<void> => {
+		try {
+			for await ( const entry of Deno.readDir( current ) ) {
+				const full = `${current}/${entry.name}`;
+				if ( entry.isDirectory ) await walk( full );
+				else if ( entry.isFile && names.has( entry.name.toLowerCase() ) ) found.push( full );
+			}
+		} catch ( error ) {
+			nullIfMissing( error );
+		}
+	};
+	await walk( dir );
+	return found.sort( ( a, b ) => b.localeCompare( a, "en", { numeric: true } ) );
+}
+
+/** Kandydaci z rozszerzenia VS Code, od najnowszej wersji. */
+async function fromExtensionCandidates(): Promise<string[]> {
+	const home = Deno.env.get(
+		Deno.build.os === "windows" ? "USERPROFILE" : "HOME",
+	);
+	const osName = OS_NAMES[Deno.build.os];
+	if ( home === undefined || osName === undefined ) return [];
+	const extensionsDir = `${home}/.vscode/extensions`;
+	const program = `node_modules/@typescript/typescript-${osName}-${CPU_NAMES[Deno.build.arch]}/lib/tsc${Deno.build.os === "windows" ? ".exe" : ""}`;
+	const found: string[] = [];
+	for ( const folder of await versions( extensionsDir ) ) {
+		const file = `${extensionsDir}/${folder}/${program}`;
+		if ( ( await Deno.stat( file ).catch( nullIfMissing ) )?.isFile ) found.push( file );
+	}
+	return found;
+}
+
+/** Foldery rozszerzenia, np. "typescriptteam.native-preview-1.0.2-win32-x64", od najnowszej wersji (1.0.10 przed 1.0.2). */
+async function versions( extensionsDir: string ): Promise<string[]> {
+	const folderPrefix = `${EXTENSION_ID.toLowerCase()}-`;
+	const folders: string[] = [];
+	try {
+		for await ( const entry of Deno.readDir( extensionsDir ) ) if ( entry.isDirectory && entry.name.startsWith( folderPrefix ) ) folders.push( entry.name );
+	} catch ( error ) {
+		nullIfMissing( error );
+	}
+	return folders.sort( ( a, b ) => b.localeCompare( a, "en", { numeric: true } ) );
+}
+
+/** null, gdy pliku albo folderu nie ma; inny błąd idzie dalej. */
+function nullIfMissing( error: unknown ): null {
+	if ( error instanceof Deno.errors.NotFound ) return null;
+	throw error;
+}
+
+
+===== FILE: ./infra/deno/syntax/with-node.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/syntax/with-node.ts
+ * @module infra/deno/syntax/with-node
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description
+ * Loader "@deno/loader with node:fs".
+ * @deno/loader 0.5.0 czyta pliki przez node:fs, node:process, node:os i node:tty (sys_traits, funkcja "wasm").
+ * To moduły wbudowane w Deno, więc nie powstaje node_modules, ale Ende ich nie ma.
+ * Rozwiązanie na teraz, dla wygody; docelowo zastępuje je loader bez Node (infra/deno/sytax/without-node.ts).
+ */
+// Pełne adresy jsr:, bo ten plik jest poza grafem importów paczki (infra/deno/sytax/select.ts), a skróty z deno.json paczki są pewne tylko w grafie.
+// deno-lint-ignore no-import-prefix
+import { type Loader, RequestedModuleType, Workspace } from "jsr:@deno/loader@^0.5.0";
+// deno-lint-ignore no-import-prefix
+import { encodeBase64 } from "jsr:@std/encoding@^1.0.10/base64";
+import type { Prepare } from "./select.ts";
+import { browserPath, isLocal } from "../../../core/paths/package.ts";
+
+export const prepare: Prepare = async ( configFile, entries ) => {
+	const loader = await new Workspace( {
+		platform: "browser",
+		configPath: configFile.href,
+	} ).createLoader();
+	// pliki paczki loader pobiera sam po pełnym adresie; punktami wejścia są tylko ożywiane komponenty projektu
+	if ( entries.length > 0 ) {
+		for ( const d of await loader.addEntrypoints( [ ...entries ] ) ) console.warn( d.message );
+	}
+	return async ( modules ) => {
+		const result = new Map<string, string>();
+		for ( const url of modules ) {
+			try {
+				result.set( url, await transpile( loader, url ) );
+			} catch ( error ) {
+				console.error( `[client] ${url}:`, error );
+			}
+		}
+		return result;
+	};
+};
+
+async function transpile( loader: Loader, url: string ): Promise<string> {
+	const res = await loader.load( url, RequestedModuleType.Default );
+	if ( res.kind !== "module" ) throw new Error( "not a local module" );
+	const code = new TextDecoder().decode( res.code );
+	if ( !res.sourceMap?.length || code.includes( "//# sourceMappingURL=" ) ) {
+		return code;
+	}
+	return code + "\n" + ( await inlineSourceMap( res.sourceMap ) );
+}
+
+/**
+ * Mapa źródeł wklejona jako komentarz, żeby narzędzia przeglądarki pokazywały oryginalny plik .ts/.tsx.
+ * Adresy źródeł projektu i paczki zamieniamy na te ze strony (/web/…, /@tsx-web/…), a ich treść
+ * wklejamy, więc przeglądarka niczego nie pobiera z file://.
+ */
+async function inlineSourceMap( raw: Uint8Array ): Promise<string> {
+	const map: { sources?: string[]; sourcesContent?: (string | null)[] } = JSON.parse( new TextDecoder().decode( raw ) );
+	const sources = map.sources ?? [];
+	const contents = map.sourcesContent ?? [];
+	for ( const [ i, src ] of sources.entries() ) {
+		if ( src.startsWith( "file:" ) ) contents[i] ??= await Deno.readTextFile( new URL( src ) );
+		if ( isLocal( src ) ) sources[i] = browserPath( src );
+	}
+	map.sourcesContent = contents;
+	const b64 = encodeBase64( new TextEncoder().encode( JSON.stringify( map ) ) );
+	return `//# sourceMappingURL=data:application/json;base64,${b64}`;
+}
+
+
+===== FILE: ./infra/deno/syntax/without-node.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/syntax/without-node.ts
+ * @module infra/deno/syntax/without-node
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description
+ * Loader "loader without node" — zamiennik @deno/loader bez żadnego modułu node:. Działa w Deno i w Ende.
+ *
+ * TS/TSX → JS robi natywny TypeScript (tsgo) jako osobny proces: tylko usuwa typy i JSX
+ * (--noCheck --noResolve), importy zostawia bez zmian, a mapę źródeł z treścią oryginału
+ * wkleja do pliku (sourceRoot "/" → przeglądarka widzi /web/…, /@tsx-web/…).
+ * Skąd bierze się program: infra/deno/sytax/typescript.ts.
+ *
+ * Źródła leżą w dwóch miejscach: w projekcie i w paczce (po publikacji pod https://jsr.io/…). Dlatego każde
+ * wywołanie układa je w katalogu tymczasowym tak, jak widzi je przeglądarka, i tam uruchamia tsgo.
+ * DO ROZWAŻENIA W PRZYSZŁOŚCI: transpilator jako wasm (np. deno_ast z Rust), bez osobnego programu.
+ */
+import type { Prepare } from "./select.ts";
+import { EXTENSION_ID, findTypeScript } from "./typescript.ts";
+import { browserPath } from "../../../core/paths/package.ts";
+
+export const prepare: Prepare = async () => {
+	const program = await findTypeScript();
+	return ( modules ) => transpile( program, modules );
+};
+
+/** Jedno wywołanie tsgo dla listy modułów (URL) → URL → JS z wklejoną mapą źródeł. */
+async function transpile(
+	program: string,
+	modules: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+	const directory = await Deno.makeTempDir( { prefix: "tsx-web-tsgo-" } );
+	try {
+		const files: (readonly [ url: string, file: string ])[] = [];
+		for ( const url of modules ) {
+			const source = await readText( url );
+			if ( source === null ) {
+				console.error( `[client] ${url}: brak pliku` );
+				continue;
+			}
+			// "./" na początku: argument zaczynający się od "@" (np. @tsx-web/…) TypeScript wziąłby za plik z opcjami
+			const file = `.${decodeURIComponent( browserPath( url ) )}`;
+			await Deno.mkdir(
+				`${directory}/zrodla/${file.slice( 0, file.lastIndexOf( "/" ) )}`,
+				{ recursive: true },
+			);
+			await Deno.writeTextFile( `${directory}/zrodla/${file}`, source );
+			files.push( [ url, file ] );
+		}
+		if ( files.length > 0 ) {
+			await runTsgo(
+				program,
+				`${directory}/zrodla`,
+				files.map( ( [ , file ] ) => file ),
+			);
+		}
+
+		const result = new Map<string, string>();
+		for ( const [ url, file ] of files ) {
+			try {
+				result.set(
+					url,
+					await Deno.readTextFile(
+						`${directory}/wynik/${file.replace( /\.tsx?$/, ".js" )}`,
+					),
+				);
+			} catch ( error ) {
+				if ( !( error instanceof Deno.errors.NotFound ) ) throw error;
+				console.error( `[client] ${url}: nie został przetranspilowany` );
+			}
+		}
+		return result;
+	} finally {
+		await Deno.remove( directory, { recursive: true } );
+	}
+}
+
+async function runTsgo(
+	program: string,
+	sourceDir: string,
+	files: readonly string[],
+): Promise<void> {
+	const args = [
+		...[ "--noCheck", "--noResolve", "--skipLibCheck" ],
+		...[ "--jsx", "react-jsx", "--jsxImportSource", "preact" ],
+		...[
+			"--target",
+			"es2022",
+			"--module",
+			"esnext",
+			"--moduleResolution",
+			"bundler",
+		],
+		...[ "--inlineSourceMap", "--inlineSources", "--sourceRoot", "/" ],
+		...[ "--rootDir", ".", "--outDir", "../wynik" ],
+		...files,
+	];
+	let result: Deno.CommandOutput;
+	try {
+		result = await new Deno.Command( program, {
+			args,
+			cwd: sourceDir,
+			stdout: "piped",
+			stderr: "piped",
+		} ).output();
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) {
+			throw new Error(
+				[
+					"TypeScript >= 7.1.0",
+					`EN  Not found: ${program}. Install TypeScript >= 7.1.0 (VS Code extension ${EXTENSION_ID}, local ts7 directory, or PATH), or set TSGO to the full path of tsc or tsgo.`,
+					`PL  Nie znaleziono: ${program}. Zainstaluj TypeScript >= 7.1.0 (rozszerzenie VS Code ${EXTENSION_ID}, lokalny katalog ts7 lub PATH) albo ustaw w TSGO pełną ścieżkę do tsc lub tsgo.`,
+					`    https://marketplace.visualstudio.com/items?itemName=${EXTENSION_ID}`,
+				].join( "\n" ),
+			);
+		}
+		throw error;
+	}
+	const messages = new TextDecoder().decode( result.stdout )
+		+ new TextDecoder().decode( result.stderr );
+	if ( messages.trim() !== "" ) console.warn( `[tsgo]\n${messages.trim()}` );
+	// 0 = bez uwag, 2 = uwagi (np. błąd składni), ale pliki wyemitowane; inne = porażka
+	if ( result.code !== 0 && result.code !== 2 ) throw new Error( `tsgo zakończył się kodem ${result.code}` );
+}
+
+/** Źródło modułu albo null, gdy go nie ma. */
+async function readText( url: string ): Promise<string | null> {
+	if ( !url.startsWith( "file:" ) ) return await readFromPackage( url );
+	try {
+		return await Deno.readTextFile( new URL( url ) );
+	} catch ( error ) {
+		if ( error instanceof Deno.errors.NotFound ) return null;
+		throw error;
+	}
+}
+
+/** Plik paczki z JSR. Adres zawiera wersję, więc treść się nie zmienia: raz pobrana zostaje w pamięci podręcznej (praca bez sieci). */
+async function readFromPackage( url: string ): Promise<string | null> {
+	const cache = await caches.open( "tsx-web" );
+	const saved = await cache.match( url );
+	if ( saved !== undefined ) return await saved.text();
+	const response = await fetch( url );
+	if ( !response.ok ) {
+		await response.body?.cancel();
+		return null;
+	}
+	const content = await response.text();
+	await cache.put( url, new Response( content ) );
+	return content;
+}
+
+
+===== FILE: ./infra/ende/.gitkeep =====
+
+
+===== FILE: ./infra/rust/.gitkeep =====
+
+

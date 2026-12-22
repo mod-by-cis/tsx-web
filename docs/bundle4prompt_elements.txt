@@ -1,5 +1,5 @@
-# source: local (e57d414)
-# pattern: ./elements/**/*.{ts|tsx|css}
+# source: local (0588fd1)
+# pattern: ./elements/**/*
 
 ===== FILE: ./elements/Cockpit.elements.css =====
 /*
