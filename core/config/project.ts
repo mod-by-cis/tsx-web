@@ -10,13 +10,14 @@
  *   lang = "pl"                               ← <html lang="…">
  *   title = "LEKTURA"                         ← <title> strony, która nie eksportuje własnego `title`
  *   browser-imports = [ "preact", "preact/" ] ← biblioteki z deno.json dostępne w ożywianych komponentach
- *   loader = "@deno/loader with node:fs"      ← albo "loader without node": całkowicie bez Node (core/loader/select.ts)
+ *   loader = "@deno/loader with node:fs"      ← albo "loader without node": całkowicie bez Node (infra/deno/sytax/select.ts)
  *
  *   [dev]                                     ← tylko w deno task dev (core/server/mode.ts)
  *   warn-only = [ "guide" ]                   ← sprawdzenia, które zamiast zatrzymać start dają ostrzeżenie
  */
 import { parse } from "@std/toml";
-import { isLoaderName, LOADER_NAMES, type LoaderName } from "../loader/select.ts";
+import { isLoaderName, LOADER_NAMES, type LoaderName } from "../../infra/deno/syntax/select.ts";
+import { hostFs } from "../paths/fs.ts";
 import { inProject } from "../paths/project.ts";
 
 export const CONFIG_FILE = "ConfigTSXWEB.toml";
@@ -30,7 +31,7 @@ export const CONFIG_FILE = "ConfigTSXWEB.toml";
  */
 export const WARN_ONLY = [ "guide", "state-scope", "libraries" ] as const;
 
-export type WarnOnly = typeof WARN_ONLY[number];
+export type WarnOnly = (typeof WARN_ONLY)[number];
 
 const isWarnOnly = ( value: unknown ): value is WarnOnly => WARN_ONLY.some( ( w ) => w === value );
 
@@ -46,40 +47,58 @@ export interface Config {
 	};
 }
 
-const DEFAULT_CONFIG: Config = { lang: "pl", title: "tsx-web", "browser-imports": [ "preact", "preact/" ], loader: "loader without node", dev: { "warn-only": [] } };
+const DEFAULT_CONFIG: Config = {
+	lang: "pl",
+	title: "tsx-web",
+	"browser-imports": [ "preact", "preact/" ],
+	loader: "loader without node",
+	dev: { "warn-only": [] },
+};
 
 /** Klucz → [czy wartość jest dobra, jaka ma być]. */
 const VALIDATORS = {
 	lang: [ ( w ) => typeof w === "string", "napisem" ],
 	title: [ ( w ) => typeof w === "string", "napisem" ],
-	"browser-imports": [ ( w ) => Array.isArray( w ) && w.every( ( x ) => typeof x === "string" ), "listą napisów" ],
-	loader: [ isLoaderName, `jednym z: ${LOADER_NAMES.map( ( n ) => `"${n}"` ).join( ", " )}` ],
+	"browser-imports": [
+		( w ) => Array.isArray( w ) && w.every( ( x ) => typeof x === "string" ),
+		"listą napisów",
+	],
+	loader: [
+		isLoaderName,
+		`jednym z: ${LOADER_NAMES.map( ( n ) => `"${n}"` ).join( ", " )}`,
+	],
 	dev: [
 		( w ) =>
 			typeof w === "object"
 			&& w !== null
 			&& !Array.isArray( w )
 			&& Object.keys( w ).every( ( k ) => k === "warn-only" || k === "loader" )
-			&& ( !( "warn-only" in w ) || ( Array.isArray( w["warn-only"] ) && w["warn-only"].every( isWarnOnly ) ) )
+			&& ( !( "warn-only" in w )
+				|| ( Array.isArray( w["warn-only"] ) && w["warn-only"].every( isWarnOnly ) ) )
 			&& ( !( "loader" in w ) || isLoaderName( w.loader ) ),
 		`sekcją [dev] z kluczami warn-only = [ ${WARN_ONLY.map( ( n ) => `"${n}"` ).join( ", " )} ] oraz opcjonalnym loader = ${LOADER_NAMES.map( ( n ) => `"${n}"` ).join( " | " )}`,
 	],
-} as const satisfies Readonly<Record<keyof Config, readonly [ isValid: ( value: unknown ) => boolean, expected: string ]>>;
+} as const satisfies Readonly<
+	Record<
+		keyof Config,
+		readonly [ isValid: ( value: unknown ) => boolean, expected: string ]
+	>
+>;
 
 const isConfigKey = ( key: string ): key is keyof Config => Object.hasOwn( DEFAULT_CONFIG, key );
 
 /** Ustawienia projektu. Nieznany klucz (np. literówka) i zły typ wartości zatrzymują start. */
+/** Ustawienia projektu. Nieznany klucz (np. literówka) i zły typ wartości zatrzymują start. */
 export async function readConfig(): Promise<Config> {
-	let text: string;
-	try {
-		text = await Deno.readTextFile( inProject( CONFIG_FILE ) );
-	} catch ( error ) {
-		if ( error instanceof Deno.errors.NotFound ) return DEFAULT_CONFIG;
-		throw error;
-	}
+	const text = await hostFs().readTextFile( inProject( CONFIG_FILE ) );
+	if ( text === null ) return DEFAULT_CONFIG;
 	const entries = parse( text );
 	for ( const [ key, value ] of Object.entries( entries ) ) {
-		if ( !isConfigKey( key ) ) throw new Error( `${CONFIG_FILE}: nieznany klucz „${key}” (dozwolone: ${Object.keys( DEFAULT_CONFIG ).join( ", " )})` );
+		if ( !isConfigKey( key ) ) {
+			throw new Error(
+				`${CONFIG_FILE}: nieznany klucz „${key}” (dozwolone: ${Object.keys( DEFAULT_CONFIG ).join( ", " )})`,
+			);
+		}
 		const [ isValid, expected ] = VALIDATORS[key];
 		if ( !isValid( value ) ) throw new Error( `${CONFIG_FILE}: „${key}” musi być ${expected}` );
 	}

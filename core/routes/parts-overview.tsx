@@ -12,6 +12,7 @@ import { Fragment, h } from "../preact/bridge.ts";
 import type { ComponentChildren, VNode } from "../preact/types.ts";
 import { ErrorBoundary } from "../page/error-boundary.ts";
 import { getPart, isPart, type PartAddress } from "../page/parts.ts";
+import { hostFs } from "../paths/fs.ts";
 import { projectRoot } from "../paths/project.ts";
 import { importFile } from "../paths/import-file.ts";
 
@@ -58,7 +59,7 @@ export async function collectParts( pages: readonly (readonly [ address: string,
 			continue;
 		}
 		const kind = PROJECT_KINDS.find( ( [ , file ] ) => file.test( url ) )?.[0] ?? "element";
-		const hasCss = ( await Deno.stat( new URL( url.replace( /\.tsx$/, ".css" ) ) ).catch( () => null ) )?.isFile === true;
+		const hasCss = await hostFs().isFile( new URL( url.replace( /\.tsx$/, ".css" ) ) );
 		const module = await importFile<{ preview?: unknown }>( new URL( url ) );
 		const preview = typeof module.preview === "function" ? module.preview as () => ComponentChildren : undefined;
 		rows.push( [ kind, decodeURIComponent( url.slice( projectRoot().length ) ), addresses, hasCss, preview ] );

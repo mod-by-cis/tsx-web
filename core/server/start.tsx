@@ -19,6 +19,7 @@ import { type DenoConfig, importMap, katexStylesheet, readDenoConfig } from "../
 import { type ProvidedHljs, type ProvidedKatex, provideHljs, provideKatex } from "../pipes/libraries.ts";
 import { PageShell } from "../page/shell.tsx";
 import { h, type ProvidedPreact, providePreact } from "../preact/bridge.ts";
+import { hostFs } from "../paths/fs.ts";
 import { inProject, setProject } from "../paths/project.ts";
 import { importFile } from "../paths/import-file.ts";
 import { serveAssets } from "./assets.ts";
@@ -81,7 +82,7 @@ interface LayoutModule {
 
 /** [adres, plik] każdego index.tsx w katalogu i podkatalogach; folder zaczynający się od „_” nie jest adresem. */
 async function* findPages( directory: URL, address: string ): AsyncGenerator<readonly [ address: string, file: URL ]> {
-	for await ( const entry of Deno.readDir( directory ) ) {
+	for await ( const entry of hostFs().readDir( directory ) ) {
 		if ( entry.isFile && entry.name === "index.tsx" ) yield [ address === "" ? "/" : address, new URL( "index.tsx", directory ) ];
 		else if ( entry.isDirectory && !entry.name.startsWith( "_" ) ) yield* findPages( new URL( `${encodeURIComponent( entry.name )}/`, directory ), `${address}/${entry.name}` );
 	}

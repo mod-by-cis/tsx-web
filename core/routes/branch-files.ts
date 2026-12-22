@@ -4,6 +4,7 @@
 // ORCID: https://orcid.org/0009-0009-2907-3792
 // Repository: https://github.com/mod-by-cis/tsx-web
 
+import { hostFs } from "../paths/fs.ts";
 import { inProject } from "../paths/project.ts";
 
 /**
@@ -13,9 +14,13 @@ import { inProject } from "../paths/project.ts";
 export async function branchFiles( pageFile: URL, name: string ): Promise<URL[]> {
 	const root = inProject( "web/routes/" ).href;
 	const found: URL[] = [];
-	for ( let folder = new URL( "./", pageFile ); folder.href.startsWith( root ); folder = new URL( "../", folder ) ) {
+	for (
+		let folder = new URL( "./", pageFile );
+		folder.href.startsWith( root );
+		folder = new URL( "../", folder )
+	) {
 		const file = new URL( name, folder );
-		if ( ( await Deno.stat( file ).catch( () => null ) )?.isFile ) found.unshift( file );
+		if ( await hostFs().isFile( file ) ) found.unshift( file );
 		if ( folder.href === root ) break;
 	}
 	return found;

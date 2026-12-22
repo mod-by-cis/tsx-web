@@ -27,6 +27,7 @@ import { codeText } from "./code-text.ts";
 import guidebarCss from "../routes/guidebar.css" with { type: "text" };
 import pageCss from "./shell.css" with { type: "text" };
 import { getPart, isPart, type PartAddress } from "./parts.ts";
+import { hostFs } from "../paths/fs.ts";
 import { inProject, projectRoot } from "../paths/project.ts";
 
 /** [warstwa, plik]: X.<końcówka>.tsx gdziekolwiek w projekcie → jego X.<końcówka>.css w warstwie. */
@@ -40,7 +41,7 @@ const KINDS = [
 	file: RegExp,
 ])[];
 
-/** Ożywiany komponent: jego kod idzie do przeglądarki (core/loader/partial-hydration-modules.ts). */
+/** Ożywiany komponent: jego kod idzie do przeglądarki (infra/deno/sytax/partial-hydration-modules.ts). */
 export const HYDRATION_FILE = /\.hydration\.tsx$/;
 
 /** Folder, którego serwer nie przetwarza, tylko podaje pliki takie, jakie są. */
@@ -121,7 +122,7 @@ const COMPONENT_CSS = /(?:\.(?:elements?|hydration|pipes?|fragments?)|^_layout)\
 /** Pomijamy foldery ukryte i zaczynające się od „_” (np. trash/), dist/ i web/assets/. */
 async function orphanCssIn( directory: URL ): Promise<string[]> {
 	const result: string[] = [];
-	for await ( const entry of Deno.readDir( directory ) ) {
+	for await ( const entry of hostFs().readDir( directory ) ) {
 		if ( entry.isDirectory ) {
 			const url = new URL( `${encodeURIComponent( entry.name )}/`, directory );
 			if (
@@ -265,17 +266,12 @@ function localModule( spec: string, importer: string ): string | null {
 }
 
 /** Treść pliku albo null, gdy go nie ma (CSS jest opcjonalny). */
-async function readText( url: URL ): Promise<string | null> {
-	try {
-		return await Deno.readTextFile( url );
-	} catch ( error ) {
-		if ( error instanceof Deno.errors.NotFound ) return null;
-		throw error;
-	}
+function readText( url: URL ): Promise<string | null> {
+	return hostFs().readTextFile( url );
 }
 
-async function exists( url: URL ): Promise<boolean> {
-	return ( await readText( url ) ) !== null;
+function exists( url: URL ): Promise<boolean> {
+	return hostFs().isFile( url );
 }
 
 /** @layer nazwa { … } z niepustych części; "" gdy nic nie ma. */

@@ -18,7 +18,7 @@ export const PACKAGE_ROOT: string = new URL( "../../", import.meta.url ).href;
 /** Przedrostek adresów paczki na stronie, np. /@tsx-web/core/page/partial-hydration-runtime.ts. */
 export const PACKAGE_PATH = "/@tsx-web/";
 
-/** Moduł, od którego zaczyna przeglądarka; nie jest plikiem, jego treść tworzy core/loader/partial-hydration-modules.ts. */
+/** Moduł, od którego zaczyna przeglądarka; nie jest plikiem, jego treść tworzy infra/deno/sytax/partial-hydration-modules.ts. */
 export const BROWSER_START = `${PACKAGE_PATH}start.ts` as const;
 
 /** Adres na stronie → adres pliku: /@tsx-web/… w paczce, reszta w projekcie. */

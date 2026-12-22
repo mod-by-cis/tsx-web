@@ -23,6 +23,7 @@
 	// "importMap": "./mapping_imports.json",
 	"publish": {
 		"exclude": [
+			"!templates/types/",
 			"!types/",
 			"This.toml",
 			"CLAUDE.md",
@@ -34,6 +35,7 @@
 		]
 	},
 	"exclude": [
+		"templates/types/",
 		"types/",
 		"trash/"
 	],

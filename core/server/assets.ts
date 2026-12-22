@@ -5,9 +5,10 @@
 // Repository: https://github.com/mod-by-cis/tsx-web
 
 import type { MiddlewareHandler } from "@hono/hono";
+import { hostFs } from "../paths/fs.ts";
 
 /**
- * Podaje pliki z podanego katalogu (np. web/assets/: obrazy, czcionki, style), wyłącznie na API Deno.
+ * Podaje pliki z podanego katalogu (np. web/assets/: obrazy, czcionki, style) przez adapter `HostFs`.
  * Ścieżka katalogu jest adresem URL (zwykle względem import.meta.url), więc nie zależy
  * od katalogu roboczego. Zapytanie spoza katalogu (np. /../deno.json) → dalej (404).
  * `cache-control: no-cache`: przeglądarka zawsze pyta o świeżą wersję — edycja na żywo.
@@ -17,14 +18,12 @@ export function serveAssets( directory: URL ): MiddlewareHandler {
 	return async ( c, next ) => {
 		const file = new URL( "." + c.req.path, base );
 		if ( !file.href.startsWith( base.href ) ) return await next();
-		try {
-			if ( !( await Deno.stat( file ) ).isFile ) return await next();
-			const { readable } = await Deno.open( file );
-			return c.body( readable, 200, { "content-type": contentType( file.pathname ), "cache-control": "no-cache" } );
-		} catch ( error ) {
-			if ( error instanceof Deno.errors.NotFound ) return await next();
-			throw error;
-		}
+		const readable = await hostFs().openFileStream( file );
+		if ( readable === null ) return await next();
+		return c.body( readable, 200, {
+			"content-type": contentType( file.pathname ),
+			"cache-control": "no-cache",
+		} );
 	};
 }
 
@@ -49,5 +48,8 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
 
 function contentType( path: string ): string {
 	const dot = path.lastIndexOf( "." );
-	return ( dot >= 0 ? CONTENT_TYPES[path.slice( dot + 1 ).toLowerCase()] : undefined ) ?? "application/octet-stream";
+	return (
+		( dot >= 0 ? CONTENT_TYPES[path.slice( dot + 1 ).toLowerCase()] : undefined )
+			?? "application/octet-stream"
+	);
 }

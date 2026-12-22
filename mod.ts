@@ -9,6 +9,7 @@
  */
 
 import {
+	denoFs,
 	DOCTOR_ARG,
 	exit,
 	exportPages,
@@ -24,8 +25,9 @@ import {
 	runCli,
 	runSiteChecks,
 	type ServerAddress,
-} from "./cli/deno-new/runtime.ts";
+} from "./infra/deno/runtime.ts";
 import { registerParts } from "./core/page/parts.ts";
+import { provideFs } from "./core/paths/fs.ts";
 import { createEngine, type Engine, loadPages, type Provided } from "./core/server/start.tsx";
 import { isDevMode, setDevMode } from "./core/server/mode.ts";
 import { errorPage } from "./core/page/error-page.ts";
@@ -45,13 +47,14 @@ export interface Server {
 }
 
 /**
- * Uruchamia stronę projektu. Tu spotykają się silnik (core/), polecenia (cli/deno-new/) i elementy (elements/).
+ * Uruchamia stronę projektu. Tu spotykają się silnik (core/), polecenia (infra/deno/) i elementy (elements/).
  */
 export async function start(
 	startFile: string,
 	provided: Provided,
 ): Promise<Server> {
 	const args = getArgs();
+	provideFs( denoFs );
 	registerParts( ELEMENTS );
 	if ( args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, args.slice( 1 ) );
 	if ( args[0] === ROUTES_ARG ) {

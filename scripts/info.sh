@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-out_file="../branch_dist/info.txt"
+out_file="../branch_dist/conf/info.txt"
 mkdir -p "$(dirname "$out_file")"
 
 sha=$(git rev-parse --short HEAD 2>/dev/null || echo "local")

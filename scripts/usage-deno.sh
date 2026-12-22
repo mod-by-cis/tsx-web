@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-out_dir="../branch_dist"
+out_dir="../branch_dist/conf"
 mkdir -p "$out_dir"
 sha=$(git rev-parse --short HEAD 2>/dev/null || echo "local")
 
@@ -389,20 +389,14 @@ generate_report() {
 
   for target in "$@"; do
     case "$target" in
-      dir-ts:*)
-        local dir="${target#dir-ts:}"
-        if [ -d "$dir" ]; then
-          find "$dir" -type f -name '*.ts' -print0 | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
-            awk -v file="$f" -f "$awk_scan" "$f" >> "$raw_tmp"
-          done
-        fi
-        ;;
       dir-tstsx:*)
         local dir="${target#dir-tstsx:}"
         if [ -d "$dir" ]; then
-          find "$dir" -type f \( -name '*.ts' -o -name '*.tsx' \) -print0 | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
-            awk -v file="$f" -f "$awk_scan" "$f" >> "$raw_tmp"
-          done
+          find "$dir" -type f \( -name '*.ts' -o -name '*.tsx' \) '!' -name '*_backup.*' -print0 \
+            | LC_ALL=C sort -z \
+            | while IFS= read -r -d '' f; do
+                awk -v file="$f" -f "$awk_scan" "$f" >> "$raw_tmp"
+              done
         fi
         ;;
       *)
@@ -416,28 +410,25 @@ generate_report() {
   LC_ALL=C sort -t$'\t' -k1,1 -k2,2 -k3,3n -k4,4n "$raw_tmp" | awk -f "$awk_fmt" >> "$out_file"
 }
 
+# 1. infra + punkty wejścia
 generate_report \
-  "$out_dir/uasge-deno-in_cli_deno-old.txt" \
-  "./mod.ts, ./cli/deno-old/**/*.ts" \
-  "./mod.ts" "dir-ts:./cli/deno-old"
+  "$out_dir/usage-deno-in_infra.txt" \
+  "./mod.ts, ./mod-new.ts, ./infra/**/*.{ts|tsx}" \
+  "./mod.ts" "./mod-new.ts" "dir-tstsx:./infra"
 
+# 2. core + mod.ts + mapping
 generate_report \
-  "$out_dir/uasge-deno-in_cli_deno-new.txt" \
-  "./mod-new.ts, ./cli/deno-new/**/*.ts" \
-  "./mod-new.ts" "dir-ts:./cli/deno-new"
+  "$out_dir/usage-deno-in_core_mapping.txt" \
+  "./mod.ts, ./core/**/*.{ts|tsx}, ./mapping/**/*.{ts|tsx}" \
+  "./mod.ts" "dir-tstsx:./core" "dir-tstsx:./mapping"
 
+# 3. elements
 generate_report \
-  "$out_dir/uasge-deno-in_core.txt" \
-  "./mod-new.ts, ./mod.ts, ./core/**/*.{ts|tsx}" \
-  "./mod-new.ts" "./mod.ts" "dir-tstsx:./core"
-
-generate_report \
-  "$out_dir/uasge-deno-in_other.txt" \
-  "./{elements|mapping|templates}/**/*.{ts|tsx}" \
-  "dir-tstsx:./elements" "dir-tstsx:./mapping" "dir-tstsx:./templates"
+  "$out_dir/usage-deno-in_elements.txt" \
+  "./elements/**/*.{ts|tsx}" \
+  "dir-tstsx:./elements"
 
 wc -l -c \
-  "$out_dir/uasge-deno-in_cli_deno-old.txt" \
-  "$out_dir/uasge-deno-in_cli_deno-new.txt" \
-  "$out_dir/uasge-deno-in_core.txt" \
-  "$out_dir/uasge-deno-in_other.txt"
+  "$out_dir/usage-deno-in_infra.txt" \
+  "$out_dir/usage-deno-in_core_mapping.txt" \
+  "$out_dir/usage-deno-in_elements.txt"
