@@ -27,7 +27,7 @@ import { ASSETS, HYDRATION_FILE, orphanCss, pageStyles, shellCss, usedModules } 
 import { findLayouts } from "../routes/layouts.ts";
 import { collectParts, PARTS_PATH, PartsOverview } from "../routes/parts-overview.tsx";
 import { checkStateScope, findStates } from "../routes/state-scope.ts";
-import { prepareBrowserModules } from "../loader/partial-hydration-modules.ts";
+import { prepareBrowserModules } from "../../infra/deno/syntax/partial-hydration-modules.ts";
 import type { ComponentChildren, FunctionComponent, VNode } from "../preact/types.ts";
 
 /** Biblioteki, które projekt podaje silnikowi (powód: core/preact/bridge.ts). */

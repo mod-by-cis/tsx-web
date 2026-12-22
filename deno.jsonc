@@ -24,7 +24,6 @@
 	"publish": {
 		"exclude": [
 			"!templates/types/",
-			"!types/",
 			"This.toml",
 			"CLAUDE.md",
 			".github/",

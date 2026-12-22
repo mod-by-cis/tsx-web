@@ -120,6 +120,7 @@ export async function orphanCss(): Promise<string[]> {
 const COMPONENT_CSS = /(?:\.(?:elements?|hydration|pipes?|fragments?)|^_layout)\.css$/;
 
 /** Pomijamy foldery ukryte i zaczynające się od „_” (np. trash/), dist/ i web/assets/. */
+/** Pomijamy foldery ukryte i zaczynające się od „_”, a także trash/, dist/ i web/assets/. */
 async function orphanCssIn( directory: URL ): Promise<string[]> {
 	const result: string[] = [];
 	for await ( const entry of hostFs().readDir( directory ) ) {
@@ -127,6 +128,7 @@ async function orphanCssIn( directory: URL ): Promise<string[]> {
 			const url = new URL( `${encodeURIComponent( entry.name )}/`, directory );
 			if (
 				/^[._]/.test( entry.name )
+				|| url.href === inProject( "trash/" ).href
 				|| url.href === inProject( "dist/" ).href
 				|| url.href === inProject( ASSETS ).href
 			) continue;

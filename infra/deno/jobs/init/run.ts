@@ -26,7 +26,7 @@ import { readTypeFile, TYPE_FILES } from "../fix-types/type-files.ts";
 import { cliArgs, pickedFlags, printDryRun, stringOption } from "../shared.ts";
 
 /** Własny deno.jsonc paczki: import jako tekst, bo import `type: "json"` nie przyjmuje komentarzy JSONC. */
-const packageConfig = parse( packageConfigText ) as {
+const packageConfig = parse( packageConfigText ) as unknown as {
 	readonly version: string;
 	readonly fmt: Readonly<Record<string, unknown>>;
 };
@@ -143,7 +143,7 @@ export async function projectDenoJson(
 			return [
 				file,
 				( parse( await Deno.readTextFile( `${directory}/${file}` ) )
-					?? {} ) as Partial<DenoJson>,
+					?? {} ) as unknown as Partial<DenoJson>,
 			];
 		} catch ( error ) {
 			if ( !( error instanceof Deno.errors.NotFound ) ) throw error;
