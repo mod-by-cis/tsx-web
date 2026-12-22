@@ -9,7 +9,7 @@
  */
 
 import { orphanCss } from "../../../../core/page/styles.ts";
-import { prepareBrowserModules } from "../../../../infra/deno/syntax/partial-hydration-modules.ts";
+import { prepareBrowserModules } from "../../syntax/partial-hydration-modules.ts";
 import { type LoadedSite, loadPages, type Provided } from "../../../../core/server/start.tsx";
 import { compareTypes } from "../fix-types/type-files.ts";
 import { continueCounts, finish, FOUND_ERRORS, note, parseDoctorLang, pickText, report, stopped } from "./report.ts";

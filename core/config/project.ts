@@ -10,7 +10,7 @@
  *   lang = "pl"                               ← <html lang="…">
  *   title = "LEKTURA"                         ← <title> strony, która nie eksportuje własnego `title`
  *   browser-imports = [ "preact", "preact/" ] ← biblioteki z deno.json dostępne w ożywianych komponentach
- *   loader = "@deno/loader with node:fs"      ← albo "loader without node": całkowicie bez Node (infra/deno/sytax/select.ts)
+ *   loader = "@deno/loader with node:fs"      ← albo "loader without node": całkowicie bez Node (infra/deno/syntax/select.ts)
  *
  *   [dev]                                     ← tylko w deno task dev (core/server/mode.ts)
  *   warn-only = [ "guide" ]                   ← sprawdzenia, które zamiast zatrzymać start dają ostrzeżenie
@@ -87,7 +87,6 @@ const VALIDATORS = {
 
 const isConfigKey = ( key: string ): key is keyof Config => Object.hasOwn( DEFAULT_CONFIG, key );
 
-/** Ustawienia projektu. Nieznany klucz (np. literówka) i zły typ wartości zatrzymują start. */
 /** Ustawienia projektu. Nieznany klucz (np. literówka) i zły typ wartości zatrzymują start. */
 export async function readConfig(): Promise<Config> {
 	const text = await hostFs().readTextFile( inProject( CONFIG_FILE ) );

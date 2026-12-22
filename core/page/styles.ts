@@ -9,7 +9,7 @@
  *
  *   shell     core/page/shell.css (w paczce) — baza każdej strony
  *             core/routes/guidebar.css (w paczce) — nawigacja każdej strony
- *   element   Tec, Tex, Title i elementy z paczki — części, których strona używa (core/page/parts.ts)
+ *   element   Tec, Tex i elementy z paczki — części, których strona używa (core/page/parts.ts)
  *             X.element(s).css, X.hydration.css, X.pipe(s).css — komponenty, których strona używa
  *   fragment  X.fragment(s).css                  — fragmenty, których strona używa
  *   layout    web/routes/…/_layout.css           — ramy gałęzi, od zewnętrznej do wewnętrznej
