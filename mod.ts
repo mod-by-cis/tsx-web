@@ -32,6 +32,7 @@ import { createEngine, type Engine, loadPages, type Provided } from "./core/serv
 import { isDevMode, setDevMode } from "./core/server/mode.ts";
 import { errorPage } from "./core/page/error-page.ts";
 import { ELEMENTS } from "./elements/parts.ts";
+import { CONTROLS } from "./controls/parts.ts";
 
 export type { Provided } from "./core/server/start.tsx";
 export type { AnyFunction, ProvidedPreact } from "./core/preact/bridge.ts";
@@ -56,6 +57,7 @@ export async function start(
 	const args = getArgs();
 	provideFs( denoFs );
 	registerParts( ELEMENTS );
+	registerParts( CONTROLS );
 	if ( args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, args.slice( 1 ) );
 	if ( args[0] === ROUTES_ARG ) {
 		const [ [ , defaultTitle ], , , , , , routes ] = await loadPages(

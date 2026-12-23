@@ -26,12 +26,13 @@ export const PART_ALIASES = [
 	[ "@u/", "elements/universal/" ], // elementy, które działają wszędzie
 	[ "@h/", "elements/hydration/" ], // elementy, które wymagają ożywiania
 	[ "@p/", "pipes/" ], // rury (rozszerzenia składni): tec, tex
+	[ "@c/", "controls/" ], // kontrole widoku 2D i 3D (same .ts, bez wyglądu)
 ] as const;
 
 /** Grupa części: [przedrostek, początek adresu w `exports`]. */
 export type PartGroup = (typeof PART_ALIASES)[number];
 
-/** Przedrostek grupy części: "@u/", "@h/" albo "@p/". */
+/** Przedrostek grupy części: "@u/", "@h/", "@p/" albo "@c/". */
 export type PartAlias = PartGroup[0];
 
 /** Adres importu części, np. "@cis/tsx-web/pipes/tec" albo jej skrót, np. "@p/tec". */

@@ -82,6 +82,7 @@ z autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 | `../branch_main/.vscode/`   | ustawienia edytora (`settings.json`)                                                                                                        |
 | `../branch_main/core/`      | silnik niezależny od `Deno.*`; podzielony według odpowiedzialności: `server/`, `routes/`, `page/`, `pipes/`, `config/`, `paths/`, `preact/` |
 | `../branch_main/elements/`  | elementarne rozszerzenia HTML w dwóch grupach: `universal/` i `hydration/`; rejestrowane przez `elements/parts.ts`                          |
+| `../branch_main/controls/`  | kontrole widoku 2D (`d2/`) i 3D (`d3/`): same `.ts`, handlery pod suwaki i blokady, bez wyglądu; skrót `@c/`                                |
 | `../branch_main/examples/`  | folder na przykłady; wykluczony z JSR                                                                                                       |
 | `../branch_main/infra/`     | adaptery środowisk uruchomieniowych: `deno/` (aktywny), `ende/` (pusty `.gitkeep`), `rust/` (pusty `.gitkeep`)                              |
 | `../branch_main/mapping/`   | spis bibliotek z esm.sh (karty: wersja, wiersze `imports`, punkty wejścia, kto używa) — dane, nie importy                                   |
@@ -93,8 +94,8 @@ z autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 | `../branch_wiki/`           | dokumentacja w formie GitHub Wiki; osobne repozytorium Git                                                                                  |
 | `../branch_dist/`           | (github tree, gałąź dist) tu trafiają rezultaty/ bundle z niektórych skryptów aby nie zaśmiecać głównej gałęzi                              |
 
-Pliki główne: `mod.ts` (łączy `core/`, `infra/deno/` i `elements/`, eksportuje `start` i uruchamia `runCli()`), `deno.jsonc`, `deno.lock`, `CLAUDE.md`, `LICENSE`, `README.md`,
-`roadmap.md`, `.gitattributes`, `.gitignore`.
+Pliki główne: `mod.ts` (łączy `core/`, `infra/deno/`, `elements/` i `controls/`, eksportuje `start` i uruchamia `runCli()`), `deno.jsonc`, `deno.lock`, `CLAUDE.md`, `LICENSE`,
+`README.md`, `roadmap.md`, `.gitattributes`, `.gitignore`.
 
 ### `core/`
 
@@ -241,12 +242,13 @@ Elementarne rozszerzenia HTML w dwóch grupach (nazwy mają po 9 liter):
 - `elements/hydration/` — działają tylko w ożywianym komponencie (na serwerze rysują pusty kontener). Skrót w importach: `@h/<nazwa>`.
 
 Skróty to wpisy przedrostków w `imports` projektu, które dopisuje `init`: `"@u/": "jsr:/@cis/tsx-web@^…/elements/universal/"`, `"@h/": "…/elements/hydration/"` i
-`"@p/": "…/pipes/"` (rury: `@p/tec`, `@p/tex`). Adres `jsr:/` z ukośnikiem, inaczej Deno nie złoży przedrostka z resztą adresu. Lista skrótów: `PART_ALIASES` w `core/page/parts.ts`
-(drugie pole to początek adresu w `exports`, nie folder). Każda część jest zarejestrowana pod oboma adresami (funkcja `aliased()`), żeby silnik znalazł jej CSS i plik dla
-przeglądarki niezależnie od tego, który adres napisał użytkownik. Kod silnika sprawdza użycie części przez `usesPart()`, nie przez porównanie napisów.
+`"@p/": "…/pipes/"` (rury: `@p/tec`, `@p/tex`), a także `"@c/": "…/controls/"` (kontrole widoku, patrz `controls/`). Adres `jsr:/` z ukośnikiem, inaczej Deno nie złoży przedrostka
+z resztą adresu. Lista skrótów: `PART_ALIASES` w `core/page/parts.ts` (drugie pole to początek adresu w `exports`, nie folder). Każda część jest zarejestrowana pod oboma adresami
+(funkcja `aliased()`), żeby silnik znalazł jej CSS i plik dla przeglądarki niezależnie od tego, który adres napisał użytkownik. Kod silnika sprawdza użycie części przez
+`usesPart()`, nie przez porównanie napisów.
 
-Kształt liter skrótów: zajęte `@u`, `@h`, `@p` — litery o podobnym kształcie, łatwe do zapamiętania. Przyszłe skróty bierzemy tylko z liter o tym samym kształcie: wolne `@q`, `@o`,
-`@d`, `@c`, `@b`, `@n`, `@g`, ewentualnie `@s`. Innych liter na skróty nie używamy.
+Kształt liter skrótów: zajęte `@u`, `@h`, `@p`, `@c` — litery o podobnym kształcie, łatwe do zapamiętania. Przyszłe skróty bierzemy tylko z liter o tym samym kształcie: wolne `@q`,
+`@o`, `@d`, `@b`, `@n`, `@g`, ewentualnie `@s`. Innych liter na skróty nie używamy.
 
 `elements/universal/`:
 
@@ -269,6 +271,35 @@ Kształt liter skrótów: zajęte `@u`, `@h`, `@p` — litery o podobnym kształ
 
 Nowy element trzeba dopisać w `elements/parts.ts` (stała `ELEMENTS`, funkcja `aliased()` daje oba adresy), w `exports` w `deno.jsonc` i w `templates/types/tsx-web.d.ts.txt` (moduł
 pełny i moduł skrótu `@u/…` albo `@h/…`).
+
+### `controls/`
+
+Kontrole widoku, niezależne od tego, co widok pokazuje; ważne jest tylko, czy widok jest 2D, czy 3D. Same pliki `.ts` (bez `.tsx`): handlery do podpięcia pod suwaki, przyciski,
+kółka i blokady, bez suwaków z wyglądem. Skrót w importach: `@c/<ścieżka>`, np. `@c/d2/view`.
+
+- `pointer-off.ts` (`PointerOff`): blokady `offMov` (przesuwanie i zoom) i `offRot` (obrót). Blokada wyłącza tylko reakcję na mysz i dotyk; suwaki działają dalej.
+- `listeners.ts`: słuchacze zmian (wewnętrzne, bez wpisu w `exports`).
+- `parts.ts` (`CONTROLS`): rejestr kontroli jako części bez CSS; zgłasza go `mod.ts` (`registerParts`). Bez rejestru ożywiany komponent nie dostałby ich plików w przeglądarce. Nową
+  kontrolę trzeba dopisać w `controls/parts.ts`, w `exports` w `deno.jsonc` i w `templates/types/tsx-web.d.ts.txt` (moduł pełny i moduł skrótu `@c/…`).
+
+`controls/d3/` — kamera krąży wokół środka sceny. Liczenie na three: projekt podaje swój moduł (`View3D( THREE, camera, start )`).
+
+- osie ekranu: `axver` (axis vertical), `axhor` (axis horizontal), `axper` (axis perspective);
+- nastawy: `rot_axver`, `rot_axhor`, `rot_axper` (rotation, w stopniach), `mov_axver`, `mov_axhor`, `mov_axper` (movement; `mov_axper` to zbliżanie się i oddalanie, nie osobny
+  zoom), `pov_axper` (point of view: siła perspektywy, kąt widzenia);
+- pliki: `names.ts`, `three-like.ts` (typy tego, czego potrzeba z three), `view.ts` (`View3D`), `pointer.ts` (`Pointer3D`).
+
+`controls/d2/` — układ prawoskrętny: x w prawo, y w górę, kąty rosną przeciwnie do wskazówek zegara. Odwrócenie osi y z SVG i canvas zostaje w środku kodu (`View2D.transform`).
+
+- 12 osi ruchu co π/12, każda z dwoma kierunkami: dodatni to kąt w [0, π), ujemny — w [π, 2π): `mov_xx` (0, π), `mov_xw` (π/12, 13π/12), `mov_wx` (π/6, 7π/6), `mov_ww` (π/4, 5π/4),
+  `mov_wy` (π/3, 4π/3), `mov_yw` (5π/12, 17π/12), `mov_yy` (π/2, 3π/2), `mov_yv` (7π/12, 19π/12), `mov_vy` (2π/3, 5π/3), `mov_vv` (3π/4, 7π/4), `mov_vx` (5π/6, 11π/6), `mov_xv`
+  (11π/12, 23π/12);
+- ruch to krok kamery od miejsca, w którym stoi teraz, w kierunku liczonym od środka kamery względem ekranu; układ x/y rysunku i wcześniejsze kroki nie mają znaczenia;
+- `rot_cp` (center point): obrót wokół środka kamery jako ułamek przy π `[licznik, mianownik]`, zatrzask co π/12;
+- `mov_cp`: zoom wokół środka kamery, skala logarytmiczna (powiększenie = 2^k): przyciski „+” i „−”, uszczypnięcie, rolka myszy;
+- kółko ruchu (`stick.ts`, `Stick2D`): wychylenie w jednym z 24 kierunków (najbliższy wygrywa, w połowie — losowanie), siła wychylenia to prędkość, po puszczeniu wraca na środek;
+- pokrętło obrotu (`knob.ts`, `Knob2D`): widok obraca się o tyle, o ile obrócisz pokrętło, z zatrzaskiem co π/12;
+- pliki: `names.ts`, `pi-fraction.ts`, `view.ts` (`View2D`), `stick.ts`, `knob.ts`, `pointer.ts` (`Pointer2D`).
 
 ### `mapping/`
 
@@ -315,6 +346,16 @@ mapping/
 | `@cis/tsx-web/elements/universal/checkbox` (`@u/checkbox`)   | `elements/universal/Checkbox.elements.tsx`  | serwer i przeglądarka                 |
 | `@cis/tsx-web/elements/universal/slider` (`@u/slider`)       | `elements/universal/Slider.elements.tsx`    | serwer i przeglądarka                 |
 | `@cis/tsx-web/elements/hydration/canvas-3d` (`@h/canvas-3d`) | `elements/hydration/Canvas3D.elements.tsx`  | przeglądarka (serwer: pusty kontener) |
+| `@cis/tsx-web/controls/pointer-off` (`@c/pointer-off`)       | `controls/pointer-off.ts`                   | serwer i przeglądarka                 |
+| `@cis/tsx-web/controls/d2/names` (`@c/d2/names`)             | `controls/d2/names.ts`                      | serwer i przeglądarka                 |
+| `@cis/tsx-web/controls/d2/pi-fraction` (`@c/d2/pi-fraction`) | `controls/d2/pi-fraction.ts`                | serwer i przeglądarka                 |
+| `@cis/tsx-web/controls/d2/view` (`@c/d2/view`)               | `controls/d2/view.ts`                       | serwer i przeglądarka                 |
+| `@cis/tsx-web/controls/d2/stick` (`@c/d2/stick`)             | `controls/d2/stick.ts`                      | serwer i przeglądarka                 |
+| `@cis/tsx-web/controls/d2/knob` (`@c/d2/knob`)               | `controls/d2/knob.ts`                       | serwer i przeglądarka                 |
+| `@cis/tsx-web/controls/d2/pointer` (`@c/d2/pointer`)         | `controls/d2/pointer.ts`                    | przeglądarka                          |
+| `@cis/tsx-web/controls/d3/names` (`@c/d3/names`)             | `controls/d3/names.ts`                      | serwer i przeglądarka                 |
+| `@cis/tsx-web/controls/d3/view` (`@c/d3/view`)               | `controls/d3/view.ts`                       | serwer i przeglądarka                 |
+| `@cis/tsx-web/controls/d3/pointer` (`@c/d3/pointer`)         | `controls/d3/pointer.ts`                    | przeglądarka                          |
 
 Nowy kod w punktach wejścia dostępnych w przeglądarce nie może sięgać do `Deno.*` ani `node:`. Beczki `_ANY.ts` nie wolno importować w kodzie przeglądarki
 (`partial-hydration-modules.ts` zatrzymuje start).

@@ -21,7 +21,17 @@
 		"./elements/universal/input": "./elements/universal/Input.elements.tsx",
 		"./elements/universal/checkbox": "./elements/universal/Checkbox.elements.tsx",
 		"./elements/universal/slider": "./elements/universal/Slider.elements.tsx",
-		"./elements/hydration/canvas-3d": "./elements/hydration/Canvas3D.elements.tsx"
+		"./elements/hydration/canvas-3d": "./elements/hydration/Canvas3D.elements.tsx",
+		"./controls/pointer-off": "./controls/pointer-off.ts",
+		"./controls/d2/names": "./controls/d2/names.ts",
+		"./controls/d2/pi-fraction": "./controls/d2/pi-fraction.ts",
+		"./controls/d2/view": "./controls/d2/view.ts",
+		"./controls/d2/stick": "./controls/d2/stick.ts",
+		"./controls/d2/knob": "./controls/d2/knob.ts",
+		"./controls/d2/pointer": "./controls/d2/pointer.ts",
+		"./controls/d3/names": "./controls/d3/names.ts",
+		"./controls/d3/view": "./controls/d3/view.ts",
+		"./controls/d3/pointer": "./controls/d3/pointer.ts"
 	},
 	"lock": {
 		"path": "./deno.lock"

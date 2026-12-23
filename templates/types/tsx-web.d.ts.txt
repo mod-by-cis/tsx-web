@@ -1012,7 +1012,234 @@ declare module "@cis/tsx-web/elements/hydration/canvas-3d" {
   export function Canvas3D<R extends Canvas3DRenderer>( props: Canvas3DProps<R> ): VNode;
 }
 
-/** Skróty grup części z `imports` projektu (wpisuje je `init`): `@u/…` to `@cis/tsx-web/elements/universal/…`, `@h/…` to `@cis/tsx-web/elements/hydration/…`, `@p/…` to `@cis/tsx-web/pipes/…`. */
+/** Kontrole widoku 2D i 3D: blokady reakcji na mysz i dotyk (suwaki działają dalej). */
+declare module "@cis/tsx-web/controls/pointer-off" {
+  /** Nazwa blokady: `offMov` — bez przesuwania i zoomu myszą i dotykiem, `offRot` — bez obrotu. */
+  export type OffKey = "offMov" | "offRot";
+  /** Stan obu blokad. */
+  export type OffState = Readonly<Record<OffKey, boolean>>;
+  /** Blokady reakcji na mysz i dotyk. */
+  export class PointerOff {
+    constructor( state?: OffState );
+    read(): OffState;
+    set( key: OffKey, value: boolean ): void;
+    toggle( key: OffKey ): void;
+    listen( listener: ( state: OffState ) => void ): () => void;
+  }
+}
+
+/** Kąt jako współczynnik przy π zapisany ułamkiem zwykłym: [licznik, mianownik]. */
+declare module "@cis/tsx-web/controls/d2/pi-fraction" {
+  /** Kąt: [licznik, mianownik] współczynnika przy π. */
+  export type PiFraction = readonly [ num: number, den: number ];
+  /** Skraca ułamek i sprowadza kąt do [0, 2π). */
+  export function piFraction( num: number, den: number ): PiFraction;
+  /** Suma dwóch kątów. */
+  export function addPi( a: PiFraction, b: PiFraction ): PiFraction;
+  /** Kąt w radianach. */
+  export function piRadians( angle: PiFraction ): number;
+  /** Zapis kąta, np. "0", "π/12", "3π/2". */
+  export function piText( angle: PiFraction ): string;
+}
+
+/** Nazwy nastaw widoku 2D: 12 osi ruchu (24 kierunki), mov_cp i rot_cp. */
+declare module "@cis/tsx-web/controls/d2/names" {
+  import type { PiFraction } from "@cis/tsx-web/controls/d2/pi-fraction";
+  /** Oś ruchu 2D. */
+  export type Axis2 = "xx" | "xw" | "wx" | "ww" | "wy" | "yw" | "yy" | "yv" | "vy" | "vv" | "vx" | "xv";
+  /** Nastawa widoku 2D. */
+  export type Control2Key = `mov_${Axis2}` | "mov_cp" | "rot_cp";
+  /** Kierunek: oś i znak (1 — kąt dodatni z listy, -1 — kąt + π). */
+  export type Direction2 = readonly [ axis: Axis2, sign: 1 | -1 ];
+  /** Osie i kąt kierunku dodatniego. */
+  export const AXES2: readonly (readonly [ Axis2, PiFraction ])[];
+  /** Kąt kierunku jako ułamek przy π. */
+  export function directionAngle( direction: Direction2 ): PiFraction;
+  /** Kierunek z numeru 0…23 (co π/12, od 0). */
+  export function directionAt( index: number ): Direction2;
+  /** Krok obrotu `rot_cp`: π/12. */
+  export const ROT_CP_STEP: PiFraction;
+  /** Krok przycisków zoomu `mov_cp` (wykładnik powiększenia 2^k). */
+  export const MOV_CP_STEP: number;
+}
+
+/** Widok 2D: środek kamery, obrót rot_cp (ułamek przy π) i zoom mov_cp (skala logarytmiczna). */
+declare module "@cis/tsx-web/controls/d2/view" {
+  import type { Direction2 } from "@cis/tsx-web/controls/d2/names";
+  import type { PiFraction } from "@cis/tsx-web/controls/d2/pi-fraction";
+  /** Punkt rysunku: [x, y], y w górę. */
+  export type Tuple2 = readonly [ x: number, y: number ];
+  /** Stan widoku 2D. */
+  export interface Reading2 {
+    /** punkt rysunku pod środkiem ekranu */
+    readonly center: Tuple2;
+    /** obrót widoku, ułamek przy π */
+    readonly rot_cp: PiFraction;
+    /** wykładnik powiększenia: powiększenie = 2^mov_cp */
+    readonly mov_cp: number;
+  }
+  /** Przekształcenie rysunek → ekran dla `ctx.setTransform( a, b, c, d, e, f )` i SVG `matrix(a b c d e f)`. */
+  export type Transform2 = readonly [ a: number, b: number, c: number, d: number, e: number, f: number ];
+  /** Kamera 2D. */
+  export class View2D {
+    readonly pixelsPerUnit: number;
+    readonly start: Reading2;
+    constructor( pixelsPerUnit: number, start?: Reading2 );
+    read(): Reading2;
+    reset(): void;
+    scale(): number;
+    step( direction: Direction2, pixels: number ): void;
+    drag( dx: number, dy: number ): void;
+    rotate( steps: number ): void;
+    setRotation( rot_cp: PiFraction ): void;
+    zoomStep( steps: number ): void;
+    zoomBy( k: number ): void;
+    transform( width: number, height: number ): Transform2;
+    listen( listener: ( reading: Reading2 ) => void ): () => void;
+  }
+}
+
+/** Kółko ruchu 2D: wychylenie w jednym z 24 kierunków, prędkość według siły wychylenia. */
+declare module "@cis/tsx-web/controls/d2/stick" {
+  import type { Direction2 } from "@cis/tsx-web/controls/d2/names";
+  import type { View2D } from "@cis/tsx-web/controls/d2/view";
+  /** Kółko ruchu 2D. */
+  export class Stick2D {
+    readonly view: View2D;
+    readonly pixelsPerSecond: number;
+    constructor( view: View2D, pixelsPerSecond: number );
+    get direction(): Direction2 | null;
+    get strength(): number;
+    tilt( dx: number, dy: number, radius: number ): void;
+    release(): void;
+    frame( seconds: number ): void;
+  }
+}
+
+/** Pokrętło obrotu 2D z zatrzaskiem co π/12. */
+declare module "@cis/tsx-web/controls/d2/knob" {
+  import type { View2D } from "@cis/tsx-web/controls/d2/view";
+  /** Pokrętło obrotu 2D. */
+  export class Knob2D {
+    readonly view: View2D;
+    constructor( view: View2D );
+    get steps(): number;
+    grab( dx: number, dy: number ): void;
+    turn( dx: number, dy: number ): void;
+    release(): void;
+  }
+}
+
+/** Mysz i dotyk na scenie 2D: przesuwanie i zoom (offMov), obrót dwoma palcami (offRot). */
+declare module "@cis/tsx-web/controls/d2/pointer" {
+  import type { PointerOff } from "@cis/tsx-web/controls/pointer-off";
+  import type { View2D } from "@cis/tsx-web/controls/d2/view";
+  /** Obsługa myszy i dotyku na elemencie sceny 2D. */
+  export class Pointer2D {
+    readonly el: HTMLElement;
+    readonly view: View2D;
+    readonly off: PointerOff;
+    constructor( el: HTMLElement, view: View2D, off: PointerOff );
+    dispose(): void;
+  }
+}
+
+/** Nazwy nastaw widoku 3D: osie axver, axhor, axper i działania rot, mov, pov. */
+declare module "@cis/tsx-web/controls/d3/names" {
+  /** Oś widoku 3D. */
+  export type Axis3 = "axver" | "axhor" | "axper";
+  /** Nastawa widoku 3D. */
+  export type Control3Key = `rot_${Axis3}` | `mov_${Axis3}` | "pov_axper";
+  /** Wszystkie nastawy, w kolejności paska kamery. */
+  export const CONTROL3_KEYS: readonly Control3Key[];
+  /** Wartości nastaw. */
+  export type Reading3 = Readonly<Record<Control3Key, number>>;
+  /** Granice: bliskość `mov_axper` i kąt widzenia `pov_axper`. */
+  export const LIMITS3: { readonly mov_axper: readonly [ 0.125, 8 ]; readonly pov_axper: readonly [ 1, 100 ] };
+}
+
+/** Widok 3D: kamera krążąca wokół środka sceny, nastawy rot, mov i pov na osiach axver, axhor, axper. */
+declare module "@cis/tsx-web/controls/d3/view" {
+  import type { Axis3, Control3Key, Reading3 } from "@cis/tsx-web/controls/d3/names";
+  /** Wektor 3D (THREE.Vector3). */
+  export interface Vec3Like {
+    x: number;
+    y: number;
+    z: number;
+    set( x: number, y: number, z: number ): Vec3Like;
+    copy( v: Vec3Like ): Vec3Like;
+    clone(): Vec3Like;
+    add( v: Vec3Like ): Vec3Like;
+    sub( v: Vec3Like ): Vec3Like;
+    addScaledVector( v: Vec3Like, s: number ): Vec3Like;
+    dot( v: Vec3Like ): number;
+    applyQuaternion( q: QuatLike ): Vec3Like;
+  }
+  /** Kwaternion (THREE.Quaternion). */
+  export interface QuatLike {
+    x: number;
+    y: number;
+    z: number;
+    w: number;
+    setFromAxisAngle( axis: Vec3Like, angle: number ): QuatLike;
+    premultiply( q: QuatLike ): QuatLike;
+    normalize(): QuatLike;
+  }
+  /** Kamera z perspektywą (THREE.PerspectiveCamera). */
+  export interface CameraLike {
+    readonly position: Vec3Like;
+    readonly quaternion: QuatLike;
+    readonly up: Vec3Like;
+    fov: number;
+    near: number;
+    far: number;
+    lookAt( target: Vec3Like ): void;
+    updateProjectionMatrix(): void;
+  }
+  /** Moduł three: konstruktory wektora i kwaternionu. */
+  export interface ThreeLike {
+    readonly Vector3: new( x?: number, y?: number, z?: number ) => Vec3Like;
+    readonly Quaternion: new() => QuatLike;
+  }
+  /** Punkt albo kierunek: [x, y, z]. */
+  export type Tuple3 = readonly [ x: number, y: number, z: number ];
+  /** Widok początkowy: położenie kamery względem środka sceny i kąt widzenia. */
+  export interface Start3 {
+    readonly position: Tuple3;
+    readonly pov_axper: number;
+  }
+  /** Kamera krążąca wokół środka sceny. */
+  export class View3D {
+    readonly three: ThreeLike;
+    readonly camera: CameraLike;
+    readonly start: Start3;
+    constructor( three: ThreeLike, camera: CameraLike, start: Start3 );
+    set center( center: Tuple3 );
+    reset(): void;
+    read(): Reading3;
+    set( key: Control3Key, value: number ): void;
+    rotate( axis: Axis3, degrees: number ): void;
+    move( axhor: number, axver: number ): void;
+    viewHeight(): number;
+    listen( listener: ( reading: Reading3 ) => void ): () => void;
+  }
+}
+
+/** Mysz i dotyk na scenie 3D: obrót, przesunięcie i zbliżanie, z blokadami offRot i offMov. */
+declare module "@cis/tsx-web/controls/d3/pointer" {
+  import type { PointerOff } from "@cis/tsx-web/controls/pointer-off";
+  import type { View3D } from "@cis/tsx-web/controls/d3/view";
+  /** Obsługa myszy i dotyku na elemencie sceny 3D. */
+  export class Pointer3D {
+    readonly el: HTMLElement;
+    readonly view: View3D;
+    readonly off: PointerOff;
+    constructor( el: HTMLElement, view: View3D, off: PointerOff );
+    dispose(): void;
+  }
+}
+
+/** Skróty grup części z `imports` projektu (wpisuje je `init`): `@u/…` to `@cis/tsx-web/elements/universal/…`, `@h/…` to `@cis/tsx-web/elements/hydration/…`, `@p/…` to `@cis/tsx-web/pipes/…`, `@c/…` to `@cis/tsx-web/controls/…`. */
 declare module "@u/table" {
   export * from "@cis/tsx-web/elements/universal/table";
 }
@@ -1045,6 +1272,36 @@ declare module "@u/slider" {
 }
 declare module "@h/canvas-3d" {
   export * from "@cis/tsx-web/elements/hydration/canvas-3d";
+}
+declare module "@c/pointer-off" {
+  export * from "@cis/tsx-web/controls/pointer-off";
+}
+declare module "@c/d2/names" {
+  export * from "@cis/tsx-web/controls/d2/names";
+}
+declare module "@c/d2/pi-fraction" {
+  export * from "@cis/tsx-web/controls/d2/pi-fraction";
+}
+declare module "@c/d2/view" {
+  export * from "@cis/tsx-web/controls/d2/view";
+}
+declare module "@c/d2/stick" {
+  export * from "@cis/tsx-web/controls/d2/stick";
+}
+declare module "@c/d2/knob" {
+  export * from "@cis/tsx-web/controls/d2/knob";
+}
+declare module "@c/d2/pointer" {
+  export * from "@cis/tsx-web/controls/d2/pointer";
+}
+declare module "@c/d3/names" {
+  export * from "@cis/tsx-web/controls/d3/names";
+}
+declare module "@c/d3/view" {
+  export * from "@cis/tsx-web/controls/d3/view";
+}
+declare module "@c/d3/pointer" {
+  export * from "@cis/tsx-web/controls/d3/pointer";
 }
 declare module "@p/tec" {
   export * from "@cis/tsx-web/pipes/tec";
