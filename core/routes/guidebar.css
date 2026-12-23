@@ -1,9 +1,10 @@
 /*
  * @project-metadata
- * Path: core/routes/guidebar.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./core/routes/guidebar.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style dyspozytora (guidebar): belka główna i belki otwartej gałęzi.
  */
 
 /* core/routes/guidebar.tsx — nawigacja: belka główna i belki otwartej gałęzi pod nią */
@@ -11,13 +12,14 @@
 	position: sticky;
 	top: 0;
 	z-index: 100;
-	/* szerokość treści strony (.page: 54rem i po 1rem odstępu na wąskim ekranie) */
-	width: min(54rem, 100% - 2rem);
+	/* szerokość treści strony (.page: --page-max-width i po 1rem odstępu na wąskim ekranie) */
+	width: min(var(--page-max-width), 100% - 2rem);
 	margin-inline: auto;
 	/* półprzezroczyste tło strony + rozmycie treści przewijanej pod nawigacją */
-	background-color: rgb(16 17 22 / 0.75);
-	backdrop-filter: blur(12px) saturate(1.4);
-	border-bottom: 1px solid rgb(255 255 255 / 0.08);
+	background-color: var(--theme-glass);
+	-webkit-backdrop-filter: var(--blur-glass);
+	backdrop-filter: var(--blur-glass);
+	border-bottom: 1px solid var(--theme-border);
 }
 
 .guidebar-belka {
@@ -28,10 +30,10 @@
 	white-space: nowrap;
 	padding: 0.5rem 1rem;
 	/* każdy poziom niżej trochę jaśniejszy; otwarta zakładka ma kolor belki pod nią */
-	background-color: rgb(255 255 255 / calc(var(--glebokosc, 0) * 0.04));
+	background-color: color-mix(in srgb, var(--theme-fg-strong) calc(var(--glebokosc, 0) * 4%), transparent);
 	/* cienki ciemny pasek przewijania; dojechanie do końca belki nie przewija strony */
 	scrollbar-width: thin;
-	scrollbar-color: #3a3d4a transparent;
+	scrollbar-color: var(--theme-scrollbar) transparent;
 	overscroll-behavior-x: contain;
 	/* przy przewijaniu belka zatrzymuje się na początku elementu */
 	scroll-snap-type: x proximity;
@@ -47,43 +49,43 @@
 		scroll-snap-align: start;
 		padding: 0.35rem 0.8rem;
 		border: 0;
-		border-radius: 999px;
+		border-radius: var(--radius-pill);
 		background: none;
-		color: #9a9ba3;
+		color: var(--theme-fg-nav);
 		font: inherit;
 		font-size: 0.9rem;
 		font-weight: 500;
 		text-decoration: none;
 		cursor: pointer;
-		transition: color 0.15s, background-color 0.15s;
+		transition: color var(--transition-fast), background-color var(--transition-fast);
 	}
 	& a:hover,
 	& button:hover {
-		color: #e4e4e6;
-		background-color: rgb(255 255 255 / 0.06);
+		color: var(--theme-fg-strong);
+		background-color: var(--theme-surface-hover);
 	}
 	& a:focus-visible,
 	& button:focus-visible {
-		outline: 2px solid #4f85d8;
+		outline: 2px solid var(--theme-accent);
 		outline-offset: -2px;
 	}
 	/* bieżąca strona */
 	& [aria-current="page"] {
-		color: #fff;
-		background-color: rgb(79 133 216 / 0.22);
-		box-shadow: inset 0 0 0 1px rgb(79 133 216 / 0.45);
+		color: var(--theme-fg-bright);
+		background-color: var(--theme-accent-bg);
+		box-shadow: inset 0 0 0 1px var(--theme-accent-border);
 	}
 	/* otwarta grupa: zakładka zlana z belką pod nią (sięga do dolnej krawędzi swojej belki) */
 	& .guidebar-otwarty,
 	& .guidebar-otwarty:hover {
 		margin-bottom: -0.5rem;
 		padding-bottom: calc(0.35rem + 0.5rem);
-		border-radius: 0.5rem 0.5rem 0 0;
-		color: #e4e4e6;
-		background-color: rgb(255 255 255 / 0.04);
+		border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+		color: var(--theme-fg-strong);
+		background-color: var(--theme-surface);
 	}
 	& .guidebar-otwarty[aria-current="page"] {
-		color: #fff;
+		color: var(--theme-fg-bright);
 	}
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,23 +1,38 @@
 <!--
   @project-metadata
-  Path: CLAUDE.md
-  Author: Jan Roman Cisowski
-  ORCID: https://orcid.org/0009-0009-2907-3792
-  Repository: https://github.com/mod-by-cis/tsx-web
+  @path ./CLAUDE.md
+  @author Jan Roman Cisowski
+  @see https://orcid.org/0009-0009-2907-3792
+  @see https://github.com/mod-by-cis/tsx-web
+  @description Instrukcje, zasady i aktualna struktura repozytorium tsx-web.
 -->
 
 # Meta Framework TSX-WEB
 
 Plik dla Claude. ⚠️ Przeczytaj go przed każdą pracą w tym repozytorium.
 
-Opisuje strukturę ustaloną przez autora.
+Opisuje aktualną strukturę i zasady ustalone przez autora.
 
 ## Stan
 
-Struktura jest **wdrożona** w kodzie 17 grudnia 2026; projekt użytkownika (`web/`, końcówki, `_layout`, `_state`) 18 grudnia 2026. Każdą następną zmianę układu najpierw ustal z
-autorem i zapisz tutaj, dopiero potem zmieniaj kod.
+Zsynchronizowany ze stanem repozytorium w commicie `3235bd5` (22 grudnia 2026), wersja paczki: `0.1.3-beta.3`. Każdą następną zmianę układu najpierw ustal z autorem i zapisz tutaj,
+dopiero potem zmieniaj kod.
 
 ## Zasady
+
+> Każdy plik powinien mieć zakomentowaną metryczkę z krótkim opisem, np.:
+>
+> ```ts
+> /**
+>  * @project-metadata
+>  * @path ./infra/deno/jobs/fix-types/type-files.ts
+>  * @module infra/deno/jobs/fix-types/type-files
+>  * @author Jan Roman Cisowski
+>  * @see https://orcid.org/0009-0009-2907-3792
+>  * @see https://github.com/mod-by-cis/tsx-web
+>  * @description ...
+>  */
+> ```
 
 - Nazwy plików i zmiennych są po angielsku.
 - Wszystkie komentarze są po polsku.
@@ -32,69 +47,150 @@ autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 - Biblioteki z esm.sh mają dopisek `?external=…`, żeby każda (zwłaszcza Preact) była w jednym egzemplarzu.
 - Najpierw wyjaśnij, co i dlaczego chcesz zmienić. Dopiero potem zmieniaj.
 - Wpisuj tu tylko to, co ustalił autor. Własnych pomysłów nie dopisuj.
+- Możesz zgłaszać pomyśły optymalizujące, zwłaszcza unowocześniające kożystajace z ekskluzywnych wyrafinowanych trików, ale dopiero dyskusja z autorem, i wyrażna jego zgoda,
+  spowoduje dopisanie takiego pomysłu do tego pliku,a dopiero po dopisaniu, i ponownym omówieniu wdrożenia będzie cień możliwości takiego pomysłu zrealizowania ale dopiero po
+  zgodzie autora.
 - Gdy nie wiadomo, gdzie coś ma leżeć, zapytaj. Nie zgaduj.
 - Na razie proponuj tylko to, co zadziała po eksporcie na GitHub Pages: bez serwera (np. bez `_middleware`, tras zwracających JSON, stanu na serwerze).
+- Arkusze CSS występujące w parze z TSX, mają nasłuchiwać zmiennych CSS (`var(--…)`) z `core/page/theme.css`, przeznaczonych do nadpisywania w `:root`.
+- Nie wpisuj w arkusze CSS na sztywno wartości, które odpowiadają tokenom motywu (kolory, tła powierzchni, akcenty, zaokrąglenia, czasy przejść itp.) — używaj zmiennych z motywu,
+  np. `--theme-fg-muted`, `--theme-surface`, `--theme-accent`, `--theme-accent-soft`, `--radius-sm`, `--transition-fast`.
+- Każdy z pośród plików CSS występujących w parach z plikami TSX, wyłącznie odczytuje zmienne; nie definiuj w nim własnych bloków `:root` ani lokalnych zamienników palety.
+- Jeśli potrzebnej zmiennej jeszcze nie ma, zdefiniuj nową w `core/page/theme.css` (tak aby można ją było nadpisywać w `:root`), zamiast wpisywać surową wartość w pliku elementu.
+- Nazwy zmiennych i klas CSS powinny być po angielsku, a komentarze do nich po polsku.
+- Zmienne definiowane w `core/page/theme.css` powinny być idiomatyczne i samodokumentujące się (opisowe), aby osoba bez znajmości dokładnej naszego kodu wiedziała na co ma wpływ ta
+  zmiana.
+- Nazewnictwo klas CSS buduj według schematu kebab-case: `el-<element>-<role>[-<detail>]`, gdzie `element` to nazwa naszego elementu np `Section`.
+- Komentarze w arkuszach CSS pisz **po polsku**.
 
 ## Struktura
 
 ### Foldery główne
 
-| Folder       | Na co                                                                                                          |
-| ------------ | -------------------------------------------------------------------------------------------------------------- |
-| `.githooks/` | skrypty, które Git uruchamia sam; `pre-commit` sprawdza format i błędy przed commitem                          |
-| `book/`      | dokumentacja w formie GitHub Wiki; osobne repozytorium Git                                                     |
-| `types/`     | definicje typów dla edytora jako `.d.ts.txt`; `init` zapisuje je w projekcie jako `.d.ts`                      |
-| `templates/` | pliki, które `init` kopiuje do nowego projektu; kod tylko jako `.txt` (JSR przerabia publikowane `.ts`/`.tsx`) |
-| `cli/`       | **ważne:** używanie silnika, interakcje z użytkownikiem, praca nad stroną (dev) itp.; nie działanie silnika    |
-| `elements/`  | elementy: opcjonalne **standardowe, uniwersalne** rozszerzenia HTML (nowe znaczniki);                          |
-| `core/`      | **ważne:** tylko to, bez czego silnik nie może się obejść; podzielone na foldery                               |
-| `mapping/`   | spis bibliotek z esm.sh (karty: wersja, wiersze `imports`, punkty wejścia, kto używa) — dane, nie importy      |
+| Folder                      | Na co                                                                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `../branch_main/.githooks/` | skrypty, które Git uruchamia sam; `pre-commit` sprawdza format i błędy przed commitem                                               |
+| `../branch_main/.github/`   | workflow GitHub Actions (`workflows/publish.yml`, `workflows/dist.yml`); wykluczone z JSR                                           |
+| `../branch_main/.vscode/`   | ustawienia edytora (`settings.json`)                                                                                                |
+| `../branch_main/core/`      | silnik niezależny od `Deno.*`; podzielony według odpowiedzialności                                                                  |
+| `../branch_main/elements/`  | elementarne rozszerzenia HTML (`<Table>`, `<Section>`, `<P>`, `<HrefList>`, `<Cockpit>`) rejestrowane przez `elements/parts.ts`     |
+| `../branch_main/examples/`  | folder na przykłady; wykluczony z JSR                                                                                               |
+| `../branch_main/infra/`     | adaptery środowisk uruchomieniowych: `deno/` (aktywny), `ende/` (pusty `.gitkeep`), `rust/` (pusty `.gitkeep`)                      |
+| `../branch_main/mapping/`   | spis bibliotek z esm.sh (karty: wersja, wiersze `imports`, punkty wejścia, kto używa) — dane, nie importy                           |
+| `../branch_main/scripts/`   | skrypty robocze i wydaniowe (`bump-pub.sh`, `bump-pub.ps1` i inne); wykluczone z JSR                                                |
+| `../branch_main/templates/` | szablony kopiowane przez `init` i `new`; kod jako `.txt` (JSR przerabia publikowane `.ts`/`.tsx`); `templates/types/` trafia do JSR |
+| `../branch_main/tests/`     | folder na testy; wykluczony z JSR                                                                                                   |
+| `../branch_main/trash/`     | odłożone pliki; ignorowane przez Git, `deno fmt`/`deno lint` i wykluczone w `deno.jsonc`                                            |
+| `../branch_main/types/`     | lokalna kopia `.d.ts` dla VS Code w tym repozytorium; wykluczona w `deno.jsonc`                                                     |
+| `../branch_wiki/`           | dokumentacja w formie GitHub Wiki; osobne repozytorium Git                                                                          |
+| `../branch_dist/`           | (github tree, gałź dist) tu trafiają rezultaty/ bundle z niektórych skryptów aby nie zaśmiecać głownej gałezi                       |
+
+Pliki główne: `mod.ts` (łączy `core/`, `infra/deno/` i `elements/`, eksportuje `start` i uruchamia `runCli()`), `deno.jsonc`, `deno.lock`, `CLAUDE.md`, `LICENSE`, `README.md`,
+`roadmap.md`, `.gitattributes`, `.gitignore`.
 
 ### `core/`
 
 ```
 core/
-  server/    mode.ts            tryb dev (setDevMode z mod.ts, z RELOAD); start, ghpages, routes, doctor zawsze ściśle
-             start.tsx          loadPages wczytuje strony, ramy i nawigację (checkVersions=false dla doctor); createEngine na tym buduje serwer
-             assets.ts          podaje obrazy, czcionki, style
-  routes/    guidebar.tsx       nawigacja
-             anchors.ts         kotwice nagłówków
-             bindtitle.tsx      sam Title
-             not-found.tsx      strona 404 z mapą stron
-             parts-overview.tsx strona /__parts (tylko dev): części z grafów stron i podgląd z eksportu `preview`
-             branch-files.ts    pliki o danej nazwie w folderze strony i nad nim (dla _layout.tsx i _state.ts)
-             layouts.ts         szuka ram _layout.tsx strony
-             state-scope.ts     _state.ts obejmujące stronę; pilnuje, by strona używała tylko stanu ze swojej gałęzi
-  page/      shell.tsx          szkielet strony HTML
-             styles.ts          zbiera CSS strony
-             sticky-bars.ts     mierzy przyklejone paski
-             class-names.ts     łączy klasy CSS (dawniej cx.ts)
-             hydration.ts       hydrate: komponent, który ma ożyć w przeglądarce
+  server/    mode.ts              tryb dev (setDevMode z mod.ts, z RELOAD); start, ghpages, routes, doctor zawsze ściśle
+             start.tsx            loadPages wczytuje strony, ramy i nawigację (checkVersions=false dla doctor); createEngine na tym buduje serwer
+             assets.ts            podaje obrazy, czcionki, style
+  routes/    anchors.ts           Kotwice nagłówków: Anchors, slug, uniqueId, textOf
+             branch-files.ts      pliki o danej nazwie w folderze strony i nad nim (dla _layout.tsx i _state.ts); branchFiles (szuka plików w górę do web/routes/)
+             guidebar.{css,tsx}   Dyspozytor: RoutesGuide, buildSiteGuide, GuidebarShell
+             layouts.ts           szuka ram _layout.tsx strony LAYOUT_FILE (_layout.tsx), findLayouts
+             not-found.tsx        Error404PageNotFound (strona 404 z mapą stron)
+             parts-overview.tsx   strona /__parts (tylko dev): części z grafów stron i podgląd z eksportu `preview`;, PARTS_PATH (/__parts), collectParts, PartsOverview (tylko dev)
+             state-scope.ts       _state.ts obejmujące stronę; pilnuje, by strona używała tylko stanu ze swojej gałęzi; STATE_FILE (_state.ts), findStates, checkStateScope
+  page/      class-names.ts       cx(...) łączy klasy CSS 
+             code-text.ts         tekst modułu bez komentarzy i szablonów `…` — do szukania importów
+             dev-notices.ts       tryb dev na stronie: żółty pasek [dev] warn-only, czerwony panel błędów ożywiania
+             error-boundary.ts    hydrationBoundary wokół każdego ożywianego komponentu; ErrorBoundary dla stron (@cis/tsx-web/page/error-boundary)
+             error-page.ts        strona błędu trybu dev (start, rysowanie); zwykły napis + CSS powłoki
+             hydration.ts         hydrate: komponent, który ma ożyć w przeglądarce
              partial-hydration-runtime.ts   ożywia te komponenty w przeglądarce
-             state.ts           sessionState: sygnał zapisany w sessionStorage
-             error-boundary.ts  hydrationBoundary wokół każdego ożywianego komponentu; ErrorBoundary dla stron (@cis/tsx-web/page/error-boundary)
-             dev-notices.ts     tryb dev na stronie: żółty pasek [dev] warn-only, czerwony panel błędów ożywiania
-             error-page.ts      strona błędu trybu dev (start, rysowanie); zwykły napis + CSS powłoki
-             code-text.ts       tekst modułu bez komentarzy i szablonów `…` — do szukania importów
-             parts.ts           części paczki i ich style; elementy zgłasza mod.ts
-  pipes/     Tec.pipe, Tex.pipe nie są opcjonalne, są zawsze
-             libraries.ts       highlight.js i KaTeX podane przez projekt
-  config/    project.ts         czyta ConfigTSXWEB.toml; WARN_ONLY dla sekcji [dev]
-             importmap.ts       adresy bibliotek dla przeglądarki
-  paths/     project.ts         gdzie leży projekt
-             import-file.ts     importFile: moduły projektu przez `import( url.href )`, bez szablonu `file://${…}` (błąd 0.1.0 z JSR na Windows)
-             package.ts         gdzie leży paczka
-  loader/    select, typescript, with-node, without-node
-             partial-hydration-modules.ts   przygotowuje ich kod dla przeglądarki
-  preact/    bridge.ts          Preact podany przez projekt
-             types.ts           jego typy
+             parts.ts             rejestr części paczki (page/*, pipes/*) i ich CSS; elementy zgłasza mod.ts
+             shell.tsx            szkielet strony HTML
+             state.ts             sessionState: sygnał zapisany w sessionStorage
+             sticky-bars.ts       mierzy  przyklejone paski, [data-listwa="gora"|"dol"] → --listwa-gora, --listwa-dol
+             styles.ts            zbiera CSS strony: usedModules, pageStyles, shellCss, orphanCss, HYDRATION_FILE, ASSETS, BARREL (_ANY.ts)
+             partial-hydration-runtime.ts   ożywia te komponenty w przeglądarce
+  pipes/     libraries.ts         ProvidedHljs, ProvidedKatex, provide*/provided*
+             Tec.pipe.{css,tsx}   rura tec/tecs i komponent Tec (highlight.js; serwer i przeglądarka)
+             Tex.pipe.{css,tsx}   rura tex/texBlock i komponent Tex (KaTeX; tylko serwer)
+  config/    importmap.ts         czyta konfigurację projektu (deno.json / deno.jsonc; ma też istniejący wpis ende.json) i buduje importmap oraz URL CSS KaTeX
+             library-versions.ts  porównuje imports projektu z kartami w mapping/
+             project.ts           czyta ConfigTSXWEB.toml; WARN_ONLY = [ "guide", "state-scope", "libraries" ] dla [dev]
+  paths/     fs.ts                obsługa plików na dysku: HostFs, DirEntry, provideFs, hostFs
+             import-file.ts       moduły projektu importowane przez: importFile: import( file.href ) (obejście problemu z file://${…} na Windows z JSR)
+             package.ts           gdzie leży paczka: PACKAGE_ROOT, PACKAGE_PATH (/@tsx-web/), BROWSER_START, fileFromPath, browserPath, isLocal
+             project.ts           gdzie leży projekt: setProject, projectRoot, inProject
+  preact/    bridge.ts            Preact podany przez projekt: ProvidedPreact, providePreact, preact, h, Fragment, lazyContext
+             types.ts             Typy Preacta 11.3
 ```
 
 Foldery dzielimy według tego, **czym się coś zajmuje**, a nie na klienta i serwer. Dlatego kod z przeglądarki nie ma osobnego folderu.
 
 Słowa `island` nie używamy; mówimy o ożywianiu (hydration).
 
-### `cli/`
+Istniejące importy zwrotne z `core/` do `infra/deno/syntax/` (do odwrócenia dopiero przy wdrażaniu kolejnego środowiska):
+
+- `core/config/project.ts` → `../../infra/deno/syntax/select.ts`
+- `core/server/start.tsx` → `../../infra/deno/syntax/partial-hydration-modules.ts`
+
+### `infra/`
+
+```text
+infra/
+  deno/
+    fs.ts                         denoFs (implementacja HostFs)
+    runtime.ts                    PACKAGE_ROOT, ServerAddress, reeksporty dla mod.ts, runCli() (CLI i TUI)
+    mock/deno.ts                  deklaracja typów Deno używanych przez cmd-tui.ts
+    core/      cmd-dialog.ts      DialogRegistry
+               cmd-prepare.ts     PreparedCommand, prepareCommand
+               cmd-reg.ts         CommandRegistry, parser metadanych i generator poradników
+               cmd-tui.ts         CommandTui (raw mode, menu, przepływy)
+    config/    config-msg.ts      Lang (en/pl), dialogs, ALT_SCREEN, ECHO_CHOICES
+               config-reg.ts      rejestracja Cmd, podkomend i flag
+               config-run.ts      commandHandlers
+               config-tui.ts      registry_tui
+    jobs/      bilingual.ts       BilingualMessage, formatBilingual
+               shared.ts          pickedFlags, stringOption, cliArgs, printDryRun
+               export.ts          exportPages (dist/, BASE)
+               routes.ts          ROUTES_ARG, printRoutes
+               routes/run.ts      runRoutesJob
+               dev/port.ts        pickFreePort (ma istniejące sprawdzenie "Ende" in globalThis)
+               dev/reload.ts      RELOAD, RELOAD_STREAM_PATH (/__reload), reloadStream, RELOAD_SCRIPT
+               doctor/report.ts   DOCTOR_ARG, FOUND_ERRORS, liczniki i wypisywanie kroków
+               doctor/run.ts      runDoctorJob (kroki 1–2, potem start.ts doctor)
+               doctor/site-checks.ts  runSiteChecks (kroki 3–6)
+               fix-types/type-files.ts  TYPE_FILES, readTypeFile (fetch z templates/types/), compareTypes (ma istniejące sprawdzenie "Ende" in globalThis)
+               fix-types/run.ts   runFixTypesJob (stare wersje do trash/types/)
+               init/run.ts        runInitJob, projectDenoJson, localPackage, denoJson
+               libs/run.ts        runLibsJob
+               new/run.ts         runNewJob (page, hydration, element, fragment, layout, state; --no-css)
+               outdated/run.ts    runOutdatedJob
+               remap/check.ts     runCheckRemapJob
+               remap/fix.ts       runFixRemapJob (punktowe patchowanie JSONC z obsługą BOM)
+               servers/register.ts  registerServer, runningServers
+               servers/sign-in.ts   onOpen
+               servers/list.ts      runListServersJob (lokalnie wskazuje ${localPath}/mod.ts)
+               servers/stop.ts      runStopServersJob (all | <port-number>)
+    syntax/    select.ts          "@deno/loader with node:fs" vs "loader without node"
+               partial-hydration-modules.ts  przygotowuje ich kod dla przeglądarki; prepareBrowserModules, BROWSER_START
+               typescript.ts      szuka natywnego TypeScriptu >= 7.1.0 (TSGO, katalog ts7, rozszerzenie VS Code TypeScriptTeam.native-preview, tsc/tsgo w PATH)
+               with-node.ts       @deno/loader@^0.5.0 + @std/encoding@^1.0.10/base64 (moduły node:* wbudowane w Deno)
+               without-node.ts    natywny tsc/tsgo jako osobny proces, bez modułów node:*
+  ende/.gitkeep
+  rust/.gitkeep
+```
+
+Polecenia CLI (`deno run -A mod.ts [komenda] [opcje]`, flagi globalne: `--ui`, `--dry-run`, `-h`/`--help`, `--lang <en|pl>`): `init`, `outdated` (alias `old`), `libs`, `new`,
+`routes`, `doctor`, `fix-types`, `check-remap`, `fix-remap`, `list`, `stop`.
+
+`core/` nie bierze nic z `infr/deno/runtime` ani z `elements/`. Wszystko łączy `mod.ts`: tu jest `start`. Loader wypisuje swój jeden błąd w obu językach sam.
+
+### stare CLI (jest w trash) `cli/`
 
 ```
 cli/
@@ -119,46 +215,80 @@ cli/
   bilingual.ts                  komunikaty EN i PL (dawniej core/common/messages.ts)
 ```
 
-`core/` nie bierze nic z `cli/` ani z `elements/`. Wszystko łączy `mod.ts`: tu jest `start`. Loader wypisuje swój jeden błąd w obu językach sam.
+### `elements/`
 
-### `elements/` (dawniej `widget/`)
+Elementarne standardowe, uniwersalne rozszerzenia HTML. Nowy element wymaga wpisu w `elements/parts.ts` (`ELEMENTS`) oraz w `exports` w `deno.jsonc`. W `3235bd5` wszystkie 5
+elementów ma ścieżkę plikową dla przeglądarki (działają również w `*.hydration.tsx`):
 
-Leży w folderze głównym. To coś jak `std`, tylko dla tsx-web; elementów będzie więcej.
-
-Elementy rozszerzają HTML: to nowe znaczniki, np. `<Table>`. **Opcjonalne**, bez przymusu. Należą tu także `TitleSection` i `TitleArticle`, które używają `bindtitle`.
+- `Table.element.{css,tsx}` (`Table`, `Box`, `Row`, `Col`, `repeat`)
+- `Section.elements.{css,tsx}` (`Section`, optional `children`)
+- `Paragraph.elements.{css,tsx}` (`P`)
+- `HrefList.elements.{css,tsx}` (`HrefList`)
+- `Cockpit.elements.{css,tsx}` (`Cockpit`)
 
 Nowy element trzeba dopisać w `elements/parts.ts` (stała `ELEMENTS`) i w `exports` w `deno.jsonc`.
 
-### Adresy importu
+### `mapping/`
 
-| Dawniej                 | Teraz                                                                                                          |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `@cis/tsx-web/guidebar` | `@cis/tsx-web/routes/guidebar`                                                                                 |
-| `@cis/tsx-web/title`    | `@cis/tsx-web/routes/bindtitle` (sam `Title`) i `@cis/tsx-web/elements/title` (`TitleSection`, `TitleArticle`) |
-| `@cis/tsx-web/table`    | `@cis/tsx-web/elements/table`                                                                                  |
-| `@cis/tsx-web/tec`      | `@cis/tsx-web/pipes/tec`                                                                                       |
-| `@cis/tsx-web/tex`      | `@cis/tsx-web/pipes/tex`                                                                                       |
-| `@cis/tsx-web/island`   | `@cis/tsx-web/page/hydration` (`hydrate` zamiast `island`)                                                     |
+```text
+mapping/
+  all.ts
+  import-lines.ts
+  library.ts
+  engine-tsx/preact.map-entry-points.ts
+  engine-tsx/preact-state.map-entry-points.ts
+  ext-math-notation/katex.map-entry-points.ts
+  ext-syntax-highlighting/highlight.map-entry-points.ts
+```
 
-### Projekt użytkownika
+### `templates/`
 
-Tak silnik rozpoznaje pliki w projekcie. Ścieżki liczone od katalogu pliku startowego.
+- Pliki startowe projektu: `gitattributes.txt`, `githooks-no-npm.sh`, `githooks-pre-commit.sh`, `gitignore.txt`, `index.tsx.txt`, `styles.css`, `tsconfig.json`,
+  `vscode-extensions.jsonc`.
+- `templates/new/`: `element.tsx.txt`, `fragment.tsx.txt`, `hydration.tsx.txt`, `layout.tsx.txt`, `page.tsx.txt`, `state.ts.txt`.
+- `templates/types/`: 6 plików `.d.ts.txt` + `LICENSE-MIT.txt` (w `TYPE_FILES` kopiowane do projektu są: `deno.d.ts` [albo `ende.d.ts` przy `"Ende" in globalThis`], `preact.d.ts`,
+  `preact-signals.d.ts`, `remap.d.ts`, `LICENSE-MIT.txt`; w katalogu leży też `tsx-web.d.ts.txt`, którego `TYPE_FILES` obecnie nie zawiera).
 
-Foldery stałe (dawniej `site/`):
+## Punkty wejścia (`exports` w `deno.jsonc`)
+
+| Adres importu                      | Plik                              | Środowisko                |
+| ---------------------------------- | --------------------------------- | ------------------------- |
+| `@cis/tsx-web`                     | `mod.ts`                          | tylko Deno (serwer i CLI) |
+| `@cis/tsx-web/page/hydration`      | `core/page/hydration.ts`          | serwer i przeglądarka     |
+| `@cis/tsx-web/page/state`          | `core/page/state.ts`              | serwer i przeglądarka     |
+| `@cis/tsx-web/page/error-boundary` | `core/page/error-boundary.ts`     | serwer i przeglądarka     |
+| `@cis/tsx-web/page/class-names`    | `core/page/class-names.ts`        | serwer i przeglądarka     |
+| `@cis/tsx-web/routes/guidebar`     | `core/routes/guidebar.tsx`        | tylko serwer              |
+| `@cis/tsx-web/pipes/tec`           | `core/pipes/Tec.pipe.tsx`         | serwer i przeglądarka     |
+| `@cis/tsx-web/pipes/tex`           | `core/pipes/Tex.pipe.tsx`         | tylko serwer              |
+| `@cis/tsx-web/elements/table`      | `elements/Table.element.tsx`      | serwer i przeglądarka     |
+| `@cis/tsx-web/elements/section`    | `elements/Section.elements.tsx`   | serwer i przeglądarka     |
+| `@cis/tsx-web/elements/p`          | `elements/Paragraph.elements.tsx` | serwer i przeglądarka     |
+| `@cis/tsx-web/elements/href-list`  | `elements/HrefList.elements.tsx`  | serwer i przeglądarka     |
+| `@cis/tsx-web/elements/cockpit`    | `elements/Cockpit.elements.tsx`   | serwer i przeglądarka     |
+
+Nowy kod w punktach wejścia dostępnych w przeglądarce nie może sięgać do `Deno.*` ani `node:`. Beczki `_ANY.ts` nie wolno importować w kodzie przeglądarki
+(`partial-hydration-modules.ts` zatrzymuje start).
+
+## Projekt użytkownika
+
+Tak silnik rozpoznaje pliki w projekcie. Ścieżki liczone od katalogu pliku startowego `start.ts`:
 
 - `web/routes/**/index.tsx` — strona; folder to adres
 - `web/routes/**/index.css` — CSS tylko tej strony, warstwa `route`
 - `web/routes/**/_layout.tsx` i `_layout.css` — rama tej strony i stron pod nią; ramy zagnieżdżają się od `web/routes/_layout.tsx` w głąb; warstwa `layout`
-- `web/routes/**/_state.ts` — stan tej strony i stron pod nią (`sessionState` z `@cis/tsx-web/page/state`, zapis w `sessionStorage`); strona spoza gałęzi nie może go użyć
+- `web/routes/**/_state.ts` — stan gałęzi czyli tej strony i stron pod nią (`sessionState` z `@cis/tsx-web/page/state`, zapis w `sessionStorage`); strona spoza gałęzi nie może go
+  użyć
 - folder w `web/routes/` zaczynający się od `_` nie jest adresem
 - `web/assets/` — pliki podawane bez zmian; `web/assets/styles.css` dołączany do każdej strony, poza warstwami
 
 Części leżą, gdzie chce użytkownik: w dowolnym miejscu katalogu projektu, poza `web/assets/`. Silnik znajduje je przez importy stron i ram, a rozpoznaje po końcówce nazwy:
 
-- `**/*.hydration.{css|tsx}` — ożywiany komponent (dawniej `site/client/`); warstwa `element`
-- `**/*.element.{css|tsx}`, `**/*.elements.{css|tsx}` — elementy, czyli rozszerzenia HTML (dawniej `site/widget/**/*.widget(s)`); warstwa `element`
-- `**/*.pipe.{css|tsx}`, `**/*.pipes.{css|tsx}` — rury (dawniej `site/screen/**/*.render(s)`); warstwa `element`
-- `**/*.fragment.{css|tsx}`, `**/*.fragments.{css|tsx}` — zastępują dawne `site/layout/**/*.section(s)`; warstwa `fragment`
+- `**/*.hydration.{css|tsx}` — ożywiany komponent; warstwa `element`
+- `**/*.element.{css|tsx}`, `**/*.elements.{css|tsx}` — elementy, czyli rozszerzenia HTML; warstwa `element`
+- `**/*.pipe.{css|tsx}`, `**/*.pipes.{css|tsx}` — rury; warstwa `element`
+- `**/*.fragment.{css|tsx}`, `**/*.fragments.{css|tsx}` — fragmenty; warstwa `fragment`
+- `_ANY.ts` — beczka z samymi reeksportami (dołącza tylko pliki eksportujące zaimportowane nazwy; niedozwolona w kodzie przeglądarki)
 
 Rura (pipe) to rodzaj makra: pozwala uzyskać coś, pisząc coś innego, albo opisując to w jakimś języku (np. wzór w LaTeX, który rysuje KaTeX). Zapisuje się ją wyłącznie jako szablon
 z tagiem (tagged template, ECMAScript), a nie jako dowolny komponent. Ma jedną z dwóch postaci:
@@ -180,60 +310,71 @@ Kolejność CSS, od najsłabszego do najsilniejszego (przy sporze wygrywa dalszy
 5. `@layer route`: `web/routes/**/index.css`, tylko jedna strona
 6. bez warstwy: `web/assets/styles.css`, na każdej stronie i ponad wszystkim
 
-### `init`
+### `init` i `ConfigTSXWEB.toml`
 
-Pyta o: tytuł, język, „bez Node i npm” (domyślnie tak), `.vscode/extensions.json`, `types/`, `git init`, `.gitattributes`, `.gitignore`, `.githooks/` (te cztery domyślnie tak) i
-`vendor` (domyślnie nie).
+- w `ConfigTSXWEB.toml` Klucze są po angielsku, komentarze po polsku.
+- `init <page-name> [options]` obsługuje flagi: `--page-lang <lang-page>` (domyślnie `en-GB`), `--repo <repo-name>`, `--no-tip-vscode`, `--no-types`, `--no-git`, `--no-git-attr`,
+  `--no-git-ignore`, `--no-git-hook-pre-commit`, `--keep-vendor` (lub tryb interaktywny `--ui`).
+- Tworzy `deno.jsonc` tylko gdy w katalogu nie ma `deno.json` ani `deno.jsonc` (inaczej wypisuje brakujące wpisy). Zawsze ustawia `"nodeModulesDir": "none"`,
+  `loader = "loader without node"`, styl `fmt` paczki i dodaje highlight.js oraz KaTeX w `start.ts` / `imports`.
+- Strażnik `.githooks/pre-commit` łączony jest z `templates/githooks-pre-commit.sh` i `templates/githooks-no-npm.sh` (blokuje `package.json` oraz importy `npm:` i `node:` poza
+  `types/` i `vendor/`).
+- Klucze `ConfigTSXWEB.toml` (wszystkie opcjonalne): `lang`, `title`, `browser-imports`, `loader`, oraz sekcja `[dev]` (`warn-only`, opcjonalny `loader`).
 
-- „bez Node i npm”: `loader without node` i `"nodeModulesDir": "none"`; strażnik dodatkowo odrzuca `package.json` oraz importy `npm:` i `node:`
-- szablony: `templates/gitattributes.txt`, `gitignore.txt`, `githooks-pre-commit.sh`, `githooks-no-npm.sh`
-- `deno.jsonc` projektu dostaje styl `fmt` paczki, bo w nim są napisane pliki z `init`
+## Publikacja i wydania
+
+- **Workflow `.github/workflows/publish.yml`:** wyzwala się po wypchnięciu tagu `[0-9]+.[0-9]+.[0-9]+` lub `[0-9]+.[0-9]+.[0-9]+-*`. Weryfikuje dokładny format
+  `^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$`, sprawdza przynależność commita do `origin/main`, parsuje `deno.jsonc` przez `@std/jsonc` i porównuje z `meta.json` na JSR
+  (wersja niższa → błąd, istniejąca → pominięcie, nowsza → `deno fmt --check`, `deno lint`, `deno publish` z OIDC provenance). `concurrency: jsr-publish`
+  (`cancel-in-progress: false`). Lokalnie nie publikujemy.
+- **Grupy wersji:**
+  - `X.Y.Z` — wydanie główne
+  - `X.Y.Z-alpha.N` — wydanie koncepcyjne (duże zmiany)
+  - `X.Y.Z-beta.N` — wydanie wstępne (kod i testy)
+  - `X.Y.Z-rc.N` — wydanie z szlifami i dokumentacją częściową (praca nad README, wiki, `@module`, `templates/types/*.d.ts.txt` dopiero w `-rc`, chyba że autor poprosi wcześniej)
+- **Skrypty wydaniowe (`scripts/bump-pub.ps1` dla PowerShell Core 7, `scripts/bump-pub.sh` dla MSYS2-UCRT64):** tryby `check`, `bump`, `next` oraz `-DryRun` / `--dry-run`. Wykonują
+  kolejno: `deno fmt`, `deno check mod.ts`, `deno lint`, zmianę `version` w `deno.jsonc`/`deno.json` (z zachowaniem komentarzy, BOM i końców wierszy),
+  `deno publish --dry-run --allow-dirty`, `git add -A`, `git commit --allow-empty -m "<wersja>"`, `git tag -a "<wersja>" -m "<wersja>"`, `git push --follow-tags origin main`.
+
+  ```powershell
+  pwsh ./scripts/bump-pub.ps1 check
+  pwsh ./scripts/bump-pub.ps1 bump -DryRun
+  pwsh ./scripts/bump-pub.ps1 bump
+  pwsh ./scripts/bump-pub.ps1 next
+  ```
+
+  ```sh
+  ./scripts/bump-pub.sh check
+  ./scripts/bump-pub.sh bump --dry-run
+  ./scripts/bump-pub.sh bump
+  ./scripts/bump-pub.sh next
+  ```
+
+- **Ostrzeżenie `unanalyzable-dynamic-import`** w `core/paths/import-file.ts` podczas `deno publish --dry-run` jest zamierzone (`import( file.href )`).
+- **Gałąź `dist` (dla esm.sh):** osierocona gałąź bez wspólnej historii z `main`. Założenie raz (git ≥ 2.42):
+
+  ```powershell
+  git worktree add --orphan -b dist ..\<folder-roboczy-dist>
+  cd ..\<folder-roboczy-dist>
+  git commit --allow-empty -m "dist: start"
+  git push -u origin dist
+  ```
+
+### "Zawbwy z Git"
+
+Starszy git (sprawdź: `git --version`): zamiast pierwszego wiersza `git worktree add --detach ..\branch_dist`, potem w `..\branch_dist`: `git switch --orphan dist`.
+
+Adres w esm.sh: `https://esm.sh/gh/mod-by-cis/tsx-web@dist`.
 
 ### Biblioteki dla `Tec` i `Tex`
 
 highlight.js i KaTeX na razie podaje projekt: `init` wpisuje je do każdego nowego projektu i już o nie nie pyta.
 
-### `ConfigTSXWEB.toml`
+---
 
-Klucze są po angielsku, komentarze po polsku: `lang` (dawniej `jezyk`), `title` (`tytul`), `browser-imports` (`przegladarka`), `loader`.
+---
 
-## Publikacja i zgodność (od 0.1.1)
-
-- **Publikacja:** `.github/workflows/publish.yml` publikuje w JSR po wypchnięciu tagu wersji (np. `0.1.1`, `0.2.0-rc.1`). Tag musi leżeć na `main` i równać się `version` z
-  `deno.jsonc`. Publikuje `deno publish` (bez Node i npm); z GitHub Actions JSR dostaje provenance. Lokalnie już nie publikujemy.
-- **Środowiska w JSR:** Deno i przeglądarki. Punkty wejścia dla stron i komponentów ożywianych (`page/*`, `pipes/tec`, `routes/bindtitle`, `elements/*`) nie mają w grafie importów
-  API Deno ani `node:` i silnik wysyła je do przeglądarki. Tylko Deno: `mod.ts` (serwer i polecenia); tylko serwer: `pipes/tex`, `routes/guidebar`. Node.js, Bun i Cloudflare
-  Workers: nie, bo serwer używa API Deno. Nowy kod w tych punktach wejścia nie może sięgać do `Deno.*`.
-- **Wersje próbne:** `-beta.N` — kod i testy między wydaniami; `-rc.N` — kandydat do wydania. Nad dokumentacją (README, wiki, opisy `@module`, `types/*.d.ts.txt`) Claude pracuje
-  dopiero w wersji `-rc`, chyba że autor wyraźnie poprosi wcześniej.
-- **Ściąga: wydanie z tagiem** (PowerShell, w katalogu `tsxr`; numer wersji taki jak `version` w `deno.jsonc`):
-
-  ```powershell
-  deno fmt --check; deno lint                       # to samo sprawdza publish.yml
-  git add -A
-  git commit -m "0.1.3-beta.2"
-  git push origin main                              # najpierw commit: tag musi leżeć na main
-  git tag -a 0.1.3-beta.2 -m "0.1.3-beta.2"         # tag z opisem: autor, data, wiadomość
-  git push origin 0.1.3-beta.2                      # to uruchamia publikację w JSR
-  ```
-
-  Wynik: zakładka Actions w GitHubie. Gdy publikacja się nie uda, tag można usunąć (`git tag -d 0.1.3-beta.2; git push origin :refs/tags/0.1.3-beta.2`), poprawić i wypchnąć
-  ponownie. Wersji, która już weszła do JSR, nie da się opublikować drugi raz: wtedy kolejny numer (`-beta.2`).
-
-- **Gałąź `dist` (zbudowany tsx-web dla esm.sh):** gałąź osierocona, jak `gh-pages`: bez wspólnej historii z `main`, więc GitHub nie proponuje scalania. Założenie, raz (PowerShell,
-  w katalogu `tsxr`; wymaga git ≥ 2.42; folder roboczy `..\tsxr-dist` obok repo, `main` zostaje nietknięty):
-
-  ```powershell
-  git worktree add --orphan -b dist ..\tsxr-dist   # nowa pusta gałąź w osobnym folderze
-  cd ..\tsxr-dist
-  git commit --allow-empty -m "dist: start"
-  git push -u origin dist
-  cd ..\tsxr
-  ```
-
-  Starszy git (sprawdź: `git --version`): zamiast pierwszego wiersza `git worktree add --detach ..\tsxr-dist`, potem w `..\tsxr-dist`: `git switch --orphan dist`.
-
-  Adres w esm.sh: `https://esm.sh/gh/mod-by-cis/tsx-web@dist`.
+---
 
 ## Plany (ustalone przez autora, 18–19 grudnia 2026)
 
@@ -258,3 +399,7 @@ Niezatwierdzone. Nie traktuj tego jak ustaleń.
   Wymaga: plików projektu przez `fetch` zamiast `Deno.readDir`/`readTextFile`, zamiany TSX na JS w WASM zamiast `tsgo`, adresów stron po stronie przeglądarki (np. Service Worker)
   zamiast `Deno.serve`. Nazwa `/web` nie zderza się z folderem `web/`: to adres w paczce, a `web/` to folder w projekcie użytkownika. Wtedy całą paczkę można zaznaczyć w JSR jako
   zgodną z przeglądarkami
+- punkt wejścia `/web` do używania tsx-web bez Deno, np. w samej przeglądarce przez `https://esm.sh/jsr/@cis/tsx-web@…/web`; plan na przyszłość, po celu 1 (własny loader w WASM).
+  Wymaga: adaptera `HostFs` przez `fetch` (interfejs jest już w `core/paths/fs.ts`; w `core/` nie ma już `Deno.readDir`/`readTextFile`), zamiany TSX na JS w WASM zamiast `tsgo`,
+  adresów stron po stronie przeglądarki (np. Service Worker) zamiast `Deno.serve`. Nazwa `/web` nie zderza się z folderem `web/`: to adres w paczce, a `web/` to folder w projekcie
+  użytkownika. Wtedy całą paczkę można zaznaczyć w JSR jako zgodną z przeglądarkami

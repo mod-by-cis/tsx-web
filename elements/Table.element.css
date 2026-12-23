@@ -1,9 +1,10 @@
 /*
  * @project-metadata
- * Path: elements/Table.element.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./elements/Table.element.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Table (siatka CSS grid w oknie przewijania).
  */
 
 /* Table.element.tsx — siatka (CSS grid) w oknie przewijania */
@@ -40,7 +41,7 @@
 	flex: none;
 	padding: 0.25rem 0.5rem;
 	font-weight: 600;
-	background-color: rgb(255 255 255 / 0.04);
+	background-color: var(--theme-surface);
 }
 .tabela-box-W > .tabela-naglowek,
 .tabela-box-E > .tabela-naglowek {

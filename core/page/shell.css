@@ -1,25 +1,26 @@
 /*
  * @project-metadata
- * Path: core/page/shell.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./core/page/shell.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Bazowe style powłoki strony i mapy stron na stronie 404.
  */
 
 html,
 body {
-	background-color: #101116;
-	color: #cfcfd0;
-	color-scheme: dark;
+	background-color: var(--theme-bg);
+	color: var(--theme-fg);
+	color-scheme: var(--theme-scheme);
 }
 
 body {
 	margin: 0;
-	font-family: system-ui, sans-serif;
+	font-family: var(--font-sans);
 }
 
 .page {
-	max-width: 54rem;
+	max-width: var(--page-max-width);
 	margin: 0 auto;
 	padding: 2rem 1rem;
 }
@@ -32,8 +33,8 @@ body {
 }
 .mapa-stron-plik,
 .mapa-stron-folder {
-	color: #6b7280;
-	font-family: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+	color: var(--theme-fg-muted);
+	font-family: var(--font-mono);
 	font-size: 0.85em;
 }
 .mapa-stron-plik {

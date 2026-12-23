@@ -1,9 +1,10 @@
 /*
  * @project-metadata
- * Path: elements/Section.elements.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./elements/Section.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Section: nagłówek z kotwicą #id i sekcja zwijana.
  */
 
 /* nagłówek z kotwicą #id (dawniej core/routes/bindtitle.css) */
@@ -16,7 +17,7 @@
 .title-prefix {
 	font-variant-numeric: tabular-nums;
 	font-weight: 600;
-	color: #6b7280;
+	color: var(--theme-fg-muted);
 }
 /* kotwica #id jak w markdown: „#” po lewej, widoczny po najechaniu / fokusie */
 .title {
@@ -25,33 +26,33 @@
 	/* tło wystaje tylko na początku linii (start); wystawanie na końcu (end) dawało pasek przewijania w komórce Table (overflow: auto) */
 	padding-inline-start: 0.25em;
 	margin-inline-start: -0.25em;
-	border-radius: 0.25rem;
-	transition: background-color 0.15s;
+	border-radius: var(--radius-sm);
+	transition: background-color var(--transition-fast);
 }
 .title:hover {
-	background-color: rgb(255 255 255 / 0.04);
+	background-color: var(--theme-surface);
 }
 .title:target {
 	/* nagłówek, do którego prowadzi adres …#id */
-	background-color: rgb(79 133 216 / 0.14);
-	box-shadow: inset 3px 0 0 #4f85d8;
+	background-color: var(--theme-accent-soft);
+	box-shadow: inset 3px 0 0 var(--theme-accent);
 }
 .title-kotwica {
 	position: absolute;
 	top: 0;
 	right: 100%;
 	padding-inline-end: 0.2em;
-	color: #6b7280;
+	color: var(--theme-fg-muted);
 	text-decoration: none;
 	opacity: 0;
-	transition: opacity 0.15s;
+	transition: opacity var(--transition-fast);
 }
 .title:hover .title-kotwica,
 .title-kotwica:focus-visible {
 	opacity: 1;
 }
 .title-kotwica:hover {
-	color: #4f85d8;
+	color: var(--theme-accent);
 }
 
 /* Section collapsible — cała linia tytułu przełącza treść */
@@ -65,9 +66,9 @@
 }
 .title-zwijana > summary > .title::after {
 	content: "▾";
-	color: #6b7280;
+	color: var(--theme-fg-muted);
 	font-size: 0.7em;
-	transition: transform 0.15s;
+	transition: transform var(--transition-fast);
 }
 .title-zwijana:not([open]) > summary > .title::after {
 	transform: rotate(-90deg);

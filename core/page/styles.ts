@@ -1,13 +1,18 @@
-// @project-metadata
-// Path: core/page/styles.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/styles.ts
+ * @module core/page/styles
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Składanie CSS strony z plików-rodzeństwa w warstwach kaskady (@layer) i wykrywanie osieroconych arkuszy.
+ */
 
 /**
  * CSS strony złożony z plików-rodzeństwa, w warstwach kaskady (od najsłabszej):
  *
- *   shell     core/page/shell.css (w paczce) — baza każdej strony
+ *   shell     core/page/theme.css (w paczce) — domyślne zmienne motywu (:root)
+ *             core/page/shell.css (w paczce) — baza każdej strony
  *             core/routes/guidebar.css (w paczce) — nawigacja każdej strony
  *   element   Tec, Tex i elementy z paczki — części, których strona używa (core/page/parts.ts)
  *             X.element(s).css, X.hydration.css, X.pipe(s).css — komponenty, których strona używa
@@ -26,6 +31,7 @@
 import { codeText } from "./code-text.ts";
 import guidebarCss from "../routes/guidebar.css" with { type: "text" };
 import pageCss from "./shell.css" with { type: "text" };
+import themeCss from "./theme.css" with { type: "text" };
 import { getPart, isPart, type PartAddress } from "./parts.ts";
 import { hostFs } from "../paths/fs.ts";
 import { inProject, projectRoot } from "../paths/project.ts";
@@ -41,7 +47,7 @@ const KINDS = [
 	file: RegExp,
 ])[];
 
-/** Ożywiany komponent: jego kod idzie do przeglądarki (infra/deno/sytax/partial-hydration-modules.ts). */
+/** Ożywiany komponent: jego kod idzie do przeglądarki (infra/deno/syntax/partial-hydration-modules.ts). */
 export const HYDRATION_FILE = /\.hydration\.tsx$/;
 
 /** Folder, którego serwer nie przetwarza, tylko podaje pliki takie, jakie są. */
@@ -109,7 +115,7 @@ export async function pageStyles(
 }
 
 /** Kolejność warstw i baza każdej strony; cały CSS strony 404. */
-export const shellCss = (): string => `@layer shell, element, fragment, layout, route;\n${layer( "shell", [ pageCss, guidebarCss ] )}`;
+export const shellCss = (): string => `@layer shell, element, fragment, layout, route;\n${layer( "shell", [ themeCss, pageCss, guidebarCss ] )}`;
 
 /** CSS komponentów, fragmentów i ram bez rodzeństwa .tsx — ostrzeżenie przy starcie serwera. */
 export async function orphanCss(): Promise<string[]> {
@@ -119,7 +125,6 @@ export async function orphanCss(): Promise<string[]> {
 /** CSS, który ma sens tylko obok pliku .tsx o tej samej nazwie. */
 const COMPONENT_CSS = /(?:\.(?:elements?|hydration|pipes?|fragments?)|^_layout)\.css$/;
 
-/** Pomijamy foldery ukryte i zaczynające się od „_” (np. trash/), dist/ i web/assets/. */
 /** Pomijamy foldery ukryte i zaczynające się od „_”, a także trash/, dist/ i web/assets/. */
 async function orphanCssIn( directory: URL ): Promise<string[]> {
 	const result: string[] = [];

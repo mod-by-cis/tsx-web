@@ -1,0 +1,64 @@
+/*
+ * @project-metadata
+ * @path ./core/page/theme.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Domyślne zmienne motywu (kolory, typografia, układ, kod) dziedziczone przez komponenty.
+ */
+
+:root {
+	/* baza motywu — wystarczy zmienić te wartości, żeby przestawić całą stronę */
+	--theme-scheme: dark;
+	--theme-bg: #101116;
+	--theme-fg: #cfcfd0;
+	--theme-fg-strong: #e4e4e6;
+	--theme-fg-bright: #ffffff;
+	--theme-fg-nav: #9a9ba3;
+	--theme-fg-muted: #6b7280;
+	--theme-accent: #4f85d8;
+	--theme-scrollbar: #3a3d4a;
+
+	/* kolory pochodne — wyliczane automatycznie z bazy */
+	--theme-glass: color-mix(in srgb, var(--theme-bg) 75%, transparent);
+	--theme-surface: color-mix(in srgb, var(--theme-fg-strong) 4%, transparent);
+	--theme-surface-hover: color-mix(in srgb, var(--theme-fg-strong) 6%, transparent);
+	--theme-border: color-mix(in srgb, var(--theme-fg-strong) 8%, transparent);
+	--theme-accent-soft: color-mix(in srgb, var(--theme-accent) 14%, transparent);
+	--theme-accent-bg: color-mix(in srgb, var(--theme-accent) 22%, transparent);
+	--theme-accent-border: color-mix(in srgb, var(--theme-accent) 45%, transparent);
+	--theme-resize: color-mix(in srgb, var(--theme-fg) 20%, transparent);
+	--theme-resize-hover: color-mix(in srgb, var(--theme-fg) 45%, transparent);
+
+	/* typografia, układ i detale */
+	--font-sans: system-ui, sans-serif;
+	--font-mono: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+	--page-max-width: 54rem;
+	--blur-glass: blur(12px) saturate(1.4);
+	--radius-sm: 0.25rem;
+	--radius-md: 0.3rem;
+	--radius-lg: 0.5rem;
+	--radius-pill: 999px;
+	--transition-fast: 0.15s;
+
+	/* kod (Tec) i kolorowanie składni (highlight.js) */
+	--code-bg: #21232c;
+	--code-fg: #e4e4e6;
+	--code-fg-hover: #a2f2d8;
+	--code-keyword: #569cd6;
+	--code-type: #4ec9b0;
+	--code-function: #dcdcaa;
+	--code-attr: #9cdcfe;
+	--code-string: #ce9178;
+	--code-number: #b5cea8;
+	--code-regexp: #d16969;
+	--code-meta: #c586c0;
+	--code-selector: #d7ba7d;
+	--code-comment: #6a9955;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--transition-fast: 0s;
+	}
+}

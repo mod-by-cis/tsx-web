@@ -1,9 +1,10 @@
 /*
  * @project-metadata
- * Path: elements/HrefList.elements.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./elements/HrefList.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu HrefList (przyklejona stopka z listą linków).
  */
 
 /* HrefList.elements.tsx — chuda stopka */
@@ -22,24 +23,24 @@
 	font-size: 0.75rem;
 	line-height: 1.6;
 	/* to samo szkło co w listwie u góry, kreska od strony treści */
-	background-color: rgb(16 17 22 / 0.75);
-	-webkit-backdrop-filter: blur(12px) saturate(1.4);
-	backdrop-filter: blur(12px) saturate(1.4);
-	border-top: 1px solid rgb(255 255 255 / 0.08);
+	background-color: var(--theme-glass);
+	-webkit-backdrop-filter: var(--blur-glass);
+	backdrop-filter: var(--blur-glass);
+	border-top: 1px solid var(--theme-border);
 	scrollbar-width: none;
 	overscroll-behavior-x: contain;
 
 	& a {
 		flex: none;
-		color: #6b7280;
+		color: var(--theme-fg-muted);
 		text-decoration: none;
-		transition: color 0.15s;
+		transition: color var(--transition-fast);
 	}
 	& a:hover {
-		color: #e4e4e6;
+		color: var(--theme-fg-strong);
 	}
 	& a:focus-visible {
-		outline: 2px solid #4f85d8;
+		outline: 2px solid var(--theme-accent);
 		outline-offset: 2px;
 		border-radius: 2px;
 	}

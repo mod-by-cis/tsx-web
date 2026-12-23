@@ -35,6 +35,7 @@ export interface DenoJson {
 	readonly links?: readonly string[];
 	readonly nodeModulesDir: "none";
 	readonly vendor?: true;
+	readonly exclude?: readonly string[];
 	readonly tasks: Readonly<Record<string, string>>;
 	readonly imports: Readonly<Record<string, string>>;
 	readonly compilerOptions: Readonly<Record<string, unknown>>;
@@ -80,11 +81,16 @@ export function localPackage( directory: string ): string | null {
 	].join( "/" );
 }
 
-export function denoJson( localPath: string | null, vendor: boolean ): DenoJson {
+export function denoJson(
+	localPath: string | null,
+	vendor: boolean,
+	types = true,
+): DenoJson {
 	return {
 		...( localPath === null ? {} : { links: [ localPath ] } ),
 		nodeModulesDir: "none",
 		...( vendor ? { vendor: true as const } : {} ),
+		...( types ? { exclude: [ "types/" ] } : {} ),
 		tasks: {
 			start: "deno serve -A start.ts",
 			dev: "RELOAD=1 deno serve -A --watch=. --watch-exclude=dist/,trash/,.git/ start.ts",
@@ -246,14 +252,16 @@ function printMissing(
 		for ( const line of lines ) console.log( `    ${line},` );
 	};
 
-	const links = ( wanted.links ?? [] ).filter(
-		( path ) => !content.links?.includes( path ),
-	);
-	if ( links.length > 0 ) {
-		printAdd(
-			"links",
-			links.map( ( path ) => JSON.stringify( path ) ),
+	for ( const key of [ "links", "exclude" ] as const ) {
+		const missing = ( wanted[key] ?? [] ).filter(
+			( path ) => !content[key]?.includes( path ),
 		);
+		if ( missing.length > 0 ) {
+			printAdd(
+				key,
+				missing.map( ( path ) => JSON.stringify( path ) ),
+			);
+		}
 	}
 	for ( const key of [ "nodeModulesDir", "vendor" ] as const ) {
 		const value = wanted[key];
@@ -309,7 +317,7 @@ export const runInitJob: CommandHandler = async ( prepared ) => {
 	}
 
 	const targetDir = repoName ? `${Deno.cwd()}/${repoName}` : Deno.cwd();
-	const wanted = denoJson( localPackage( targetDir ), plan.vendor );
+	const wanted = denoJson( localPackage( targetDir ), plan.vendor, plan.types );
 	const existing = await projectDenoJson( targetDir );
 
 	const files: (readonly [ path: string, content: string ])[] = [

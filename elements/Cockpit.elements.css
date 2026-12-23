@@ -1,9 +1,10 @@
 /*
  * @project-metadata
- * Path: elements/Cockpit.elements.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./elements/Cockpit.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Cockpit (ciało, szuflady, uchwyty zmiany rozmiaru i modale).
  */
 
 .cockpit {
@@ -87,11 +88,11 @@
 .cockpit-resize {
 	flex: none;
 	touch-action: none;
-	background: rgb(128 128 128 / 0.2);
+	background: var(--theme-resize);
 }
 
 .cockpit-resize:hover {
-	background: rgb(128 128 128 / 0.45);
+	background: var(--theme-resize-hover);
 }
 
 .cockpit-resize-left,
@@ -121,7 +122,7 @@
 .cockpit-overlay-always .cockpit-drawer {
 	position: absolute;
 	z-index: 10;
-	background: Canvas;
+	background: var(--theme-bg);
 	max-width: 100%;
 	max-height: 100%;
 }
