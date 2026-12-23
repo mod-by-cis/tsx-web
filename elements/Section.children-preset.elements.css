@@ -143,7 +143,7 @@
 }
 :where(.el-section-content, .el-section-footer) :where(dd) {
 	margin-block-end: 0.4em;
-	padding-inline-start: var(--section-list-indent);
+	padding-inline-start: var(--section-definition-indent);
 }
 
 /* ——— 5. tabele: <table>, <caption>, <thead>, <tbody>, <tfoot>, <tr>, <th>, <td> (element Table to osobna siatka i tego nie dotyczy) ——— */

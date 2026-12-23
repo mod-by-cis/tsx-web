@@ -72,6 +72,8 @@
 	display: block;
 	margin: 0;
 	font-size: calc(var(--heading-subtitle-scale) * 1em);
+	/* to samo wcięcie co tytuł (miejsce na „#”): zaczyna się w linii oznaczenia (tagu), a bez tagu — tytułu */
+	padding-inline-start: var(--heading-anchor-gutter);
 }
 
 /* wyjaśnienie: wyraźnie mniejsze od podtytułu */
@@ -79,6 +81,8 @@
 	display: block;
 	margin: 0;
 	font-size: calc(var(--heading-note-scale) * 1em);
+	/* to samo wcięcie co tytuł (miejsce na „#”): zaczyna się w linii oznaczenia (tagu), a bez tagu — tytułu */
+	padding-inline-start: var(--heading-anchor-gutter);
 	color: var(--theme-fg-muted);
 }
 
@@ -134,6 +138,8 @@
 .el-section[data-rail-guide] > .el-section-details > .el-section-toggle > .el-section-header::before {
 	content: "";
 	position: absolute;
+	/* wysokość z ramką: kreska kończy się dokładnie tam, gdzie zaczyna się kreska treści (także bez normalize.css) */
+	box-sizing: border-box;
 	inset-block-start: 0.6em;
 	inset-inline-start: 0;
 	inline-size: calc(var(--heading-anchor-gutter) - 0.25em);

@@ -235,6 +235,21 @@ Deno zostaje do pracy nad stroną na komputerze.
 - **budowanie WASM:** cel `wasm32-unknown-unknown` i sprawdzanie WASM.
 - **zrzuty dla AI:** pełne wyjście poleceń do plików w `./dump/ai_logs/`.
 
+## 8️⃣ Cytaty naukowe (kiedyś)
+
+Cytaty zgodne z metodyką prac naukowych według PN-ISO 690:2012 (starsze PN-ISO 690:2002 i PN-ISO 690-2:1999 są nieaktualne). Każdy cytat ma powołanie z miejscem w źródle (strony);
+pełny opis źródła stoi raz, w bibliografii.
+
+- **Źródła opisane raz**, pod kluczem: twórcy (`[ nazwisko, imię ][]`), tytuł, całość („W:”: książka, czasopismo z tomem i numerem), wydanie, miejsce, wydawca, rok, a dla zasobów w
+  sieci `[online]`, adres i data dostępu.
+- **`Quote`**: cytat blokowy (`<figure>` + `<blockquote>` + `<figcaption>`); atrybuty `src` (klucz źródła, typowany), `locator` (np. `"s. 12–14"`, wymagany), `lang` (język
+  oryginału).
+- **Odpowiednik `<q>`**: cytat w zdaniu z tym samym powołaniem.
+- **System powołań** dla strony: przypisy albo „autor-data” (harwardzki: nazwisko i rok w nawiasie).
+- **Bibliografia**: element, który z użytych `src` składa bibliografię załącznikową według normy.
+- **`Figure`**: ramka z podpisem na cokolwiek (obraz, wzór, kod, tabela, cytat); atrybuty `caption`, `captionSide`, `id`.
+- Do rozważenia: znaki redakcyjne w cytacie (`[…]`, `[podkr. — J.C.]`, `[tłum. — J.C.]`).
+
 ## 📚 Źródła
 
 - Deno Deploy, cennik i zapowiedź wyłączenia: https://deno.com/pricing

@@ -78,8 +78,10 @@
 	--section-paragraph-indent: 2em;
 	/* treść sekcji (Section.children-preset.elements.css): odstęp nad i pod blokami (cytat, ramka, tabela, kod, linia) */
 	--section-block-space: 1em;
-	/* treść sekcji: wcięcie list i opisów w słowniku (<dd>) */
+	/* treść sekcji: wcięcie list (<ul>, <ol>, <menu>) */
 	--section-list-indent: 1.6em;
+	/* treść sekcji: wcięcie opisu w słowniku (<dd>) pod terminem (<dt>); w em, więc rośnie z czcionką (2.5em = 40px przy 16px, jak domyślnie w przeglądarkach) */
+	--section-definition-indent: 2.5em;
 	/* treść sekcji: cytat blokowy — odsunięcie tekstu od kreski i grubość kreski */
 	--section-quote-indent: 1em;
 	--section-quote-border-width: 3px;

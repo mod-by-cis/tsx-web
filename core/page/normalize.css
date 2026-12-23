@@ -15,8 +15,15 @@
 
 /* ── model pudełka ─────────────────────────────────────────────────────────── */
 
-/* szerokość i wysokość obejmują ramkę i wypełnienie we wszystkich przeglądarkach */
-:where(*, *::before, *::after, ::backdrop, ::file-selector-button) {
+/*
+ * szerokość i wysokość obejmują ramkę i wypełnienie we wszystkich przeglądarkach;
+ * pseudoelementy stoją poza :where(), bo w jego środku przeglądarka je pomija (lista wybaczająca)
+ */
+:where(*),
+:where(*)::before,
+:where(*)::after,
+:where(*)::backdrop,
+:where(*)::file-selector-button {
 	box-sizing: border-box;
 }
 
