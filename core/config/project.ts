@@ -18,6 +18,7 @@
  *   CssDisabledNormalize = false              ← true wyłącza core/page/normalize.css (ujednolicenie przeglądarek)
  *   CssDisabledHardReset = false              ← true wyłącza core/page/reset.css (pełne zerowanie stylów przeglądarki)
  *   GuideBarAxis = "Row"                      ← nawigacja: "Row" — belki u góry, "Col" — kolumna z lewej otwierana przyciskiem
+ *   GuideBarColPinned = false                 ← przy "Col": kolumna przypięta na starcie (stoi obok treści); pinezka w kolumnie to zmienia
  *   StickyHeadings = true                     ← nagłówki Section zostają u góry przy przewijaniu (wyłączenie w sekcji: stickyDisabled)
  *
  *   [dev]                                     ← tylko w deno task dev (core/server/mode.ts)
@@ -61,6 +62,8 @@ export interface Config {
 	readonly CssDisabledHardReset: boolean;
 	/** Układ nawigacji: "Row" (belki u góry) albo "Col" (kolumna z lewej). Domyślnie "Row". */
 	readonly GuideBarAxis: GuideBarAxis;
+	/** Przy "Col": kolumna przypięta na starcie — widoczna stale, obok treści. Pinezka w kolumnie zmienia to w przeglądarce. Domyślnie `false`. */
+	readonly GuideBarColPinned: boolean;
 	/** `true`: nagłówki `Section` zostają u góry przy przewijaniu, dopóki trwa ich sekcja. Domyślnie `true`. */
 	readonly StickyHeadings: boolean;
 	/** sekcja [dev]: działa tylko w deno task dev */
@@ -79,6 +82,7 @@ export const DEFAULT_CONFIG: Config = {
 	CssDisabledNormalize: false,
 	CssDisabledHardReset: false,
 	GuideBarAxis: "Row",
+	GuideBarColPinned: false,
 	StickyHeadings: true,
 	dev: { "warn-only": [] },
 };
@@ -99,6 +103,7 @@ const VALIDATORS = {
 	CssDisabledHardReset: [ ( w ) => typeof w === "boolean", "true albo false" ],
 	GuideBarAxis: [ isGuideBarAxis, `jednym z: ${GUIDE_BAR_AXES.map( ( n ) => `"${n}"` ).join( ", " )}` ],
 	StickyHeadings: [ ( w ) => typeof w === "boolean", "true albo false" ],
+	GuideBarColPinned: [ ( w ) => typeof w === "boolean", "true albo false" ],
 	dev: [
 		( w ) =>
 			typeof w === "object"

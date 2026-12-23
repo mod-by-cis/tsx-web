@@ -34,6 +34,8 @@ const DOCS: KeyDocs = {
 	CssDisabledNormalize: "true wyłącza core/page/normalize.css (warstwa reset): ujednolicenie różnic między przeglądarkami.",
 	CssDisabledHardReset: "true wyłącza core/page/reset.css (warstwa reset): pełne zerowanie stylów przeglądarki.",
 	GuideBarAxis: 'Układ nawigacji: "Row" — belki u góry strony; "Col" — kolumna z lewej, otwierana przyciskiem w prawym górnym rogu (obok przełącznika motywu).',
+	GuideBarColPinned:
+		'Przy GuideBarAxis = "Col": true — kolumna przypięta na starcie (widoczna stale, obok treści). Pinezka w kolumnie przełącza to w przeglądarce i zapamiętuje wybór.',
 	StickyHeadings: "true: nagłówki Section zostają u góry przy przewijaniu, dopóki trwa ich sekcja; pojedynczą sekcję wyłącza atrybut stickyDisabled.",
 	dev: "Ustawienia działające tylko w `deno task dev`.",
 	dev_keys: {
@@ -65,6 +67,7 @@ export function configSchema(): Readonly<Record<string, unknown>> {
 			CssDisabledNormalize: { type: "boolean", description: DOCS.CssDisabledNormalize, default: DEFAULT_CONFIG.CssDisabledNormalize },
 			CssDisabledHardReset: { type: "boolean", description: DOCS.CssDisabledHardReset, default: DEFAULT_CONFIG.CssDisabledHardReset },
 			GuideBarAxis: { type: "string", enum: GUIDE_BAR_AXES, description: DOCS.GuideBarAxis, default: DEFAULT_CONFIG.GuideBarAxis },
+			GuideBarColPinned: { type: "boolean", description: DOCS.GuideBarColPinned, default: DEFAULT_CONFIG.GuideBarColPinned },
 			StickyHeadings: { type: "boolean", description: DOCS.StickyHeadings, default: DEFAULT_CONFIG.StickyHeadings },
 			dev: {
 				type: "object",

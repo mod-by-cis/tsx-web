@@ -16,6 +16,8 @@ export const TYPE_FILES = [
 	"preact.d.ts",
 	"preact-signals.d.ts",
 	"remap.d.ts",
+	// typy paczki @cis/tsx-web dla TypeScriptu w edytorze bez Deno (tsconfig.json projektu)
+	"tsx-web.d.ts",
 	"LICENSE-MIT.txt",
 	// schemat ConfigTSXWEB.toml dla edytora (core/config/config-schema.ts); wskazuje go linia `#:schema` w tym pliku
 	"ConfigTSXWEB.schema.json",

@@ -59,6 +59,11 @@
 			"description": "Układ nawigacji: \"Row\" — belki u góry strony; \"Col\" — kolumna z lewej, otwierana przyciskiem w prawym górnym rogu (obok przełącznika motywu).",
 			"default": "Row"
 		},
+		"GuideBarColPinned": {
+			"type": "boolean",
+			"description": "Przy GuideBarAxis = \"Col\": true — kolumna przypięta na starcie (widoczna stale, obok treści). Pinezka w kolumnie przełącza to w przeglądarce i zapamiętuje wybór.",
+			"default": false
+		},
 		"StickyHeadings": {
 			"type": "boolean",
 			"description": "true: nagłówki Section zostają u góry przy przewijaniu, dopóki trwa ich sekcja; pojedynczą sekcję wyłącza atrybut stickyDisabled.",

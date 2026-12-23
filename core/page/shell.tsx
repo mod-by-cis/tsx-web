@@ -42,11 +42,11 @@ export interface PageShellProps {
 	children?: ComponentChildren;
 }
 
-/** Ustawienia szkieletu z ConfigTSXWEB.toml: [GuideBarAxis, StickyHeadings]. */
-export type ShellOptions = readonly [ guideBarAxis: GuideBarAxis, stickyHeadings: boolean ];
+/** Ustawienia szkieletu z ConfigTSXWEB.toml: [GuideBarAxis, StickyHeadings, GuideBarColPinned]. */
+export type ShellOptions = readonly [ guideBarAxis: GuideBarAxis, stickyHeadings: boolean, guideBarColPinned: boolean ];
 
 /** Domyślnie jak w DEFAULT_CONFIG; start.tsx ustawia je z ConfigTSXWEB.toml. */
-let shellOptions: ShellOptions = [ "Row", true ];
+let shellOptions: ShellOptions = [ "Row", true, false ];
 
 /** Ustawia układ nawigacji i przyklejone nagłówki dla wszystkich stron (woła start.tsx po wczytaniu ustawień). */
 export function setShellOptions( options: ShellOptions ): void {
@@ -55,7 +55,7 @@ export function setShellOptions( options: ShellOptions ): void {
 
 export function PageShell( { title, language, css, katexCss, importMap, guide, address, headScript, dev = false, warnings = [], children }: PageShellProps ): VNode {
 	const { Provider } = Anchors();
-	const [ guideBarAxis, stickyHeadings ] = shellOptions;
+	const [ guideBarAxis, stickyHeadings, guideBarColPinned ] = shellOptions;
 	return (
 		<html lang={language} {...( dev ? { [DEV_ATTR]: "" } : {} )} {...( stickyHeadings ? { [STICKY_HEADINGS_ROOT_ATTR]: "" } : {} )}>
 			<head>
@@ -82,7 +82,7 @@ export function PageShell( { title, language, css, katexCss, importMap, guide, a
 			<body>
 				{dev && <DevWarnings warnings={warnings} />}
 				{/* nawigacja z eksportów `guide` stron (core/routes/guidebar.tsx); `address` otwiera gałąź bieżącej strony */}
-				<GuidebarShell guide={guide} address={address} axis={guideBarAxis} />
+				<GuidebarShell guide={guide} address={address} axis={guideBarAxis} pinned={guideBarColPinned} />
 				<Provider value={new Set()}>{children}</Provider>
 			</body>
 		</html>

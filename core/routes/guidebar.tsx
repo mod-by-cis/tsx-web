@@ -41,7 +41,8 @@ import type { GuideBarAxis } from "../config/project.ts";
  *          potem na zmianę cyfry i małe litery: "A1a2a3" → A › 1 › a › 2 › a › 3, "A12" → A › 12.
  *          Wspólny początek grupuje: "B1" i "B2" leżą w grupie "B".
  *   name — wyświetlana nazwa; bez niej adres strony.
- *   tag  — numer rozdziału przed nazwą: "1.5:. O LOCI".
+ *   tag  — kod rozdziału przed nazwą, dowolny napis: "1.5" → "1.5:. O LOCI", "A-sub" → "A-sub:. O LOCI";
+ *          kod zakończony kropką sam oddziela nazwę: "0." → "0. Start".
  *
  * Strona bez `guide` działa, ale w nawigacji jej nie ma. Grupa bez własnej strony (są "B1", nie ma "B")
  * nie ma linku; jej napis to pozycja. Każdy poziom to osobna belka pod spodem; serwer otwiera
@@ -96,30 +97,41 @@ export type Position<S extends string> = S extends `${Upper}${infer R}` ? Positi
 /** Komunikat błędu `pos`, który kompilator pokazuje zamiast typu. */
 export type PositionError = "❌ pos: wielkie litery, potem na zmianę cyfry i małe litery, np. A, B1, A1a2a3";
 
-/** Reszta numeru; `T` — K (po kropce albo na początku: musi być cyfra), D (po cyfrze). */
-export type TagNumberRest<S extends string, T extends "K" | "D"> = S extends "" ? T extends "D" ? true : false
-	: S extends `${infer Z}${infer R}` ? Z extends Digit ? TagNumberRest<R, "D"> : Z extends "." ? T extends "D" ? TagNumberRest<R, "K"> : false : false
-	: false;
-
-/** `S`, jeśli to poprawny numer rozdziału (cyfry rozdzielone kropkami); inaczej opis błędu. */
-export type TagNumber<S extends string> = TagNumberRest<S, "K"> extends true ? S : "❌ tag: cyfry rozdzielone kropkami, np. 1, 1.5, 2.0.1";
-
 /** Miejsce strony w nawigacji (to, co eksportuje index.tsx jako `guide`). */
 export interface RoutesGuide {
 	/** miejsce w nawigacji: wielkie litery, potem na zmianę cyfry i małe litery, np. "A", "B1", "A1a2" */
 	readonly pos: string;
 	/** napis w nawigacji; domyślnie adres strony */
 	readonly name?: string;
-	/** numer rozdziału przed napisem, np. "1.5" */
+	/** kod rozdziału przed napisem, dowolny napis, np. "1.5", "0.", "A-sub" */
 	readonly tag?: string;
 }
 
 /**
- * Miejsce strony w nawigacji, ze sprawdzeniem `pos` i `tag` przez kompilator:
+ * Miejsce strony w nawigacji, ze sprawdzeniem `pos` przez kompilator (`tag` to dowolny kod rozdziału):
  *   export const guide = RoutesGuide( { pos: "A", name: "Wzory", tag: "1.0" } );
  */
-export function RoutesGuide<const P extends string, const T extends string = never>( guide: { pos: Position<P>; name?: string; tag?: TagNumber<T> } ): RoutesGuide {
+export function RoutesGuide<const P extends string>( guide: { pos: Position<P>; name?: string; tag?: string } ): RoutesGuide {
 	return guide;
+}
+
+/** Nazwa grupy, która nie jest stroną (to, co eksportuje _cluster.ts jako `cluster`). */
+export interface RoutesCluster {
+	/** pozycja grupy w nawigacji, np. "B" — ta sama, od której zaczynają się `pos` jej stron ("B1", "B2") */
+	readonly pos: string;
+	/** napis grupy w nawigacji zamiast samej pozycji */
+	readonly name: string;
+	/** kod rozdziału przed napisem, dowolny napis, np. "2", "B.", "A-sub" */
+	readonly tag?: string;
+}
+
+/**
+ * Nazwa grupy bez własnej strony, ze sprawdzeniem `pos` przez kompilator (`tag` to dowolny kod rozdziału). Plik `_cluster.ts` w dowolnym folderze web/routes/:
+ *   export const cluster = RoutesCluster( { pos: "B", name: "Elementy", tag: "2" } );
+ * Grupa zostaje bez linku. Grupa ze stroną na tej pozycji bierze napis z `guide` strony, więc `cluster` dla niej to błąd.
+ */
+export function RoutesCluster<const P extends string>( cluster: { pos: Position<P>; name: string; tag?: string } ): RoutesCluster {
+	return cluster;
 }
 
 // ——— drzewo nawigacji (raz, przy starcie serwera) ———
@@ -130,6 +142,8 @@ export interface GuideNode {
 	readonly pos: string;
 	/** strona na tej pozycji: [adres, napis]; grupa bez własnej strony jej nie ma */
 	page?: readonly [ address: string, label: string ];
+	/** napis grupy bez strony z _cluster.ts (z numerem `tag`); bez niego grupa pokazuje pozycję */
+	cluster?: string;
 	/** węzły o jeden poziom głębiej */
 	readonly children: GuideNode[];
 }
@@ -145,7 +159,9 @@ export interface SiteGuide {
 }
 
 const POSITION_PATTERN = /^[A-Z]+(?:[0-9]+[a-z]+)*[0-9]*$/;
-const TAG_PATTERN = /^[0-9]+(?:\.[0-9]+)*$/;
+
+/** Napis z kodem rozdziału (dowolnym): "1.5" + "O LOCI" → "1.5:. O LOCI"; kod zakończony kropką sam oddziela napis: "0." + "Start" → "0. Start". */
+const tagged = ( tag: string | undefined, text: string ): string => tag === undefined ? text : tag.endsWith( "." ) ? `${tag} ${text}` : `${tag}:. ${text}`;
 const SEGMENT = /[A-Z]+|[0-9]+|[a-z]+/g;
 
 /** Człony pozycji: "A12b" → ["A", "12", "b"]. */
@@ -159,13 +175,16 @@ function compare( a: GuideNode, b: GuideNode ): number {
 
 /**
  * Drzewo nawigacji z wpisów [adres, guide, plik] stron. Błędy zatrzymują serwer przy starcie:
- * zła pozycja albo numer (gdy ktoś ominął `RoutesGuide`) i dwie strony na tej samej pozycji.
+ * zła pozycja (gdy ktoś ominął `RoutesGuide`) i dwie strony na tej samej pozycji.
  * Z `warn` (w dev, gdy `warn-only` ma "guide") błąd nie zatrzymuje startu: trafia do `warn`, a strony nie ma w nawigacji.
+ * `clusters`: [cluster, plik] z plików _cluster.ts — nazwy grup bez stron; błąd to zła pozycja, dwie nazwy jednej
+ * grupy, nazwa grupy, która ma stronę, i nazwa grupy bez żadnej strony pod nią.
  */
 export function buildSiteGuide(
 	entries: readonly (readonly [ address: string, guide: RoutesGuide, file: string ])[],
 	allAddresses: readonly string[],
 	warn?: ( message: string ) => void,
+	clusters: readonly (readonly [ cluster: RoutesCluster, file: string ])[] = [],
 ): SiteGuide {
 	const root: GuideNode = { pos: "", children: [] };
 	const nodes = new Map<string, GuideNode>( [ [ "", root ] ] );
@@ -185,8 +204,6 @@ export function buildSiteGuide(
 		const previous = files.get( pos );
 		const problem = !POSITION_PATTERN.test( pos )
 			? `${file}: guide.pos "${pos}" — wielkie litery, potem na zmianę cyfry i małe litery, np. A, B1, A1a2a3`
-			: tag !== undefined && !TAG_PATTERN.test( tag )
-			? `${file}: guide.tag "${tag}" — cyfry rozdzielone kropkami, np. 1.5`
 			: previous !== undefined
 			? `guide.pos "${pos}" jest w dwóch stronach: ${previous} i ${file}`
 			: undefined;
@@ -198,8 +215,29 @@ export function buildSiteGuide(
 		files.set( pos, file );
 		const w = nodeAt( pos );
 		const labelText = name ?? address;
-		w.page = [ address, tag === undefined ? labelText : `${tag}:. ${labelText}` ];
+		w.page = [ address, tagged( tag, labelText ) ];
 		byAddress.set( address, w );
+	}
+	const clusterFiles = new Map<string, string>();
+	for ( const [ { pos, name, tag }, file ] of clusters ) {
+		const previous = clusterFiles.get( pos );
+		const node = nodes.get( pos );
+		const problem = !POSITION_PATTERN.test( pos )
+			? `${file}: cluster.pos "${pos}" — wielkie litery, potem na zmianę cyfry i małe litery, np. A, B1, A1a2a3`
+			: previous !== undefined
+			? `cluster.pos "${pos}" jest w dwóch plikach: ${previous} i ${file}`
+			: node?.page !== undefined
+			? `${file}: grupa "${pos}" ma stronę (${node.page[0]}) — napis bierze się z jej guide.name`
+			: node === undefined || node.children.length === 0
+			? `${file}: grupa "${pos}" nie ma żadnej strony pod sobą`
+			: undefined;
+		if ( problem !== undefined ) {
+			if ( warn === undefined ) throw new Error( problem );
+			warn( problem );
+			continue;
+		}
+		clusterFiles.set( pos, file );
+		node!.cluster = tagged( tag, name );
 	}
 	for ( const w of nodes.values() ) w.children.sort( compare );
 	return { root, byAddress, pages: new Set( allAddresses ) };
@@ -226,11 +264,13 @@ export interface GuidebarShellProps {
 	address: string;
 	/** układ: "Row" — belki u góry (domyślnie), "Col" — kolumna z lewej otwierana przyciskiem (GuideBarAxis w ConfigTSXWEB.toml) */
 	axis?: GuideBarAxis;
+	/** przy "Col": kolumna przypięta na starcie (GuideBarColPinned w ConfigTSXWEB.toml); pinezka w kolumnie zmienia to w przeglądarce */
+	pinned?: boolean;
 }
 
 /** Nawigacja w układzie z ConfigTSXWEB.toml: belki u góry ("Row") albo kolumna z lewej ("Col"). */
-export function GuidebarShell( { guide, address, axis = "Row" }: GuidebarShellProps ): VNode {
-	return axis === "Col" ? <GuidebarColumn guide={guide} address={address} /> : <GuidebarRow guide={guide} address={address} />;
+export function GuidebarShell( { guide, address, axis = "Row", pinned = false }: GuidebarShellProps ): VNode {
+	return axis === "Col" ? <GuidebarColumn guide={guide} address={address} pinned={pinned} /> : <GuidebarRow guide={guide} address={address} />;
 }
 
 /** Nawigacja na górze strony: belka główna i belki otwartej gałęzi pod nią (data-sticky-bar="top" — patrz core/page/sticky-bars.ts). */
@@ -260,7 +300,7 @@ function GuidebarRow( { guide, address }: GuidebarShellProps ): VNode {
 								)
 								: (
 									<button type="button" data-pos={w.pos} class={isOpen( w ) ? "guidebar-open" : undefined} aria-expanded={isOpen( w ) ? "true" : "false"}>
-										{w.pos}
+										{w.cluster ?? w.pos}
 									</button>
 								)
 						)}
@@ -280,9 +320,11 @@ const COLUMN_PANEL_ID = "guidebar-panel";
  * Nawigacja w kolumnie z lewej. W prawym górnym rogu pływają dwa przyciski: menu (otwiera i zamyka kolumnę) i motyw.
  * W kolumnie jest drzewo stron: grupy to <details> (otwarte na ścieżce bieżącej strony), strony to linki.
  * Kolumna leży nad treścią i nie przesuwa jej, więc działa tak samo na szerokim i na wąskim ekranie.
+ * Przypięta (pinezka w prawym górnym rogu kolumny albo GuideBarColPinned) stoi stale i na szerokim ekranie odsuwa treść w prawo;
+ * wybór z pinezki przeglądarka pamięta w localStorage.
  * Nie ma data-sticky-bar: nie zabiera miejsca u góry, więc wiersze "fill…" w Table i przyklejone nagłówki zaczynają się od górnej krawędzi.
  */
-function GuidebarColumn( { guide, address }: GuidebarShellProps ): VNode {
+function GuidebarColumn( { guide, address, pinned = false }: GuidebarShellProps ): VNode {
 	const currentNode = guide.byAddress.get( address );
 	const openPositions = new Set( currentNode ? path( currentNode.pos ) : [] );
 	/** Gałąź drzewa: dzieci węzła jako lista; grupa z dziećmi to <details>, otwarte na ścieżce bieżącej strony. */
@@ -295,7 +337,7 @@ function GuidebarColumn( { guide, address }: GuidebarShellProps ): VNode {
 							{w.page[1]}
 						</a>
 					)
-					: <span class="guidebar-tree-group">{w.pos}</span>;
+					: <span class="guidebar-tree-group">{w.cluster ?? w.pos}</span>;
 				return (
 					<li>
 						{w.children.length === 0 ? label : (
@@ -319,10 +361,18 @@ function GuidebarColumn( { guide, address }: GuidebarShellProps ): VNode {
 				</button>
 				<ThemeToggle />
 			</div>
-			<nav id={COLUMN_PANEL_ID} class="guidebar-column" aria-label="Nawigacja po stronach" hidden>
-				<a href="/404" class="guidebar-sitemap" title="Mapa stron" aria-current={guide.pages.has( address ) ? undefined : "page"}>
-					? Mapa stron
-				</a>
+			<nav id={COLUMN_PANEL_ID} class="guidebar-column" aria-label="Nawigacja po stronach" hidden={!pinned} data-pinned={pinned ? "" : undefined}>
+				<div class="guidebar-column-head">
+					<a href="/404" class="guidebar-sitemap" title="Mapa stron" aria-current={guide.pages.has( address ) ? undefined : "page"}>
+						? Mapa stron
+					</a>
+					<button type="button" class="guidebar-pin" aria-pressed={pinned ? "true" : "false"} aria-label="Przypnij nawigację" title="Przypnij nawigację">
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M9 3.5h6l-1 6.5 3.5 3.5h-11L10 10z" />
+							<path d="M12 13.5V21" />
+						</svg>
+					</button>
+				</div>
 				{branch( guide.root )}
 			</nav>
 			<script dangerouslySetInnerHTML={{ __html: COLUMN_SCRIPT }} />
@@ -330,12 +380,18 @@ function GuidebarColumn( { guide, address }: GuidebarShellProps ): VNode {
 	);
 }
 
+/** Klucz w localStorage z wyborem pinezki: "1" przypięta, "0" nie; brak — jak GuideBarColPinned. */
+const PINNED_STORAGE_KEY = "tsx-web-guidebar-pinned";
+
 /**
- * Skrypt dla przeglądarki (bez Preact): przycisk menu otwiera i zamyka kolumnę; Escape ją zamyka.
- * Stoi tuż za <nav> kolumny; przycisk menu jest w .guidebar-float przed nią.
+ * Skrypt dla przeglądarki (bez Preact): przycisk menu otwiera i zamyka kolumnę; Escape zamyka nieprzypiętą.
+ * Pinezka przypina i odpina kolumnę (data-pinned na <nav>) i zapamiętuje wybór; wybór z localStorage stosuje od razu.
+ * Stoi tuż za <nav> kolumny, przed treścią strony; przycisk menu jest w .guidebar-float przed nią.
  */
 const COLUMN_SCRIPT =
-	`(()=>{const nav=document.currentScript.previousElementSibling;const btn=nav.previousElementSibling.querySelector(".guidebar-menu");const set=o=>{nav.hidden=!o;btn.setAttribute("aria-expanded",String(o));};btn.addEventListener("click",()=>set(nav.hidden));addEventListener("keydown",e=>{if(e.key==="Escape"&&!nav.hidden){set(false);btn.focus();}});})();`;
+	`(()=>{const nav=document.currentScript.previousElementSibling;const btn=nav.previousElementSibling.querySelector(".guidebar-menu");const pin=nav.querySelector(".guidebar-pin");const K=${
+		JSON.stringify( PINNED_STORAGE_KEY )
+	};const set=o=>{nav.hidden=!o;btn.setAttribute("aria-expanded",String(o));};const setPin=p=>{if(p)nav.dataset.pinned="";else delete nav.dataset.pinned;pin.setAttribute("aria-pressed",String(p));set(p);};try{const v=localStorage.getItem(K);if(v==="1"||v==="0")setPin(v==="1");}catch{}btn.addEventListener("click",()=>set(nav.hidden));pin.addEventListener("click",()=>{const p=nav.dataset.pinned===undefined;setPin(p);try{localStorage.setItem(K,p?"1":"0");}catch{}});addEventListener("keydown",e=>{if(e.key==="Escape"&&!nav.hidden&&nav.dataset.pinned===undefined){set(false);btn.focus();}});})();`;
 
 /**
  * Przełącznik motywu na końcu belki głównej: słońce w motywie ciemnym (klik → jasny), księżyc w jasnym (klik → ciemny).

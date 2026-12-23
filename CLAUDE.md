@@ -52,6 +52,10 @@ z autorem i zapisz tutaj, dopiero potem zmieniaj kod.
   spowoduje dopisanie takiego pomysłu do tego pliku,a dopiero po dopisaniu, i ponownym omówieniu wdrożenia będzie cień możliwości takiego pomysłu zrealizowania ale dopiero po
   zgodzie autora.
 - Gdy nie wiadomo, gdzie coś ma leżeć, zapytaj. Nie zgaduj.
+- `templates/types/**` musi zawsze podążać za wprowadzanymi zmianami i w miarę na bieżąco być aktualizowany, także po zmianach autora, których tam nie uzupełnił.
+- Dwa foldery typów, poprawność musi być zachowana w obu:
+  - `templates/types/**` — trafia do projektów jako ich `types/**` (`init`, `fix-types`);
+  - `types/**` — dla samego tsx-web, żeby edytor (VS Code) poprawnie sprawdzał kod paczki.
 - Paczka powstaje dla własnych projektów autora. To, że coś jest już gdzieś wdrożone inaczej (np. eksport, komponent, użycie w `TRY/demo_*`), nie jest argumentem przeciw pomysłowi.
   Nie nazywaj tego „zmianą łamiącą” i nie hamuj nią dyskusji. Wystarczy podać, co trzeba potem poprawić.
 - Na razie proponuj tylko to, co zadziała po eksporcie na GitHub Pages: bez serwera (np. bez `_middleware`, tras zwracających JSON, stanu na serwerze).
@@ -100,6 +104,7 @@ core/
              assets.ts            podaje obrazy, czcionki, style
   routes/    anchors.ts           Kotwice nagłówków: Anchors, slug, uniqueId, textOf
              branch-files.ts      pliki o danej nazwie w folderze strony i nad nim (dla _layout.tsx i _state.ts); branchFiles (szuka plików w górę do web/routes/)
+             clusters.ts          pliki _cluster.ts w web/routes/ (nazwy grup nawigacji bez stron); CLUSTER_FILE, findClusters
              guidebar.{css,tsx}   Dyspozytor: RoutesGuide, buildSiteGuide, GuidebarShell
              layouts.ts           szuka ram _layout.tsx strony LAYOUT_FILE (_layout.tsx), findLayouts
              not-found.tsx        Error404PageNotFound (strona 404 z mapą stron)
@@ -256,8 +261,8 @@ mapping/
 - Pliki startowe projektu: `gitattributes.txt`, `githooks-no-npm.sh`, `githooks-pre-commit.sh`, `gitignore.txt`, `index.tsx.txt`, `styles.css`, `tsconfig.json`,
   `vscode-extensions.jsonc`.
 - `templates/new/`: `element.tsx.txt`, `fragment.tsx.txt`, `hydration.tsx.txt`, `layout.tsx.txt`, `page.tsx.txt`, `state.ts.txt`.
-- `templates/types/`: 6 plików `.d.ts.txt` + `LICENSE-MIT.txt` (w `TYPE_FILES` kopiowane do projektu są: `deno.d.ts` [albo `ende.d.ts` przy `"Ende" in globalThis`], `preact.d.ts`,
-  `preact-signals.d.ts`, `remap.d.ts`, `LICENSE-MIT.txt`; w katalogu leży też `tsx-web.d.ts.txt`, którego `TYPE_FILES` obecnie nie zawiera).
+- `templates/types/`: 6 plików `.d.ts.txt`, `LICENSE-MIT.txt` i `ConfigTSXWEB.schema.json`; wszystkie trafiają do projektu jako `types/**` (`TYPE_FILES`: `deno.d.ts` [albo
+  `ende.d.ts` przy `"Ende" in globalThis`], `preact.d.ts`, `preact-signals.d.ts`, `remap.d.ts`, `tsx-web.d.ts`, `LICENSE-MIT.txt`, `ConfigTSXWEB.schema.json`).
 
 ## Punkty wejścia (`exports` w `deno.jsonc`)
 
@@ -287,6 +292,8 @@ Tak silnik rozpoznaje pliki w projekcie. Ścieżki liczone od katalogu pliku sta
 - `web/routes/**/index.tsx` — strona; folder to adres
 - `web/routes/**/index.css` — CSS tylko tej strony, warstwa `route`
 - `web/routes/**/_layout.tsx` i `_layout.css` — rama tej strony i stron pod nią; ramy zagnieżdżają się od `web/routes/_layout.tsx` w głąb; warstwa `layout`
+- `web/routes/**/_cluster.ts` — nazwa grupy nawigacji, która nie jest stroną: `export const cluster = RoutesCluster( { pos: "B", name: "Elementy", tag: "2" } )`; grupę wskazuje
+  `pos`, nie folder; błąd przy starcie: dwie nazwy jednej grupy, nazwa grupy ze stroną albo bez żadnej strony pod nią
 - `web/routes/**/_state.ts` — stan gałęzi czyli tej strony i stron pod nią (`sessionState` z `@cis/tsx-web/page/state`, zapis w `sessionStorage`); strona spoza gałęzi nie może go
   użyć
 - folder w `web/routes/` zaczynający się od `_` nie jest adresem
@@ -333,8 +340,9 @@ Kolejność CSS, od najsłabszego do najsilniejszego (przy sporze wygrywa dalszy
 - Strażnik `.githooks/pre-commit` łączony jest z `templates/githooks-pre-commit.sh` i `templates/githooks-no-npm.sh` (blokuje `package.json` oraz importy `npm:` i `node:` poza
   `types/` i `vendor/`).
 - Klucze `ConfigTSXWEB.toml` (wszystkie opcjonalne): `lang`, `title`, `browser-imports`, `loader`, `CssDisabledNormalize` (domyślnie `false`), `CssDisabledHardReset` (domyślnie
-  `false`), `GuideBarAxis` (`"Row"` — belki u góry, domyślnie; `"Col"` — kolumna z lewej otwierana przyciskiem w prawym górnym rogu, obok przełącznika motywu), `StickyHeadings`
-  (domyślnie `true`: nagłówki `Section` przyklejone przy przewijaniu; sekcję wyłącza `stickyDisabled`) oraz sekcja `[dev]` (`warn-only`, opcjonalny `loader`).
+  `false`), `GuideBarAxis` (`"Row"` — belki u góry, domyślnie; `"Col"` — kolumna z lewej otwierana przyciskiem w prawym górnym rogu, obok przełącznika motywu), `GuideBarColPinned`
+  (domyślnie `false`; przy `"Col"` kolumna przypięta na starcie, pinezka w kolumnie zmienia to w przeglądarce), `StickyHeadings` (domyślnie `true`: nagłówki `Section` przyklejone
+  przy przewijaniu; sekcję wyłącza `stickyDisabled`) oraz sekcja `[dev]` (`warn-only`, opcjonalny `loader`).
 - Schemat dla edytora: `ConfigTSXWEB.schema.json` (z `core/config/config-schema.ts`). `init` i `fix-types` kopiują go do `types/`, a pierwsza linia `ConfigTSXWEB.toml` to
   `#:schema ./types/ConfigTSXWEB.schema.json` (bez sieci). Bez `types/` (`--no-types`) linia wskazuje kopię w JSR:
   `https://jsr.io/@cis/tsx-web/<wersja>/templates/types/ConfigTSXWEB.schema.json`. Działa w VS Code z rozszerzeniem Even Better TOML (`tamasfe.even-better-toml`, polecane przez
@@ -352,7 +360,8 @@ Kolejność CSS, od najsłabszego do najsilniejszego (przy sporze wygrywa dalszy
   - `X.Y.Z` — wydanie główne
   - `X.Y.Z-alpha.N` — wydanie koncepcyjne (duże zmiany)
   - `X.Y.Z-beta.N` — wydanie wstępne (kod i testy)
-  - `X.Y.Z-rc.N` — wydanie z szlifami i dokumentacją częściową (praca nad README, wiki, `@module`, `templates/types/*.d.ts.txt` dopiero w `-rc`, chyba że autor poprosi wcześniej)
+  - `X.Y.Z-rc.N` — wydanie z szlifami i dokumentacją częściową (dokumentacja to tylko `README.md` i `../branch_wiki/`; praca nad nią dopiero w `-rc`, chyba że autor poprosi
+    wcześniej)
 - **Skrypty wydaniowe (`scripts/bump-pub.ps1` dla PowerShell Core 7, `scripts/bump-pub.sh` dla MSYS2-UCRT64):** tryby `check`, `bump`, `next` oraz `-DryRun` / `--dry-run`. Wykonują
   kolejno: `deno fmt`, `deno check mod.ts`, `deno lint`, zmianę `version` w `deno.jsonc`/`deno.json` (z zachowaniem komentarzy, BOM i końców wierszy),
   `deno publish --dry-run --allow-dirty`, `git add -A`, `git commit --allow-empty -m "<wersja>"`, `git tag -a "<wersja>" -m "<wersja>"`, `git push --follow-tags origin main`.

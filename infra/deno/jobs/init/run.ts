@@ -153,6 +153,9 @@ CssDisabledHardReset = false
 # nawigacja (guidebar): "Row" — belki u góry strony, "Col" — kolumna z lewej otwierana przyciskiem w prawym górnym rogu
 GuideBarAxis = "Row"
 
+# przy "Col": true — kolumna przypięta na starcie (stoi obok treści); pinezka w kolumnie zmienia to w przeglądarce
+GuideBarColPinned = false
+
 # nagłówki Section zostają u góry przy przewijaniu, dopóki trwa ich sekcja; pojedynczą sekcję wyłącza atrybut stickyDisabled
 StickyHeadings = true
 

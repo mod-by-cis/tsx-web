@@ -15,7 +15,8 @@
 import { type Context, Hono } from "@hono/hono";
 import { Error404PageNotFound } from "../routes/not-found.tsx";
 import { type Config, readConfig, type WarnOnly } from "../config/project.ts";
-import { buildSiteGuide, type RoutesGuide, type SiteGuide } from "../routes/guidebar.tsx";
+import { buildSiteGuide, type RoutesCluster, type RoutesGuide, type SiteGuide } from "../routes/guidebar.tsx";
+import { CLUSTER_FILE, findClusters } from "../routes/clusters.ts";
 import { checkLibraries } from "../config/library-versions.ts";
 import { isDevMode } from "./mode.ts";
 import { errorPage } from "../page/error-page.ts";
@@ -79,6 +80,11 @@ interface PageModule {
 	readonly guide?: RoutesGuide;
 }
 
+/** Moduł _cluster.ts: nazwa grupy nawigacji, która nie jest stroną. */
+interface ClusterModule {
+	readonly cluster?: RoutesCluster;
+}
+
 /** Moduł ramy (_layout.tsx): domyślny eksport to komponent, który dostaje stronę jako `children`. */
 interface LayoutModule {
 	readonly default: FunctionComponent<{ children?: ComponentChildren }>;
@@ -115,11 +121,12 @@ export async function loadPages( startFile: string, { preact, hljs, katex }: Pro
 		CssDisabledNormalize: disabledNormalize,
 		CssDisabledHardReset: disabledHardReset,
 		GuideBarAxis: guideBarAxis,
+		GuideBarColPinned: guideBarColPinned,
 		StickyHeadings: stickyHeadings,
 		dev,
 	} = await readConfig();
 	setResetSwitches( [ disabledNormalize, disabledHardReset ] );
-	setShellOptions( [ guideBarAxis, stickyHeadings ] );
+	setShellOptions( [ guideBarAxis, stickyHeadings, guideBarColPinned ] );
 	const loader = isDevMode() && dev.loader !== undefined ? dev.loader : baseLoader;
 	if ( isDevMode() && dev.loader !== undefined ) {
 		console.warn( `tsx-web [dev]: aktywny testowy loader „${dev.loader}”` );
@@ -170,10 +177,18 @@ export async function loadPages( startFile: string, { preact, hljs, katex }: Pro
 		loadedPages.push( [ address, file, pageModule, layoutModules, used ] );
 	}
 	const pageAddresses = pageFiles.map( ( [ address ] ) => address );
+	// nazwy grup bez stron: pliki _cluster.ts z eksportem `cluster`
+	const clusters: (readonly [ RoutesCluster, string ])[] = [];
+	for await ( const file of findClusters( inProject( "web/routes/" ) ) ) {
+		const { cluster } = await importFile<ClusterModule>( file );
+		if ( cluster === undefined ) throw new Error( `${file.pathname}: brak eksportu \`cluster\` (${CLUSTER_FILE}: export const cluster = RoutesCluster( { pos, name } ))` );
+		clusters.push( [ cluster, file.pathname ] );
+	}
 	const guide = buildSiteGuide(
 		loadedPages.flatMap( ( [ address, file, { guide } ] ) => guide === undefined ? [] : [ [ address, guide, file.pathname ] as const ] ),
 		pageAddresses,
 		softened.includes( "guide" ) ? warn : undefined,
+		clusters,
 	);
 
 	const routes = await Promise.all(
