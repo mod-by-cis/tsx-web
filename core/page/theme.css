@@ -49,6 +49,18 @@
 	--radius-pill: 999px;
 	--transition-fast: 0.15s;
 
+	/* kontrolki: Button, Input, Checkbox, Slider (elements/universal/) */
+	--control-font-size: 0.8125rem;
+	--control-padding-block: 0.3rem;
+	--control-padding-inline: 0.6rem;
+	--control-gap: 0.5rem;
+	--control-number-width: 4.5rem;
+	--checkbox-size: 1rem;
+	--slider-track-height: 6px;
+	--slider-thumb-size: 16px;
+	--slider-thumb-glow: 0 0 10px color-mix(in srgb, var(--theme-accent) 60%, transparent);
+	--slider-label-width: 6rem;
+
 	/* nagłówki (Section): domyślny rozmiar grupy nagłówka dla poziomów 1–6 (7+ jak 6) */
 	--heading-size-1: 2em;
 	--heading-size-2: 1.5em;
@@ -71,6 +83,13 @@
 	--guidebar-column-width: 18rem;
 	--guidebar-tree-indent: 0.9rem;
 	--guidebar-float-inset: 0.6rem;
+	/* miejsce wyspy przycisków razem z odstępem od rogu; skrypt kolumny (core/routes/guidebar.tsx) nadpisuje je zmierzonymi */
+	--guidebar-float-inline: 6.5rem;
+	--guidebar-float-block: 3.6rem;
+	/* paski przewijania w Cockpicie: grubość i kolor suwaka (wyraźny w obu motywach) */
+	--cockpit-scrollbar-size: 5px;
+	--cockpit-scrollbar-thumb: light-dark(#9ca3af, #4b5263);
+	--cockpit-scrollbar-thumb-hover: light-dark(#6b7280, #6b7280);
 	/* sekcje (Section z railGuide): pionowa kreska przy treści i stopce — grubość i kolor domyślny (railColor nadpisuje kolor) */
 	--section-rail-width: 4px;
 	--section-rail-color: var(--theme-border);

@@ -1,0 +1,41 @@
+/*
+ * @project-metadata
+ * @path ./elements/universal/Checkbox.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Checkbox (pole wyboru z opisem).
+ */
+
+.el-checkbox {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--control-gap);
+	padding: calc(var(--control-padding-block) * 0.6) calc(var(--control-padding-inline) * 0.5);
+	border-radius: var(--radius-lg);
+	font-size: var(--control-font-size);
+	line-height: 1.4;
+	color: var(--theme-fg);
+	cursor: pointer;
+	transition: background-color var(--transition-fast);
+
+	&:hover {
+		background-color: var(--theme-surface-hover);
+	}
+}
+.el-checkbox-disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+.el-checkbox-text {
+	min-width: 0;
+}
+.el-checkbox-box {
+	flex: none;
+	width: var(--checkbox-size);
+	height: var(--checkbox-size);
+	margin: 0;
+	accent-color: var(--theme-accent);
+	cursor: inherit;
+}

@@ -21,8 +21,14 @@ import sectionChildrenPresetCss from "./universal/Section.children-preset.elemen
 import paragraphCss from "./universal/Paragraph.elements.css" with { type: "text" };
 import hrefListCss from "./universal/HrefList.elements.css" with { type: "text" };
 import cockpitCss from "./universal/Cockpit.elements.css" with { type: "text" };
+import buttonCss from "./universal/Button.elements.css" with { type: "text" };
+import labelCss from "./universal/Label.elements.css" with { type: "text" };
+import inputCss from "./universal/Input.elements.css" with { type: "text" };
+import checkboxCss from "./universal/Checkbox.elements.css" with { type: "text" };
+import sliderCss from "./universal/Slider.elements.css" with { type: "text" };
+import canvas3dCss from "./hydration/Canvas3D.elements.css" with { type: "text" };
 
-const [ UNIVERSAL ] = PART_ALIASES; // [ "@u/", "elements/universal/" ]
+const [ UNIVERSAL, HYDRATION ] = PART_ALIASES; // [ "@u/", "elements/universal/" ], [ "@h/", "elements/hydration/" ]
 
 export const ELEMENTS: readonly (readonly [ PartAddress, Part ])[] = [
 	...aliased( UNIVERSAL, "table", [
@@ -49,5 +55,36 @@ export const ELEMENTS: readonly (readonly [ PartAddress, Part ])[] = [
 		[ cockpitCss ],
 		() => import( "./universal/Cockpit.elements.tsx" ),
 		"elements/universal/Cockpit.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "button", [
+		[ buttonCss ],
+		() => import( "./universal/Button.elements.tsx" ),
+		"elements/universal/Button.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "label", [
+		[ labelCss ],
+		() => import( "./universal/Label.elements.tsx" ),
+		"elements/universal/Label.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "input", [
+		[ inputCss ],
+		() => import( "./universal/Input.elements.tsx" ),
+		"elements/universal/Input.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "checkbox", [
+		[ checkboxCss ],
+		() => import( "./universal/Checkbox.elements.tsx" ),
+		"elements/universal/Checkbox.elements.tsx",
+	] ),
+	// Slider ma w środku pole liczbowe Input, więc niesie też jego arkusz
+	...aliased( UNIVERSAL, "slider", [
+		[ sliderCss, inputCss ],
+		() => import( "./universal/Slider.elements.tsx" ),
+		"elements/universal/Slider.elements.tsx",
+	] ),
+	...aliased( HYDRATION, "canvas-3d", [
+		[ canvas3dCss ],
+		() => import( "./hydration/Canvas3D.elements.tsx" ),
+		"elements/hydration/Canvas3D.elements.tsx",
 	] ),
 ];

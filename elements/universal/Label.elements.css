@@ -1,0 +1,25 @@
+/*
+ * @project-metadata
+ * @path ./elements/universal/Label.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Label (podpis z odczytem).
+ */
+
+.el-label {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--control-gap);
+	font-size: var(--control-font-size);
+	line-height: 1.4;
+}
+.el-label-text {
+	color: var(--theme-fg);
+}
+.el-label-value {
+	flex: none;
+	font-family: var(--font-mono);
+	color: var(--theme-accent);
+}

@@ -1,0 +1,112 @@
+/*
+ * @project-metadata
+ * @path ./elements/universal/Slider.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Slider (suwak, podpis, pole liczbowe, jednostka).
+ */
+
+.el-slider {
+	font-size: var(--control-font-size);
+	line-height: 1.4;
+	color: var(--theme-fg);
+}
+
+/* podpis i odczyt nad suwakiem */
+.el-slider-stack {
+	display: grid;
+	gap: calc(var(--control-gap) * 0.6);
+}
+.el-slider-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--control-gap);
+}
+.el-slider-readout {
+	flex: none;
+	font-family: var(--font-mono);
+	color: var(--theme-accent);
+}
+
+/* jeden wiersz: podpis, suwak, pole, jednostka */
+.el-slider-row {
+	display: grid;
+	grid-template-columns: var(--slider-label-width) minmax(4rem, 1fr) auto auto;
+	align-items: center;
+	gap: var(--control-gap);
+}
+.el-slider-row .el-slider-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.el-slider-field {
+	width: var(--control-number-width);
+}
+.el-slider-unit {
+	min-width: 1ch;
+	color: var(--theme-fg-muted);
+}
+
+/* suwak: pasek i podświetlana kropka */
+.el-slider-track {
+	appearance: none;
+	-webkit-appearance: none;
+	width: 100%;
+	min-width: 0;
+	height: var(--slider-thumb-size);
+	margin: 0;
+	background: transparent;
+	cursor: pointer;
+
+	&::-webkit-slider-runnable-track {
+		height: var(--slider-track-height);
+		border: 1px solid var(--theme-border);
+		border-radius: var(--radius-pill);
+		background-color: var(--theme-surface-hover);
+	}
+	&::-moz-range-track {
+		height: var(--slider-track-height);
+		border: 1px solid var(--theme-border);
+		border-radius: var(--radius-pill);
+		background-color: var(--theme-surface-hover);
+	}
+	&::-webkit-slider-thumb {
+		appearance: none;
+		-webkit-appearance: none;
+		width: var(--slider-thumb-size);
+		height: var(--slider-thumb-size);
+		margin-top: calc((var(--slider-track-height) - var(--slider-thumb-size)) / 2 - 1px);
+		border: 2px solid var(--theme-bg);
+		border-radius: var(--radius-pill);
+		background-color: var(--theme-accent);
+		box-shadow: var(--slider-thumb-glow);
+		transition: transform var(--transition-fast);
+	}
+	&::-moz-range-thumb {
+		width: var(--slider-thumb-size);
+		height: var(--slider-thumb-size);
+		border: 2px solid var(--theme-bg);
+		border-radius: var(--radius-pill);
+		background-color: var(--theme-accent);
+		box-shadow: var(--slider-thumb-glow);
+		transition: transform var(--transition-fast);
+	}
+	&:hover::-webkit-slider-thumb {
+		transform: scale(1.15);
+	}
+	&:hover::-moz-range-thumb {
+		transform: scale(1.15);
+	}
+	&:focus-visible {
+		outline: 2px solid var(--theme-accent);
+		outline-offset: 2px;
+		border-radius: var(--radius-pill);
+	}
+	&:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+}

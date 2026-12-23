@@ -700,7 +700,7 @@ declare module "@cis/tsx-web/elements/universal/cockpit" {
     open: boolean;
     /** czy zamknięta szuflada zostaje w dokumencie (ukryta), żeby jej zawartość zachowała stan; domyślnie `defaultKeepMounted` */
     keepMounted?: boolean | undefined;
-    /** szerokość (boczne) albo wysokość (górna, dolna), np. "18rem", "320px" */
+    /** szerokość (boczne) albo wysokość (górna, dolna), np. "18rem", "320px"; "content" — tak duża jak treść (najwyżej połowa Cockpitu) */
     size?: string | undefined;
     /** uchwyt zmiany rozmiaru tej szuflady; gdy brak — ustawienie strony z `CockpitProps.resize` */
     resize?: CockpitResizeConfig | undefined;
@@ -786,7 +786,233 @@ declare module "@cis/tsx-web/elements/universal/cockpit" {
   export function Cockpit( props: CockpitProps ): VNode;
 }
 
-/** Skróty grup części z `imports` projektu (wpisuje je `init`): `@u/…` to `@cis/tsx-web/elements/universal/…`, `@p/…` to `@cis/tsx-web/pipes/…`. */
+/** Element Button: przycisk w wyglądzie zwykłym, głównym albo cichym, także przełącznik (`pressed`). */
+declare module "@cis/tsx-web/elements/universal/button" {
+  import type { ComponentChildren, VNode } from "preact";
+
+  /** Wygląd przycisku: zwykły, główny (kolor akcentu) albo cichy (bez tła). */
+  export type ButtonVariant = "default" | "primary" | "ghost";
+
+  /** Wielkość kontrolki: zwykła albo mała. */
+  export type ControlSize = "sm" | "md";
+
+  /** Właściwości `Button`. */
+  export interface ButtonProps {
+    /** napis albo zawartość przycisku */
+    children: ComponentChildren;
+    /** kliknięcie (działa w ożywianym komponencie) */
+    onClick?: (( event: MouseEvent ) => void) | undefined;
+    /** wygląd; domyślnie "default" */
+    variant?: ButtonVariant | undefined;
+    /** przełącznik: wciśnięty (aria-pressed) albo nie; bez tej właściwości przycisk nie jest przełącznikiem */
+    pressed?: boolean | undefined;
+    /** wielkość; domyślnie "md" */
+    size?: ControlSize | undefined;
+    /** na całą szerokość rodzica, treść rozłożona na boki */
+    block?: boolean | undefined;
+    /** podpowiedź po najechaniu */
+    title?: string | undefined;
+    /** wyłączony */
+    disabled?: boolean | undefined;
+    /** typ przycisku; domyślnie "button" */
+    type?: "button" | "submit" | "reset" | undefined;
+    /** dodatkowe klasy */
+    class?: string | undefined;
+  }
+
+  /** Przycisk. */
+  export function Button( props: ButtonProps ): VNode;
+}
+
+/** Element Label: podpis kontrolki, z wartością po prawej. */
+declare module "@cis/tsx-web/elements/universal/label" {
+  import type { ComponentChildren, VNode } from "preact";
+
+  /** Właściwości `Label`. */
+  export interface LabelProps {
+    /** podpis */
+    children: ComponentChildren;
+    /** wartość po prawej, np. "88%" */
+    value?: ComponentChildren | undefined;
+    /** id kontrolki, której dotyczy podpis */
+    for?: string | undefined;
+    /** dodatkowe klasy */
+    class?: string | undefined;
+  }
+
+  /** Podpis kontrolki. */
+  export function Label( props: LabelProps ): VNode;
+}
+
+/** Element Input: pole tekstowe albo liczbowe. */
+declare module "@cis/tsx-web/elements/universal/input" {
+  import type { VNode } from "preact";
+  import type { ControlSize } from "@cis/tsx-web/elements/universal/button";
+
+  /** Rodzaj pola. */
+  export type InputType = "text" | "number";
+
+  /** Wyrównanie tekstu w polu. */
+  export type InputAlign = "start" | "center" | "end";
+
+  /** Właściwości `Input`. */
+  export interface InputProps {
+    /** rodzaj pola */
+    type: InputType;
+    /** wartość */
+    value: string | number;
+    /** każda zmiana w trakcie pisania (działa w ożywianym komponencie) */
+    onInput?: (( value: string ) => void) | undefined;
+    /** zatwierdzona zmiana: Enter albo wyjście z pola */
+    onChange?: (( value: string ) => void) | undefined;
+    /** najmniejsza liczba ("number") */
+    min?: number | undefined;
+    /** największa liczba ("number") */
+    max?: number | undefined;
+    /** krok ("number"); "any" — dowolna dokładność */
+    step?: number | "any" | undefined;
+    /** wielkość; domyślnie "md" */
+    size?: ControlSize | undefined;
+    /** wyrównanie tekstu; domyślnie "start" */
+    align?: InputAlign | undefined;
+    /** pismo o stałej szerokości */
+    mono?: boolean | undefined;
+    /** opis dla czytników ekranu (aria-label), gdy pole nie ma podpisu */
+    label?: string | undefined;
+    /** podpowiedź w pustym polu */
+    placeholder?: string | undefined;
+    /** wyłączone */
+    disabled?: boolean | undefined;
+    /** id pola */
+    id?: string | undefined;
+    /** dodatkowe klasy */
+    class?: string | undefined;
+  }
+
+  /** Pole tekstowe albo liczbowe. */
+  export function Input( props: InputProps ): VNode;
+}
+
+/** Element Checkbox: pole wyboru z opisem po lewej. */
+declare module "@cis/tsx-web/elements/universal/checkbox" {
+  import type { ComponentChildren, VNode } from "preact";
+
+  /** Właściwości `Checkbox`. */
+  export interface CheckboxProps {
+    /** zaznaczone */
+    checked: boolean;
+    /** zmiana zaznaczenia (działa w ożywianym komponencie) */
+    onChange?: (( checked: boolean ) => void) | undefined;
+    /** opis po lewej */
+    children?: ComponentChildren | undefined;
+    /** podpowiedź po najechaniu */
+    title?: string | undefined;
+    /** wyłączone */
+    disabled?: boolean | undefined;
+    /** id pola */
+    id?: string | undefined;
+    /** dodatkowe klasy */
+    class?: string | undefined;
+  }
+
+  /** Pole wyboru z opisem. */
+  export function Checkbox( props: CheckboxProps ): VNode;
+}
+
+/** Element Slider: suwak z podpisem, odczytem, polem liczbowym i jednostką. */
+declare module "@cis/tsx-web/elements/universal/slider" {
+  import type { ComponentChildren, VNode } from "preact";
+
+  /** Układ suwaka: podpis nad suwakiem albo wszystko w jednym wierszu. */
+  export type SliderLayout = "stack" | "row";
+
+  /** Właściwości `Slider`. */
+  export interface SliderProps {
+    /** wartość suwaka */
+    value: number;
+    /** najmniejsza wartość */
+    min: number;
+    /** największa wartość */
+    max: number;
+    /** krok; "any" — dowolna dokładność */
+    step: number | "any";
+    /** zmiana w trakcie przesuwania (działa w ożywianym komponencie) */
+    onInput?: (( value: number ) => void) | undefined;
+    /** podpis */
+    label?: ComponentChildren | undefined;
+    /** układ; domyślnie "stack" */
+    layout?: SliderLayout | undefined;
+    /** "stack": odczyt po prawej od podpisu, np. "88%" */
+    readout?: ComponentChildren | undefined;
+    /** "row": pole liczbowe za suwakiem */
+    field?: boolean | undefined;
+    /** wartość pola liczbowego; domyślnie `value` */
+    fieldValue?: number | undefined;
+    /** najmniejsza liczba w polu; domyślnie `min` */
+    fieldMin?: number | undefined;
+    /** największa liczba w polu; domyślnie `max` */
+    fieldMax?: number | undefined;
+    /** zatwierdzona liczba z pola (Enter albo wyjście z pola); domyślnie `onInput` */
+    onField?: (( value: number ) => void) | undefined;
+    /** "row": jednostka za polem, np. "°" albo "%" */
+    unit?: string | undefined;
+    /** wyłączony */
+    disabled?: boolean | undefined;
+    /** id suwaka */
+    id?: string | undefined;
+    /** dodatkowe klasy */
+    class?: string | undefined;
+  }
+
+  /** Suwak z podpisem. */
+  export function Slider( props: SliderProps ): VNode;
+}
+
+/** Element Canvas3D: płótno WebGL dla sceny three z rozmiarem, pętlą klatek i sprzątaniem. */
+declare module "@cis/tsx-web/elements/hydration/canvas-3d" {
+  import type { ComponentChildren, VNode } from "preact";
+
+  /** To, czego Canvas3D potrzebuje od `WebGLRenderer` z three. */
+  export interface Canvas3DRenderer {
+    setPixelRatio( ratio: number ): void;
+    setSize( width: number, height: number, updateStyle?: boolean ): void;
+    dispose(): void;
+  }
+
+  /** To, czego Canvas3D potrzebuje z modułu three (wystarczy `import * as THREE from "three"`). */
+  export interface Canvas3DThree<R extends Canvas3DRenderer> {
+    readonly WebGLRenderer: new( parameters: { canvas: HTMLCanvasElement; antialias: boolean } ) => R;
+  }
+
+  /** Widok zwracany przez `create`: rysuje klatkę, zmienia rozmiar, sprząta. */
+  export interface Canvas3DView {
+    /** jedna klatka; `time` w milisekundach od otwarcia strony */
+    render( time: number ): void;
+    /** nowy rozmiar płótna w pikselach CSS (np. dla `camera.aspect`) */
+    resize( width: number, height: number ): void;
+    /** sprzątanie: geometrie, materiały, nasłuchiwanie zdarzeń */
+    dispose(): void;
+  }
+
+  /** Właściwości `Canvas3D`. */
+  export interface Canvas3DProps<R extends Canvas3DRenderer> {
+    /** moduł three projektu */
+    three: Canvas3DThree<R>;
+    /** tworzy scenę na gotowym rendererze; woła się raz, po wejściu elementu na stronę */
+    create: ( renderer: R, canvas: HTMLCanvasElement ) => Canvas3DView;
+    /** najwyższa gęstość pikseli; domyślnie 2 */
+    maxPixelRatio?: number | undefined;
+    /** treść zastępcza, gdy WebGL nie działa */
+    children?: ComponentChildren | undefined;
+    /** dodatkowe klasy */
+    class?: string | undefined;
+  }
+
+  /** Płótno 3D dla sceny three (w ożywianym komponencie). */
+  export function Canvas3D<R extends Canvas3DRenderer>( props: Canvas3DProps<R> ): VNode;
+}
+
+/** Skróty grup części z `imports` projektu (wpisuje je `init`): `@u/…` to `@cis/tsx-web/elements/universal/…`, `@h/…` to `@cis/tsx-web/elements/hydration/…`, `@p/…` to `@cis/tsx-web/pipes/…`. */
 declare module "@u/table" {
   export * from "@cis/tsx-web/elements/universal/table";
 }
@@ -801,6 +1027,24 @@ declare module "@u/href-list" {
 }
 declare module "@u/cockpit" {
   export * from "@cis/tsx-web/elements/universal/cockpit";
+}
+declare module "@u/button" {
+  export * from "@cis/tsx-web/elements/universal/button";
+}
+declare module "@u/label" {
+  export * from "@cis/tsx-web/elements/universal/label";
+}
+declare module "@u/input" {
+  export * from "@cis/tsx-web/elements/universal/input";
+}
+declare module "@u/checkbox" {
+  export * from "@cis/tsx-web/elements/universal/checkbox";
+}
+declare module "@u/slider" {
+  export * from "@cis/tsx-web/elements/universal/slider";
+}
+declare module "@h/canvas-3d" {
+  export * from "@cis/tsx-web/elements/hydration/canvas-3d";
 }
 declare module "@p/tec" {
   export * from "@cis/tsx-web/pipes/tec";

@@ -80,6 +80,54 @@
 	min-height: 0;
 }
 
+/*
+ * Cockpit na całą stronę (fill) przy wyspie przycisków nawigacji (GuideBarAxis "Col"): Cockpit jest flexem, więc nie opływa
+ * wyspy jak tekst; zamiast miejsca w treści (.guidebar-float-slot) górna strona odsuwa swoją treść od wyspy w lewo
+ */
+:root:has(.el-cockpit-fill) .guidebar-float-slot {
+	display: none;
+}
+:root:has(.guidebar-float) .el-cockpit-fill .el-cockpit-drawer-top {
+	padding-inline-end: var(--guidebar-float-inline);
+}
+/* size: "content" — szuflada tak duża jak jej treść (najwyżej połowa Cockpitu) */
+.el-cockpit-drawer-fit {
+	overflow: auto;
+}
+.el-cockpit-drawer-fit:is(.el-cockpit-drawer-top, .el-cockpit-drawer-bottom) {
+	block-size: fit-content;
+	max-block-size: 50%;
+}
+.el-cockpit-drawer-fit:is(.el-cockpit-drawer-left, .el-cockpit-drawer-right) {
+	inline-size: fit-content;
+	max-inline-size: 50%;
+}
+/* paski przewijania w Cockpicie: cienkie, suwak wyraźny w obu motywach */
+.el-cockpit ::-webkit-scrollbar {
+	inline-size: var(--cockpit-scrollbar-size);
+	block-size: var(--cockpit-scrollbar-size);
+}
+.el-cockpit ::-webkit-scrollbar-track,
+.el-cockpit ::-webkit-scrollbar-corner {
+	background: transparent;
+}
+.el-cockpit ::-webkit-scrollbar-thumb {
+	border-radius: var(--radius-pill);
+	background-color: var(--cockpit-scrollbar-thumb);
+}
+.el-cockpit ::-webkit-scrollbar-thumb:hover {
+	background-color: var(--cockpit-scrollbar-thumb-hover);
+}
+.el-cockpit ::-webkit-scrollbar-button {
+	display: none;
+}
+/* przeglądarki bez ::-webkit-scrollbar (Firefox); w Chrome scrollbar-color wyłączyłby powyższe */
+@supports not selector(::-webkit-scrollbar) {
+	.el-cockpit {
+		scrollbar-width: thin;
+		scrollbar-color: var(--cockpit-scrollbar-thumb) transparent;
+	}
+}
 .el-cockpit-drawer[hidden],
 .el-cockpit-resize[hidden] {
 	display: none;

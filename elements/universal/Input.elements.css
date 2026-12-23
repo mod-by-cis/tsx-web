@@ -1,0 +1,48 @@
+/*
+ * @project-metadata
+ * @path ./elements/universal/Input.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Input (pole tekstowe i liczbowe).
+ */
+
+.el-input {
+	min-width: 0;
+	padding: var(--control-padding-block) calc(var(--control-padding-inline) * 0.6);
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-md);
+	background-color: var(--theme-surface);
+	color: var(--theme-fg-strong);
+	font: inherit;
+	font-size: var(--control-font-size);
+	line-height: 1.4;
+	transition: border-color var(--transition-fast);
+
+	&:hover:not(:disabled) {
+		border-color: var(--theme-accent-border);
+	}
+	&:focus-visible {
+		outline: 2px solid var(--theme-accent);
+		outline-offset: 1px;
+	}
+	&:disabled {
+		opacity: 0.45;
+	}
+}
+.el-input-start {
+	text-align: start;
+}
+.el-input-center {
+	text-align: center;
+}
+.el-input-end {
+	text-align: end;
+}
+.el-input-sm {
+	padding-block: calc(var(--control-padding-block) * 0.6);
+	font-size: calc(var(--control-font-size) * 0.92);
+}
+.el-input-mono {
+	font-family: var(--font-mono);
+}

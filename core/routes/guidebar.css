@@ -126,8 +126,8 @@
 }
 
 /*
- * układ "Col" (GuideBarAxis w ConfigTSXWEB.toml): przyciski menu i motywu pływają w prawym górnym rogu,
- * a kolumna z drzewem stron wysuwa się z lewej nad treścią (nie przesuwa jej)
+ * układ "Col" (GuideBarAxis w ConfigTSXWEB.toml): przyciski menu i motywu to wyspa przypięta w prawym górnym rogu okna;
+ * nie zabiera paska u góry, a treść ją opływa (.guidebar-float-slot); kolumna z drzewem stron wysuwa się z lewej nad treścią
  */
 .guidebar-float {
 	position: fixed;
@@ -171,6 +171,13 @@
 		stroke-width: 1.8;
 		stroke-linecap: round;
 	}
+}
+
+/* miejsce wyspy w treści: float w prawo, więc tekst strony opływa wyspę, zamiast chować się pod nią */
+.guidebar-float-slot {
+	float: inline-end;
+	inline-size: var(--guidebar-float-inline);
+	block-size: var(--guidebar-float-block);
 }
 
 .guidebar-column {

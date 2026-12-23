@@ -15,7 +15,13 @@
 		"./elements/universal/section": "./elements/universal/Section.elements.tsx",
 		"./elements/universal/p": "./elements/universal/Paragraph.elements.tsx",
 		"./elements/universal/href-list": "./elements/universal/HrefList.elements.tsx",
-		"./elements/universal/cockpit": "./elements/universal/Cockpit.elements.tsx"
+		"./elements/universal/cockpit": "./elements/universal/Cockpit.elements.tsx",
+		"./elements/universal/button": "./elements/universal/Button.elements.tsx",
+		"./elements/universal/label": "./elements/universal/Label.elements.tsx",
+		"./elements/universal/input": "./elements/universal/Input.elements.tsx",
+		"./elements/universal/checkbox": "./elements/universal/Checkbox.elements.tsx",
+		"./elements/universal/slider": "./elements/universal/Slider.elements.tsx",
+		"./elements/hydration/canvas-3d": "./elements/hydration/Canvas3D.elements.tsx"
 	},
 	"lock": {
 		"path": "./deno.lock"

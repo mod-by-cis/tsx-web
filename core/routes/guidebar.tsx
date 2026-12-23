@@ -320,6 +320,10 @@ const COLUMN_PANEL_ID = "guidebar-panel";
  * Nawigacja w kolumnie z lewej. W prawym górnym rogu pływają dwa przyciski: menu (otwiera i zamyka kolumnę) i motyw.
  * W kolumnie jest drzewo stron: grupy to <details> (otwarte na ścieżce bieżącej strony), strony to linki.
  * Kolumna leży nad treścią i nie przesuwa jej, więc działa tak samo na szerokim i na wąskim ekranie.
+ * Przyciski są wyspą przypiętą w rogu okna i nie zabierają paska u góry. Nic nie chowa się pod nimi:
+ * - zwykła treść strony opływa wyspę jak tekst obrazek (pusty element .guidebar-float-slot z float: right);
+ * - Cockpit, który zaczyna się u góry (opływać nie może, bo jest flexem), odsuwa od wyspy treść górnej strony.
+ * Wymiary wyspy z odstępem od rogu skrypt zapisuje w --guidebar-float-inline i --guidebar-float-block.
  * Przypięta (pinezka w prawym górnym rogu kolumny albo GuideBarColPinned) stoi stale i na szerokim ekranie odsuwa treść w prawo;
  * wybór z pinezki przeglądarka pamięta w localStorage.
  * Nie ma data-sticky-bar: nie zabiera miejsca u góry, więc wiersze "fill…" w Table i przyklejone nagłówki zaczynają się od górnej krawędzi.
@@ -376,6 +380,7 @@ function GuidebarColumn( { guide, address, pinned = false }: GuidebarShellProps 
 				{branch( guide.root )}
 			</nav>
 			<script dangerouslySetInnerHTML={{ __html: COLUMN_SCRIPT }} />
+			<div class="guidebar-float-slot" aria-hidden="true" />
 		</>
 	);
 }
@@ -387,11 +392,12 @@ const PINNED_STORAGE_KEY = "tsx-web-guidebar-pinned";
  * Skrypt dla przeglądarki (bez Preact): przycisk menu otwiera i zamyka kolumnę; Escape zamyka nieprzypiętą.
  * Pinezka przypina i odpina kolumnę (data-pinned na <nav>) i zapamiętuje wybór; wybór z localStorage stosuje od razu.
  * Stoi tuż za <nav> kolumny, przed treścią strony; przycisk menu jest w .guidebar-float przed nią.
+ * Mierzy wyspę z przyciskami: szerokość i wysokość razem z odstępem od rogu → --guidebar-float-inline, --guidebar-float-block.
  */
 const COLUMN_SCRIPT =
 	`(()=>{const nav=document.currentScript.previousElementSibling;const btn=nav.previousElementSibling.querySelector(".guidebar-menu");const pin=nav.querySelector(".guidebar-pin");const K=${
 		JSON.stringify( PINNED_STORAGE_KEY )
-	};const set=o=>{nav.hidden=!o;btn.setAttribute("aria-expanded",String(o));};const setPin=p=>{if(p)nav.dataset.pinned="";else delete nav.dataset.pinned;pin.setAttribute("aria-pressed",String(p));set(p);};try{const v=localStorage.getItem(K);if(v==="1"||v==="0")setPin(v==="1");}catch{}btn.addEventListener("click",()=>set(nav.hidden));pin.addEventListener("click",()=>{const p=nav.dataset.pinned===undefined;setPin(p);try{localStorage.setItem(K,p?"1":"0");}catch{}});addEventListener("keydown",e=>{if(e.key==="Escape"&&!nav.hidden&&nav.dataset.pinned===undefined){set(false);btn.focus();}});})();`;
+	};const set=o=>{nav.hidden=!o;btn.setAttribute("aria-expanded",String(o));};const setPin=p=>{if(p)nav.dataset.pinned="";else delete nav.dataset.pinned;pin.setAttribute("aria-pressed",String(p));set(p);};try{const v=localStorage.getItem(K);if(v==="1"||v==="0")setPin(v==="1");}catch{}btn.addEventListener("click",()=>set(nav.hidden));pin.addEventListener("click",()=>{const p=nav.dataset.pinned===undefined;setPin(p);try{localStorage.setItem(K,p?"1":"0");}catch{}});addEventListener("keydown",e=>{if(e.key==="Escape"&&!nav.hidden&&nav.dataset.pinned===undefined){set(false);btn.focus();}});const fl=btn.parentElement;const R=document.documentElement;const measure=()=>{const r=fl.getBoundingClientRect();R.style.setProperty("--guidebar-float-inline",(R.clientWidth-r.left+(R.clientWidth-r.right))+"px");R.style.setProperty("--guidebar-float-block",(r.bottom+r.top)+"px");};new ResizeObserver(measure).observe(fl);addEventListener("resize",measure);measure();})();`;
 
 /**
  * Przełącznik motywu na końcu belki głównej: słońce w motywie ciemnym (klik → jasny), księżyc w jasnym (klik → ciemny).

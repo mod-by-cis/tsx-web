@@ -148,6 +148,9 @@ Foldery dzielimy według tego, **czym się coś zajmuje**, a nie na klienta i se
 
 Słowa `island` nie używamy; mówimy o ożywianiu (hydration).
 
+Dwa modele JSX (decyzja autora): pliki `.tsx` paczki mają pragmy `@jsxRuntime classic` i `@jsx h` z `h` z `core/preact/bridge.ts`, a projekt użytkownika używa `react-jsx` z
+`jsxImportSource: "preact"`. Zostają oba: `react-jsx` w paczce dopisałby import `preact/jsx-runtime`, czyli adres Preacta w paczce i ryzyko drugiej kopii Preacta.
+
 Istniejące importy zwrotne z `core/` do `infra/deno/syntax/` (do odwrócenia dopiero przy wdrażaniu kolejnego środowiska):
 
 - `core/config/project.ts` → `../../infra/deno/syntax/select.ts`
@@ -235,7 +238,7 @@ cli/
 Elementarne rozszerzenia HTML w dwóch grupach (nazwy mają po 9 liter):
 
 - `elements/universal/` — działają wszędzie: na serwerze i w ożywianym komponencie (`*.hydration.tsx`). Skrót w importach: `@u/<nazwa>`.
-- `elements/hydration/` — wymagają ożywiania (na razie pusty, `.gitkeep`). Skrót w importach: `@h/<nazwa>`.
+- `elements/hydration/` — działają tylko w ożywianym komponencie (na serwerze rysują pusty kontener). Skrót w importach: `@h/<nazwa>`.
 
 Skróty to wpisy przedrostków w `imports` projektu, które dopisuje `init`: `"@u/": "jsr:/@cis/tsx-web@^…/elements/universal/"`, `"@h/": "…/elements/hydration/"` i
 `"@p/": "…/pipes/"` (rury: `@p/tec`, `@p/tex`). Adres `jsr:/` z ukośnikiem, inaczej Deno nie złoży przedrostka z resztą adresu. Lista skrótów: `PART_ALIASES` w `core/page/parts.ts`
@@ -253,6 +256,16 @@ Kształt liter skrótów: zajęte `@u`, `@h`, `@p` — litery o podobnym kształ
 - `Paragraph.elements.{css,tsx}` (`P`)
 - `HrefList.elements.{css,tsx}` (`HrefList`)
 - `Cockpit.elements.{css,tsx}` (`Cockpit`)
+- `Button.elements.{css,tsx}` (`Button`)
+- `Label.elements.{css,tsx}` (`Label`)
+- `Input.elements.{css,tsx}` (`Input`)
+- `Checkbox.elements.{css,tsx}` (`Checkbox`)
+- `Slider.elements.{css,tsx}` (`Slider`; ma w środku `Input`, więc w `elements/parts.ts` niesie też jego CSS)
+
+`elements/hydration/`:
+
+- `Canvas3D.elements.{css,tsx}` (`Canvas3D`): płótno WebGL dla sceny three. Paczka nie importuje three: projekt podaje swój moduł (`three={THREE}`) i funkcję `create`, która zwraca
+  widok (`render`, `resize`, `dispose`).
 
 Nowy element trzeba dopisać w `elements/parts.ts` (stała `ELEMENTS`, funkcja `aliased()` daje oba adresy), w `exports` w `deno.jsonc` i w `templates/types/tsx-web.d.ts.txt` (moduł
 pełny i moduł skrótu `@u/…` albo `@h/…`).
@@ -266,6 +279,7 @@ mapping/
   library.ts
   engine-tsx/preact.map-entry-points.ts
   engine-tsx/preact-state.map-entry-points.ts
+  ext-3d-graphics/three.map-entry-points.ts
   ext-math-notation/katex.map-entry-points.ts
   ext-syntax-highlighting/highlight.map-entry-points.ts
 ```
@@ -280,21 +294,27 @@ mapping/
 
 ## Punkty wejścia (`exports` w `deno.jsonc`)
 
-| Adres importu                                                | Plik                                        | Środowisko                |
-| ------------------------------------------------------------ | ------------------------------------------- | ------------------------- |
-| `@cis/tsx-web`                                               | `mod.ts`                                    | tylko Deno (serwer i CLI) |
-| `@cis/tsx-web/page/hydration`                                | `core/page/hydration.ts`                    | serwer i przeglądarka     |
-| `@cis/tsx-web/page/state`                                    | `core/page/state.ts`                        | serwer i przeglądarka     |
-| `@cis/tsx-web/page/error-boundary`                           | `core/page/error-boundary.ts`               | serwer i przeglądarka     |
-| `@cis/tsx-web/page/class-names`                              | `core/page/class-names.ts`                  | serwer i przeglądarka     |
-| `@cis/tsx-web/routes/guidebar`                               | `core/routes/guidebar.tsx`                  | tylko serwer              |
-| `@cis/tsx-web/pipes/tec` (`@p/tec`)                          | `core/pipes/Tec.pipe.tsx`                   | serwer i przeglądarka     |
-| `@cis/tsx-web/pipes/tex` (`@p/tex`)                          | `core/pipes/Tex.pipe.tsx`                   | tylko serwer              |
-| `@cis/tsx-web/elements/universal/table` (`@u/table`)         | `elements/universal/Table.element.tsx`      | serwer i przeglądarka     |
-| `@cis/tsx-web/elements/universal/section` (`@u/section`)     | `elements/universal/Section.elements.tsx`   | serwer i przeglądarka     |
-| `@cis/tsx-web/elements/universal/p` (`@u/p`)                 | `elements/universal/Paragraph.elements.tsx` | serwer i przeglądarka     |
-| `@cis/tsx-web/elements/universal/href-list` (`@u/href-list`) | `elements/universal/HrefList.elements.tsx`  | serwer i przeglądarka     |
-| `@cis/tsx-web/elements/universal/cockpit` (`@u/cockpit`)     | `elements/universal/Cockpit.elements.tsx`   | serwer i przeglądarka     |
+| Adres importu                                                | Plik                                        | Środowisko                            |
+| ------------------------------------------------------------ | ------------------------------------------- | ------------------------------------- |
+| `@cis/tsx-web`                                               | `mod.ts`                                    | tylko Deno (serwer i CLI)             |
+| `@cis/tsx-web/page/hydration`                                | `core/page/hydration.ts`                    | serwer i przeglądarka                 |
+| `@cis/tsx-web/page/state`                                    | `core/page/state.ts`                        | serwer i przeglądarka                 |
+| `@cis/tsx-web/page/error-boundary`                           | `core/page/error-boundary.ts`               | serwer i przeglądarka                 |
+| `@cis/tsx-web/page/class-names`                              | `core/page/class-names.ts`                  | serwer i przeglądarka                 |
+| `@cis/tsx-web/routes/guidebar`                               | `core/routes/guidebar.tsx`                  | tylko serwer                          |
+| `@cis/tsx-web/pipes/tec` (`@p/tec`)                          | `core/pipes/Tec.pipe.tsx`                   | serwer i przeglądarka                 |
+| `@cis/tsx-web/pipes/tex` (`@p/tex`)                          | `core/pipes/Tex.pipe.tsx`                   | tylko serwer                          |
+| `@cis/tsx-web/elements/universal/table` (`@u/table`)         | `elements/universal/Table.element.tsx`      | serwer i przeglądarka                 |
+| `@cis/tsx-web/elements/universal/section` (`@u/section`)     | `elements/universal/Section.elements.tsx`   | serwer i przeglądarka                 |
+| `@cis/tsx-web/elements/universal/p` (`@u/p`)                 | `elements/universal/Paragraph.elements.tsx` | serwer i przeglądarka                 |
+| `@cis/tsx-web/elements/universal/href-list` (`@u/href-list`) | `elements/universal/HrefList.elements.tsx`  | serwer i przeglądarka                 |
+| `@cis/tsx-web/elements/universal/cockpit` (`@u/cockpit`)     | `elements/universal/Cockpit.elements.tsx`   | serwer i przeglądarka                 |
+| `@cis/tsx-web/elements/universal/button` (`@u/button`)       | `elements/universal/Button.elements.tsx`    | serwer i przeglądarka                 |
+| `@cis/tsx-web/elements/universal/label` (`@u/label`)         | `elements/universal/Label.elements.tsx`     | serwer i przeglądarka                 |
+| `@cis/tsx-web/elements/universal/input` (`@u/input`)         | `elements/universal/Input.elements.tsx`     | serwer i przeglądarka                 |
+| `@cis/tsx-web/elements/universal/checkbox` (`@u/checkbox`)   | `elements/universal/Checkbox.elements.tsx`  | serwer i przeglądarka                 |
+| `@cis/tsx-web/elements/universal/slider` (`@u/slider`)       | `elements/universal/Slider.elements.tsx`    | serwer i przeglądarka                 |
+| `@cis/tsx-web/elements/hydration/canvas-3d` (`@h/canvas-3d`) | `elements/hydration/Canvas3D.elements.tsx`  | przeglądarka (serwer: pusty kontener) |
 
 Nowy kod w punktach wejścia dostępnych w przeglądarce nie może sięgać do `Deno.*` ani `node:`. Beczki `_ANY.ts` nie wolno importować w kodzie przeglądarki
 (`partial-hydration-modules.ts` zatrzymuje start).

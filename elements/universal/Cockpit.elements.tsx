@@ -73,7 +73,7 @@ export interface CockpitDrawer {
 	open: boolean;
 	/** czy zamknięta szuflada zostaje w dokumencie (ukryta), żeby jej zawartość zachowała stan; domyślnie `defaultKeepMounted` */
 	keepMounted?: boolean | undefined;
-	/** szerokość (boczne) albo wysokość (górna, dolna), np. "18rem", "320px" */
+	/** szerokość (boczne) albo wysokość (górna, dolna), np. "18rem", "320px"; "content" — tak duża jak treść (najwyżej połowa Cockpitu) */
 	size?: string | undefined;
 	/** uchwyt zmiany rozmiaru tej szuflady; gdy brak — ustawienie strony z `CockpitProps.resize` */
 	resize?: CockpitResizeConfig | undefined;
@@ -258,7 +258,8 @@ function renderSide(
 		if ( !isOpen && !( drawer.keepMounted ?? defaultKeepMounted ) ) return [];
 
 		const styleParts: string[] = [];
-		if ( drawer.size !== undefined ) styleParts.push( `${isSideways( side ) ? "width" : "height"}: ${drawer.size}` );
+		const fit = drawer.size === "content";
+		if ( drawer.size !== undefined && !fit ) styleParts.push( `${isSideways( side ) ? "width" : "height"}: ${drawer.size}` );
 		if ( drawerOrder === "stack" && drawer.order !== undefined ) styleParts.push( `z-index: ${drawer.order}` );
 
 		const aside = (
@@ -269,7 +270,7 @@ function renderSide(
 				data-side={side}
 				data-open={isOpen ? "true" : "false"}
 				style={styleParts.length > 0 ? styleParts.join( "; " ) : undefined}
-				class={cx( "el-cockpit-drawer", `el-cockpit-drawer-${side}`, drawer.class )}
+				class={cx( "el-cockpit-drawer", `el-cockpit-drawer-${side}`, fit && "el-cockpit-drawer-fit", drawer.class )}
 			>
 				{drawer.content}
 			</aside>

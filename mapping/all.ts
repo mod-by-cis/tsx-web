@@ -14,5 +14,6 @@ import { PREACT } from "./engine-tsx/preact.map-entry-points.ts";
 import { PREACT_SIGNALS } from "./engine-tsx/preact-state.map-entry-points.ts";
 import { KATEX } from "./ext-math-notation/katex.map-entry-points.ts";
 import { HIGHLIGHT_JS } from "./ext-syntax-highlighting/highlight.map-entry-points.ts";
+import { THREE } from "./ext-3d-graphics/three.map-entry-points.ts";
 
-export const LIBRARIES: readonly Library<readonly ImportLine[]>[] = [ PREACT, PREACT_SIGNALS, KATEX, HIGHLIGHT_JS ];
+export const LIBRARIES: readonly Library<readonly ImportLine[]>[] = [ PREACT, PREACT_SIGNALS, KATEX, HIGHLIGHT_JS, THREE ];

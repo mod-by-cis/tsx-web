@@ -1,0 +1,69 @@
+/*
+ * @project-metadata
+ * @path ./elements/universal/Button.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Button (przycisk).
+ */
+
+.el-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--control-gap);
+	padding: var(--control-padding-block) var(--control-padding-inline);
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-lg);
+	background-color: var(--theme-surface);
+	color: var(--theme-fg-strong);
+	font: inherit;
+	font-size: var(--control-font-size);
+	font-weight: 500;
+	line-height: 1.4;
+	cursor: pointer;
+	transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+
+	&:hover:not(:disabled) {
+		background-color: var(--theme-surface-hover);
+		border-color: var(--theme-accent-border);
+	}
+	&:focus-visible {
+		outline: 2px solid var(--theme-accent);
+		outline-offset: 2px;
+	}
+	&:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+}
+
+/* główny i wciśnięty przełącznik: kolor akcentu */
+.el-button-primary,
+.el-button[aria-pressed="true"] {
+	background-color: var(--theme-accent-bg);
+	border-color: var(--theme-accent-border);
+	color: var(--theme-fg-bright);
+}
+.el-button-primary:hover:not(:disabled),
+.el-button[aria-pressed="true"]:hover:not(:disabled) {
+	background-color: var(--theme-accent-soft);
+}
+
+.el-button-ghost {
+	background-color: transparent;
+	border-color: transparent;
+	color: var(--theme-fg-nav);
+}
+
+.el-button-sm {
+	padding: calc(var(--control-padding-block) * 0.6) calc(var(--control-padding-inline) * 0.75);
+	font-size: calc(var(--control-font-size) * 0.92);
+}
+
+.el-button-block {
+	display: flex;
+	width: 100%;
+	justify-content: space-between;
+	text-align: start;
+}
