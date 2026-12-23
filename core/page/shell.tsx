@@ -17,6 +17,8 @@ import { Anchors } from "../routes/anchors.ts";
 import type { ImportMap } from "../config/importmap.ts";
 import { STICKY_BARS } from "./sticky-bars.ts";
 import { THEME_MODE } from "./theme-mode.ts";
+import { STICKY_HEADINGS, STICKY_HEADINGS_ROOT_ATTR } from "./sticky-headings.ts";
+import type { GuideBarAxis } from "../config/project.ts";
 import { BROWSER_START } from "../paths/package.ts";
 import { h } from "../preact/bridge.ts";
 import { DEV_ATTR, DevWarnings } from "./dev-notices.ts";
@@ -40,10 +42,22 @@ export interface PageShellProps {
 	children?: ComponentChildren;
 }
 
+/** Ustawienia szkieletu z ConfigTSXWEB.toml: [GuideBarAxis, StickyHeadings]. */
+export type ShellOptions = readonly [ guideBarAxis: GuideBarAxis, stickyHeadings: boolean ];
+
+/** Domyślnie jak w DEFAULT_CONFIG; start.tsx ustawia je z ConfigTSXWEB.toml. */
+let shellOptions: ShellOptions = [ "Row", true ];
+
+/** Ustawia układ nawigacji i przyklejone nagłówki dla wszystkich stron (woła start.tsx po wczytaniu ustawień). */
+export function setShellOptions( options: ShellOptions ): void {
+	shellOptions = options;
+}
+
 export function PageShell( { title, language, css, katexCss, importMap, guide, address, headScript, dev = false, warnings = [], children }: PageShellProps ): VNode {
 	const { Provider } = Anchors();
+	const [ guideBarAxis, stickyHeadings ] = shellOptions;
 	return (
-		<html lang={language} {...( dev ? { [DEV_ATTR]: "" } : {} )}>
+		<html lang={language} {...( dev ? { [DEV_ATTR]: "" } : {} )} {...( stickyHeadings ? { [STICKY_HEADINGS_ROOT_ATTR]: "" } : {} )}>
 			<head>
 				<meta charset="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -61,13 +75,14 @@ export function PageShell( { title, language, css, katexCss, importMap, guide, a
 				/>
 				<script type="module" src={BROWSER_START} />
 				<script dangerouslySetInnerHTML={{ __html: STICKY_BARS }} />
+				{stickyHeadings && <script dangerouslySetInnerHTML={{ __html: STICKY_HEADINGS }} />}
 				{headScript !== undefined && <script dangerouslySetInnerHTML={{ __html: headScript }} />}
 			</head>
 			{/* świeży zbiór kotwic na każde renderowanie strony: unikalne id nagłówków */}
 			<body>
 				{dev && <DevWarnings warnings={warnings} />}
 				{/* nawigacja z eksportów `guide` stron (core/routes/guidebar.tsx); `address` otwiera gałąź bieżącej strony */}
-				<GuidebarShell guide={guide} address={address} />
+				<GuidebarShell guide={guide} address={address} axis={guideBarAxis} />
 				<Provider value={new Set()}>{children}</Provider>
 			</body>
 		</html>

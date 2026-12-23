@@ -178,3 +178,17 @@
 .el-section-details:not([open]) > .el-section-toggle > .el-section-header {
 	margin-block-end: 0;
 }
+
+/*
+ * przyklejone nagłówki (StickyHeadings w ConfigTSXWEB.toml → atrybut na <html>): <header> albo <summary> zostaje u góry,
+ * dopóki trwa jego sekcja; następna sekcja go wypycha. Odstęp od góry (pod paskami i nagłówkami rodziców) liczy
+ * core/page/sticky-headings.ts; bez skryptu — pod paskami u góry. Tło, żeby treść pod nagłówkiem nie prześwitywała.
+ */
+:root[data-sticky-headings] [data-sticky-heading] {
+	position: sticky;
+	z-index: 10;
+	inset-block-start: var(--section-sticky-offset, var(--sticky-bar-top, 0px));
+	background-color: var(--section-sticky-bg);
+	-webkit-backdrop-filter: var(--blur-glass);
+	backdrop-filter: var(--blur-glass);
+}

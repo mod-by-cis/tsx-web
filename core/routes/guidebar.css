@@ -125,6 +125,126 @@
 	}
 }
 
+/*
+ * układ "Col" (GuideBarAxis w ConfigTSXWEB.toml): przyciski menu i motywu pływają w prawym górnym rogu,
+ * a kolumna z drzewem stron wysuwa się z lewej nad treścią (nie przesuwa jej)
+ */
+.guidebar-float {
+	position: fixed;
+	z-index: 120;
+	inset-block-start: var(--guidebar-float-inset);
+	inset-inline-end: var(--guidebar-float-inset);
+	display: flex;
+	gap: 0.25rem;
+	padding: 0.25rem;
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-pill);
+	background-color: var(--theme-glass);
+	-webkit-backdrop-filter: var(--blur-glass);
+	backdrop-filter: var(--blur-glass);
+
+	& > button {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.4rem 0.55rem;
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: none;
+		color: var(--theme-fg-nav);
+		cursor: pointer;
+		transition: color var(--transition-fast), background-color var(--transition-fast);
+	}
+	& > button:hover,
+	& > .guidebar-menu[aria-expanded="true"] {
+		color: var(--theme-fg-strong);
+		background-color: var(--theme-surface-hover);
+	}
+	& > button:focus-visible {
+		outline: 2px solid var(--theme-accent);
+		outline-offset: -2px;
+	}
+	& > .guidebar-menu > svg {
+		inline-size: 1.1rem;
+		block-size: 1.1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+	}
+}
+
+.guidebar-column {
+	position: fixed;
+	z-index: 110;
+	inset-block: 0;
+	inset-inline-start: 0;
+	inline-size: min(var(--guidebar-column-width), 100vw - 4rem);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 1rem 0.75rem;
+	border-inline-end: 1px solid var(--theme-border);
+	background-color: var(--theme-glass);
+	-webkit-backdrop-filter: var(--blur-glass);
+	backdrop-filter: var(--blur-glass);
+	scrollbar-width: thin;
+	scrollbar-color: var(--theme-scrollbar) transparent;
+	font-size: 0.9rem;
+
+	&[hidden] {
+		display: none;
+	}
+
+	& a,
+	& .guidebar-tree-group {
+		display: block;
+		padding: 0.3rem 0.6rem;
+		border-radius: var(--radius-md);
+		color: var(--theme-fg-nav);
+		font-weight: 500;
+		text-decoration: none;
+		transition: color var(--transition-fast), background-color var(--transition-fast);
+	}
+	& a:hover {
+		color: var(--theme-fg-strong);
+		background-color: var(--theme-surface-hover);
+	}
+	& a:focus-visible,
+	& summary:focus-visible {
+		outline: 2px solid var(--theme-accent);
+		outline-offset: -2px;
+	}
+	/* bieżąca strona */
+	& [aria-current="page"] {
+		color: var(--theme-fg-bright);
+		background-color: var(--theme-accent-bg);
+		box-shadow: inset 0 0 0 1px var(--theme-accent-border);
+	}
+	& > .guidebar-sitemap {
+		margin-block-end: 0.5rem;
+	}
+}
+/* drzewo: każdy poziom niżej wcięty; grupa (details) ze znacznikiem rozwinięcia */
+.guidebar-tree {
+	list-style: none;
+
+	& .guidebar-tree {
+		padding-inline-start: var(--guidebar-tree-indent);
+	}
+	& summary {
+		display: list-item;
+		list-style: disclosure-closed outside;
+		margin-inline-start: 1em;
+		color: var(--theme-fg-muted);
+		cursor: pointer;
+	}
+	& details[open] > summary {
+		list-style-type: disclosure-open;
+	}
+	& summary > :is(a, .guidebar-tree-group) {
+		display: inline-block;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.guidebar-bar a,
 	.guidebar-bar button {

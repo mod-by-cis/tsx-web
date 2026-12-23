@@ -30,6 +30,7 @@
 import { Fragment, h } from "../preact/bridge.ts";
 import type { VNode } from "../preact/types.ts";
 import { THEME_TOGGLE_ATTR } from "../page/theme-mode.ts";
+import type { GuideBarAxis } from "../config/project.ts";
 
 /**
  * Nawigacja (guidebar) każdej strony, budowana automatycznie z eksportów `guide` w plikach web/routes/…/index.tsx.
@@ -223,10 +224,17 @@ export interface GuidebarShellProps {
 	guide: SiteGuide;
 	/** adres bieżącego żądania: strona otwiera swoją gałąź; adres spoza stron (404) zaznacza „?” */
 	address: string;
+	/** układ: "Row" — belki u góry (domyślnie), "Col" — kolumna z lewej otwierana przyciskiem (GuideBarAxis w ConfigTSXWEB.toml) */
+	axis?: GuideBarAxis;
+}
+
+/** Nawigacja w układzie z ConfigTSXWEB.toml: belki u góry ("Row") albo kolumna z lewej ("Col"). */
+export function GuidebarShell( { guide, address, axis = "Row" }: GuidebarShellProps ): VNode {
+	return axis === "Col" ? <GuidebarColumn guide={guide} address={address} /> : <GuidebarRow guide={guide} address={address} />;
 }
 
 /** Nawigacja na górze strony: belka główna i belki otwartej gałęzi pod nią (data-sticky-bar="top" — patrz core/page/sticky-bars.ts). */
-export function GuidebarShell( { guide, address }: GuidebarShellProps ): VNode {
+function GuidebarRow( { guide, address }: GuidebarShellProps ): VNode {
 	const currentNode = guide.byAddress.get( address );
 	const openPositions = new Set( currentNode ? path( currentNode.pos ) : [] );
 	// belka główna jest zawsze (choćby z samym „?”), pod nią belki grup
@@ -264,6 +272,70 @@ export function GuidebarShell( { guide, address }: GuidebarShellProps ): VNode {
 		</>
 	);
 }
+
+/** Id panelu kolumny: przycisk menu wskazuje go w `aria-controls`. */
+const COLUMN_PANEL_ID = "guidebar-panel";
+
+/**
+ * Nawigacja w kolumnie z lewej. W prawym górnym rogu pływają dwa przyciski: menu (otwiera i zamyka kolumnę) i motyw.
+ * W kolumnie jest drzewo stron: grupy to <details> (otwarte na ścieżce bieżącej strony), strony to linki.
+ * Kolumna leży nad treścią i nie przesuwa jej, więc działa tak samo na szerokim i na wąskim ekranie.
+ * Nie ma data-sticky-bar: nie zabiera miejsca u góry, więc wiersze "fill…" w Table i przyklejone nagłówki zaczynają się od górnej krawędzi.
+ */
+function GuidebarColumn( { guide, address }: GuidebarShellProps ): VNode {
+	const currentNode = guide.byAddress.get( address );
+	const openPositions = new Set( currentNode ? path( currentNode.pos ) : [] );
+	/** Gałąź drzewa: dzieci węzła jako lista; grupa z dziećmi to <details>, otwarte na ścieżce bieżącej strony. */
+	const branch = ( node: GuideNode ): VNode => (
+		<ul class="guidebar-tree">
+			{node.children.map( ( w ) => {
+				const label = w.page
+					? (
+						<a href={w.page[0]} aria-current={w === currentNode ? "page" : undefined}>
+							{w.page[1]}
+						</a>
+					)
+					: <span class="guidebar-tree-group">{w.pos}</span>;
+				return (
+					<li>
+						{w.children.length === 0 ? label : (
+							<details open={openPositions.has( w.pos )}>
+								<summary>{label}</summary>
+								{branch( w )}
+							</details>
+						)}
+					</li>
+				);
+			} )}
+		</ul>
+	);
+	return (
+		<>
+			<div class="guidebar-float">
+				<button type="button" class="guidebar-menu" aria-controls={COLUMN_PANEL_ID} aria-expanded="false" aria-label="Nawigacja po stronach" title="Nawigacja po stronach">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M4 6.5h16M4 12h16M4 17.5h16" />
+					</svg>
+				</button>
+				<ThemeToggle />
+			</div>
+			<nav id={COLUMN_PANEL_ID} class="guidebar-column" aria-label="Nawigacja po stronach" hidden>
+				<a href="/404" class="guidebar-sitemap" title="Mapa stron" aria-current={guide.pages.has( address ) ? undefined : "page"}>
+					? Mapa stron
+				</a>
+				{branch( guide.root )}
+			</nav>
+			<script dangerouslySetInnerHTML={{ __html: COLUMN_SCRIPT }} />
+		</>
+	);
+}
+
+/**
+ * Skrypt dla przeglądarki (bez Preact): przycisk menu otwiera i zamyka kolumnę; Escape ją zamyka.
+ * Stoi tuż za <nav> kolumny; przycisk menu jest w .guidebar-float przed nią.
+ */
+const COLUMN_SCRIPT =
+	`(()=>{const nav=document.currentScript.previousElementSibling;const btn=nav.previousElementSibling.querySelector(".guidebar-menu");const set=o=>{nav.hidden=!o;btn.setAttribute("aria-expanded",String(o));};btn.addEventListener("click",()=>set(nav.hidden));addEventListener("keydown",e=>{if(e.key==="Escape"&&!nav.hidden){set(false);btn.focus();}});})();`;
 
 /**
  * Przełącznik motywu na końcu belki głównej: słońce w motywie ciemnym (klik → jasny), księżyc w jasnym (klik → ciemny).

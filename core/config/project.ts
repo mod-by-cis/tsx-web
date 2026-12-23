@@ -17,6 +17,8 @@
  *   loader = "@deno/loader with node:fs"      ← albo "loader without node": całkowicie bez Node (infra/deno/syntax/select.ts)
  *   CssDisabledNormalize = false              ← true wyłącza core/page/normalize.css (ujednolicenie przeglądarek)
  *   CssDisabledHardReset = false              ← true wyłącza core/page/reset.css (pełne zerowanie stylów przeglądarki)
+ *   GuideBarAxis = "Row"                      ← nawigacja: "Row" — belki u góry, "Col" — kolumna z lewej otwierana przyciskiem
+ *   StickyHeadings = true                     ← nagłówki Section zostają u góry przy przewijaniu (wyłączenie w sekcji: stickyDisabled)
  *
  *   [dev]                                     ← tylko w deno task dev (core/server/mode.ts)
  *   warn-only = [ "guide" ]                   ← sprawdzenia, które zamiast zatrzymać start dają ostrzeżenie
@@ -39,6 +41,13 @@ export const WARN_ONLY = [ "guide", "state-scope", "libraries" ] as const;
 
 export type WarnOnly = (typeof WARN_ONLY)[number];
 
+/** Układ nawigacji (guidebar): "Row" — belki u góry strony, "Col" — kolumna z lewej, otwierana przyciskiem w prawym górnym rogu. */
+export const GUIDE_BAR_AXES = [ "Row", "Col" ] as const;
+
+export type GuideBarAxis = (typeof GUIDE_BAR_AXES)[number];
+
+const isGuideBarAxis = ( value: unknown ): value is GuideBarAxis => GUIDE_BAR_AXES.some( ( a ) => a === value );
+
 const isWarnOnly = ( value: unknown ): value is WarnOnly => WARN_ONLY.some( ( w ) => w === value );
 
 export interface Config {
@@ -50,6 +59,10 @@ export interface Config {
 	readonly CssDisabledNormalize: boolean;
 	/** `true` wyłącza core/page/reset.css (warstwa `reset`). Domyślnie `false`. */
 	readonly CssDisabledHardReset: boolean;
+	/** Układ nawigacji: "Row" (belki u góry) albo "Col" (kolumna z lewej). Domyślnie "Row". */
+	readonly GuideBarAxis: GuideBarAxis;
+	/** `true`: nagłówki `Section` zostają u góry przy przewijaniu, dopóki trwa ich sekcja. Domyślnie `true`. */
+	readonly StickyHeadings: boolean;
 	/** sekcja [dev]: działa tylko w deno task dev */
 	readonly dev: {
 		readonly "warn-only": readonly WarnOnly[];
@@ -65,6 +78,8 @@ export const DEFAULT_CONFIG: Config = {
 	loader: "loader without node",
 	CssDisabledNormalize: false,
 	CssDisabledHardReset: false,
+	GuideBarAxis: "Row",
+	StickyHeadings: true,
 	dev: { "warn-only": [] },
 };
 
@@ -82,6 +97,8 @@ const VALIDATORS = {
 	],
 	CssDisabledNormalize: [ ( w ) => typeof w === "boolean", "true albo false" ],
 	CssDisabledHardReset: [ ( w ) => typeof w === "boolean", "true albo false" ],
+	GuideBarAxis: [ isGuideBarAxis, `jednym z: ${GUIDE_BAR_AXES.map( ( n ) => `"${n}"` ).join( ", " )}` ],
+	StickyHeadings: [ ( w ) => typeof w === "boolean", "true albo false" ],
 	dev: [
 		( w ) =>
 			typeof w === "object"

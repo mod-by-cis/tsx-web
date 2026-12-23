@@ -18,7 +18,7 @@
  * pilnuje tego scripts/config-schema.ts w strażniku commitów.
  */
 import { LOADER_NAMES } from "../../infra/deno/syntax/select.ts";
-import { type Config, CONFIG_FILE, DEFAULT_CONFIG, WARN_ONLY } from "./project.ts";
+import { type Config, CONFIG_FILE, DEFAULT_CONFIG, GUIDE_BAR_AXES, WARN_ONLY } from "./project.ts";
 
 /** Nazwa pliku schematu w types/ projektu i w templates/types/ paczki. */
 export const CONFIG_SCHEMA_FILE = "ConfigTSXWEB.schema.json";
@@ -33,6 +33,8 @@ const DOCS: KeyDocs = {
 	loader: 'Transpilator TS/TSX → JS dla przeglądarki. "loader without node": natywny TypeScript >= 7.1.0, bez Node (Deno i Ende).',
 	CssDisabledNormalize: "true wyłącza core/page/normalize.css (warstwa reset): ujednolicenie różnic między przeglądarkami.",
 	CssDisabledHardReset: "true wyłącza core/page/reset.css (warstwa reset): pełne zerowanie stylów przeglądarki.",
+	GuideBarAxis: 'Układ nawigacji: "Row" — belki u góry strony; "Col" — kolumna z lewej, otwierana przyciskiem w prawym górnym rogu (obok przełącznika motywu).',
+	StickyHeadings: "true: nagłówki Section zostają u góry przy przewijaniu, dopóki trwa ich sekcja; pojedynczą sekcję wyłącza atrybut stickyDisabled.",
 	dev: "Ustawienia działające tylko w `deno task dev`.",
 	dev_keys: {
 		"warn-only": "Sprawdzenia, które w dev dają ostrzeżenie zamiast zatrzymać serwer (start, ghpages i doctor dalej się na nich zatrzymują).",
@@ -62,6 +64,8 @@ export function configSchema(): Readonly<Record<string, unknown>> {
 			loader: { ...loader, description: DOCS.loader, default: DEFAULT_CONFIG.loader },
 			CssDisabledNormalize: { type: "boolean", description: DOCS.CssDisabledNormalize, default: DEFAULT_CONFIG.CssDisabledNormalize },
 			CssDisabledHardReset: { type: "boolean", description: DOCS.CssDisabledHardReset, default: DEFAULT_CONFIG.CssDisabledHardReset },
+			GuideBarAxis: { type: "string", enum: GUIDE_BAR_AXES, description: DOCS.GuideBarAxis, default: DEFAULT_CONFIG.GuideBarAxis },
+			StickyHeadings: { type: "boolean", description: DOCS.StickyHeadings, default: DEFAULT_CONFIG.StickyHeadings },
 			dev: {
 				type: "object",
 				description: DOCS.dev,

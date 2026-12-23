@@ -65,6 +65,12 @@
 	--heading-space-after: 0.4em;
 	/* nagłówki (Section): wcięcie wszystkich tytułów — miejsce na kotwicę „#”, także gdy jej nie ma; w rem, żeby tytuły każdego poziomu zaczynały się w tej samej linii */
 	--heading-anchor-gutter: 1.5rem;
+	/* przyklejone nagłówki sekcji (StickyHeadings): tło pod nagłówkiem, żeby treść pod nim nie prześwitywała */
+	--section-sticky-bg: var(--theme-glass);
+	/* nawigacja w układzie "Col" (GuideBarAxis): szerokość kolumny, wcięcie poziomów drzewa, odstęp przycisków od rogu okna */
+	--guidebar-column-width: 18rem;
+	--guidebar-tree-indent: 0.9rem;
+	--guidebar-float-inset: 0.6rem;
 	/* sekcje (Section z railGuide): pionowa kreska przy treści i stopce — grubość i kolor domyślny (railColor nadpisuje kolor) */
 	--section-rail-width: 4px;
 	--section-rail-color: var(--theme-border);

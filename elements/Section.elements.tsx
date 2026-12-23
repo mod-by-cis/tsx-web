@@ -27,6 +27,7 @@
  * @module
  */
 import { cx } from "../core/page/class-names.ts";
+import { STICKY_HEADING_ATTR } from "../core/page/sticky-headings.ts";
 import { Fragment, h } from "../core/preact/bridge.ts";
 import type { ComponentChildren, VNode } from "../core/preact/types.ts";
 import { Anchors, slug, textOf, uniqueId } from "../core/routes/anchors.ts";
@@ -85,6 +86,11 @@ export interface SectionProps {
 	railColor?: string | undefined;
 	/** Przy `collapsible`: stopka zostaje widoczna po zwinięciu treści (stoi pod `</details>`). Domyślnie `false`: chowa się razem z treścią. */
 	collapseNotFooter?: boolean | undefined;
+	/**
+	 * Obecność wyłącza przyklejanie nagłówka tej sekcji przy przewijaniu (włączone globalnie: `StickyHeadings` w ConfigTSXWEB.toml).
+	 * Sekcje zagnieżdżone dalej się przyklejają. Działa z `children`. Domyślnie `false`.
+	 */
+	stickyDisabled?: boolean | undefined;
 
 	/** Dodatkowe klasy całej grupy nagłówka (tag + tytuł + podtytuł + wyjaśnienie). */
 	classHeader?: string | undefined;
@@ -206,6 +212,7 @@ export function Section( props: SectionProps ): VNode {
 		collapseNotFooter = false,
 		railGuide = false,
 		railColor,
+		stickyDisabled = false,
 		classContainer,
 		classFooter,
 		class: contentClass,
@@ -218,13 +225,15 @@ export function Section( props: SectionProps ): VNode {
 	const railStyle = railGuide && railColor ? `border-inline-start-color: ${railColor}` : undefined;
 	/** ten sam kolor dla odgałęzienia przy nagłówku (::before grupy); <header>/<summary> nie zawierają sekcji zagnieżdżonych */
 	const railHeaderStyle = railGuide && railColor ? `--section-rail-color: ${railColor}` : undefined;
+	/** nagłówek przyklejany przy przewijaniu (gdy StickyHeadings włączone na <html>); skrypt core/page/sticky-headings.ts liczy jego odstęp od góry */
+	const sticky = stickyDisabled ? {} : { [STICKY_HEADING_ATTR]: "" };
 	const content = <div class={cx( "el-section-content", contentClass )} style={railStyle}>{children}</div>;
 	const footerNode = hasContent( footer ) ? <footer class={cx( "el-section-footer", classFooter )} style={railStyle}>{footer}</footer> : null;
 
 	if ( !collapsible ) {
 		return (
 			<Tag class={cx( "el-section", classContainer )} data-as={Tag} data-rail-guide={railGuide ? "" : undefined}>
-				<header style={railHeaderStyle}>
+				<header style={railHeaderStyle} {...sticky}>
 					<Header {...headerProps} />
 				</header>
 				{content}
@@ -235,7 +244,7 @@ export function Section( props: SectionProps ): VNode {
 	return (
 		<Tag class={cx( "el-section", classContainer )} data-as={Tag} data-rail-guide={railGuide ? "" : undefined}>
 			<details class="el-section-details" open={!collapsed}>
-				<summary class="el-section-toggle" style={railHeaderStyle}>
+				<summary class="el-section-toggle" style={railHeaderStyle} {...sticky}>
 					<Header {...headerProps} />
 				</summary>
 				{content}

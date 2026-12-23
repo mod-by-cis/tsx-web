@@ -50,6 +50,20 @@
 			"description": "true wyłącza core/page/reset.css (warstwa reset): pełne zerowanie stylów przeglądarki.",
 			"default": false
 		},
+		"GuideBarAxis": {
+			"type": "string",
+			"enum": [
+				"Row",
+				"Col"
+			],
+			"description": "Układ nawigacji: \"Row\" — belki u góry strony; \"Col\" — kolumna z lewej, otwierana przyciskiem w prawym górnym rogu (obok przełącznika motywu).",
+			"default": "Row"
+		},
+		"StickyHeadings": {
+			"type": "boolean",
+			"description": "true: nagłówki Section zostają u góry przy przewijaniu, dopóki trwa ich sekcja; pojedynczą sekcję wyłącza atrybut stickyDisabled.",
+			"default": true
+		},
 		"dev": {
 			"type": "object",
 			"description": "Ustawienia działające tylko w `deno task dev`.",

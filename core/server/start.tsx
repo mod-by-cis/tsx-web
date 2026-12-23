@@ -21,7 +21,7 @@ import { isDevMode } from "./mode.ts";
 import { errorPage } from "../page/error-page.ts";
 import { type DenoConfig, importMap, katexStylesheet, readDenoConfig } from "../config/importmap.ts";
 import { type ProvidedHljs, type ProvidedKatex, provideHljs, provideKatex } from "../pipes/libraries.ts";
-import { PageShell } from "../page/shell.tsx";
+import { PageShell, setShellOptions } from "../page/shell.tsx";
 import { h, type ProvidedPreact, providePreact } from "../preact/bridge.ts";
 import { hostFs } from "../paths/fs.ts";
 import { inProject, setProject } from "../paths/project.ts";
@@ -114,9 +114,12 @@ export async function loadPages( startFile: string, { preact, hljs, katex }: Pro
 		loader: baseLoader,
 		CssDisabledNormalize: disabledNormalize,
 		CssDisabledHardReset: disabledHardReset,
+		GuideBarAxis: guideBarAxis,
+		StickyHeadings: stickyHeadings,
 		dev,
 	} = await readConfig();
 	setResetSwitches( [ disabledNormalize, disabledHardReset ] );
+	setShellOptions( [ guideBarAxis, stickyHeadings ] );
 	const loader = isDevMode() && dev.loader !== undefined ? dev.loader : baseLoader;
 	if ( isDevMode() && dev.loader !== undefined ) {
 		console.warn( `tsx-web [dev]: aktywny testowy loader „${dev.loader}”` );

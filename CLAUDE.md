@@ -121,6 +121,7 @@ core/
              theme.css            domyślne zmienne motywu w :root (kolory, typografia, układ, kod); dołączany przez styles.ts do warstwy shell; nadpisywalne w projekcie
                                   kolory jako light-dark(jasny, ciemny); [data-theme="light"|"dark"] na <html> wybiera motyw, bez niego — jak system
              theme-mode.ts        skrypt w <head>: motyw z localStorage i klik w [data-theme-toggle] (przełącznik w nawigacji)
+             sticky-headings.ts   skrypt (gdy StickyHeadings): odstęp od góry przyklejonych nagłówków [data-sticky-heading] → --section-sticky-offset
   pipes/     libraries.ts         ProvidedHljs, ProvidedKatex, provide*/provided*
              Tec.pipe.{css,tsx}   rura tec/tecs i komponent Tec (highlight.js; serwer i przeglądarka)
              Tex.pipe.{css,tsx}   rura tex/texBlock i komponent Tex (KaTeX; tylko serwer)
@@ -331,7 +332,8 @@ Kolejność CSS, od najsłabszego do najsilniejszego (przy sporze wygrywa dalszy
 - Strażnik `.githooks/pre-commit` łączony jest z `templates/githooks-pre-commit.sh` i `templates/githooks-no-npm.sh` (blokuje `package.json` oraz importy `npm:` i `node:` poza
   `types/` i `vendor/`).
 - Klucze `ConfigTSXWEB.toml` (wszystkie opcjonalne): `lang`, `title`, `browser-imports`, `loader`, `CssDisabledNormalize` (domyślnie `false`), `CssDisabledHardReset` (domyślnie
-  `false`) oraz sekcja `[dev]` (`warn-only`, opcjonalny `loader`).
+  `false`), `GuideBarAxis` (`"Row"` — belki u góry, domyślnie; `"Col"` — kolumna z lewej otwierana przyciskiem w prawym górnym rogu, obok przełącznika motywu), `StickyHeadings`
+  (domyślnie `true`: nagłówki `Section` przyklejone przy przewijaniu; sekcję wyłącza `stickyDisabled`) oraz sekcja `[dev]` (`warn-only`, opcjonalny `loader`).
 - Schemat dla edytora: `ConfigTSXWEB.schema.json` (z `core/config/config-schema.ts`). `init` i `fix-types` kopiują go do `types/`, a pierwsza linia `ConfigTSXWEB.toml` to
   `#:schema ./types/ConfigTSXWEB.schema.json` (bez sieci). Bez `types/` (`--no-types`) linia wskazuje kopię w JSR:
   `https://jsr.io/@cis/tsx-web/<wersja>/templates/types/ConfigTSXWEB.schema.json`. Działa w VS Code z rozszerzeniem Even Better TOML (`tamasfe.even-better-toml`, polecane przez
