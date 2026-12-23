@@ -24,7 +24,7 @@ code.tec {
 	padding: 0.1em 0.6em;
 	border-radius: var(--radius-md);
 }
-pre.tec-blok {
+pre.tec-block {
 	/* blok: dokładne odstępy i znaki nowej linii, przewijanie w poziomie zamiast łamania */
 	margin-block: 0.75rem;
 	padding: 0.85rem 1.1rem;
@@ -32,18 +32,17 @@ pre.tec-blok {
 	line-height: 1.5;
 	overflow-x: auto;
 }
-pre.tec-blok code {
+pre.tec-block code {
 	font: inherit;
 }
-pre.tec-blok.tec-przyciety {
+pre.tec-block.tec-trimmed {
 	/* widthTrim="50%": blok staje w rzędzie obok sąsiednich; odstęp jest wliczony w podaną szerokość,
 	   więc 2 × 50% (albo 60% + 40%) mieści się w jednym rzędzie, a kolejne bloki przechodzą do następnego */
-	--tec-odstep: 0.5rem;
 	display: inline-block;
 	vertical-align: top;
 	box-sizing: border-box;
-	width: calc(var(--tec-szerokosc) - var(--tec-odstep));
-	margin-inline: calc(var(--tec-odstep) / 2);
+	width: calc(var(--tec-width) - var(--code-block-trim-gap));
+	margin-inline: calc(var(--code-block-trim-gap) / 2);
 }
 
 /* kolorowanie składni (Tec z lang="…"; klasy nadaje highlight.js) */

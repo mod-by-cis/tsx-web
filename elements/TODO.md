@@ -1,23 +1,20 @@
+<!--
+  @project-metadata
+  @path ./elements/TODO.md
+  @author Jan Roman Cisowski
+  @see https://orcid.org/0009-0009-2907-3792
+  @see https://github.com/mod-by-cis/tsx-web
+  @description Podział tagów HTML na grupy i pomysły na elementy.
+-->
+
 Wszystkie **128** pozycji z Twojej listy podzielone na 13 grup: 11 grup aktualnych, osobno **eksperymentalne** (4) i **przestarzałe** (18). Uwaga: w zeskrobanym JSON-ie zabrakło
 `<header>` (pewnie filtr selektora na MDN).
 
 ### 1. Sekcje i struktura dokumentu — rodzina `Section` (14)
 
-**Tagi:** `<article>`, `<aside>`, `<div>`, `<footer>`, `<h1>–<h6>`, `<hgroup>`, `<main>`, `<nav>`, `<section>`, `<details>`, `<summary>`, `<address>`, `<search>`, `<hr>` _(plus
-brakujący na liście `<header>`)_
+**Tagi
 
-Obecny `Section` (`elements/Section.elements.tsx`) obsługuje już `<section>`, `<article>`, `<aside>`, `<main>`, `<nav>`, `<div>`, `<header>`, `<h1>–<h6>` oraz
-`<details>`/`<summary>`. Co jeszcze naturalnie wchodzi w ten sam element:
-
-- **`<footer>`** — opcjonalna stopka sekcji/artykułu (logiczny odpowiednik `<header>`; nie mylić z `HrefList`, który pełni rolę przypiętej stopki całej strony z
-  `data-listwa="dol"`).
-
-- **`<hgroup>`** — idealne, jeśli dodasz do `Section` opcjonalny podtytuł/dopisek obok `title` wewnątrz `<header>`.
-- **`<address>`** — dane kontaktowe autora sekcji/artykułu (semantycznie zwykle ląduje w `<footer>` danej sekcji).
-- **`<search>`** — pełnoprawny kontener wyszukiwania, można dopisać do `SectionTag` (`as="search"`).
 - **`<hr>`** — separator tematyczny między sekcjami (może zostać też jako zwykły `<hr />` poza `Section`).
-
-(Z rzeczy już używanych gdzie indziej: `<nav>` to w silniku dyspozytor `guidebar`, a `<aside>` to szuflady w `Cockpit`.)
 
 ### 2. Akapity, cytaty i figury (8)
 

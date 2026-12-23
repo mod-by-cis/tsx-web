@@ -1,0 +1,83 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "ConfigTSXWEB.toml",
+	"description": "Ustawienia silnika tsx-web w katalogu projektu. Plik i każdy jego klucz są opcjonalne.",
+	"type": "object",
+	"additionalProperties": false,
+	"properties": {
+		"lang": {
+			"type": "string",
+			"description": "Język strony: <html lang=\"…\">, np. \"pl\", \"en-GB\".",
+			"default": "pl",
+			"examples": [
+				"pl",
+				"en-GB"
+			]
+		},
+		"title": {
+			"type": "string",
+			"description": "Tytuł (<title>) strony, która nie eksportuje własnego `title`.",
+			"default": "tsx-web"
+		},
+		"browser-imports": {
+			"type": "array",
+			"description": "Biblioteki z deno.json(c) dostępne w przeglądarce, czyli w ożywianych komponentach (*.hydration.tsx).",
+			"items": {
+				"type": "string"
+			},
+			"uniqueItems": true,
+			"default": [
+				"preact",
+				"preact/"
+			]
+		},
+		"loader": {
+			"type": "string",
+			"enum": [
+				"@deno/loader with node:fs",
+				"loader without node"
+			],
+			"description": "Transpilator TS/TSX → JS dla przeglądarki. \"loader without node\": natywny TypeScript >= 7.1.0, bez Node (Deno i Ende).",
+			"default": "loader without node"
+		},
+		"CssDisabledNormalize": {
+			"type": "boolean",
+			"description": "true wyłącza core/page/normalize.css (warstwa reset): ujednolicenie różnic między przeglądarkami.",
+			"default": false
+		},
+		"CssDisabledHardReset": {
+			"type": "boolean",
+			"description": "true wyłącza core/page/reset.css (warstwa reset): pełne zerowanie stylów przeglądarki.",
+			"default": false
+		},
+		"dev": {
+			"type": "object",
+			"description": "Ustawienia działające tylko w `deno task dev`.",
+			"additionalProperties": false,
+			"properties": {
+				"warn-only": {
+					"type": "array",
+					"description": "Sprawdzenia, które w dev dają ostrzeżenie zamiast zatrzymać serwer (start, ghpages i doctor dalej się na nich zatrzymują).",
+					"items": {
+						"type": "string",
+						"enum": [
+							"guide",
+							"state-scope",
+							"libraries"
+						]
+					},
+					"uniqueItems": true,
+					"default": []
+				},
+				"loader": {
+					"type": "string",
+					"enum": [
+						"@deno/loader with node:fs",
+						"loader without node"
+					],
+					"description": "Tymczasowy loader tylko dla dev, do testów; \"@deno/loader with node:fs\" używa modułów node:* wbudowanych w Deno i nie działa w Ende."
+				}
+			}
+		}
+	}
+}

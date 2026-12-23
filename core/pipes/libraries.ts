@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/pipes/libraries.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/pipes/libraries.ts
+ * @module core/pipes/libraries
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Biblioteki podane przez projekt silnikowi (highlight.js, KaTeX): provide* i provided*.
+ */
 
 /**
  * Biblioteki podane przez projekt: highlight.js dla Tec i KaTeX dla Tex.

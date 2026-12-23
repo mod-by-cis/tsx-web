@@ -5,7 +5,7 @@
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie init: tworzy nowy projekt tsx-web (deno.jsonc, ConfigTSXWEB.toml, start.ts, strona, typy, Git).
  */
 
 import { parse } from "@std/jsonc";
@@ -23,6 +23,7 @@ import type { CommandHandler } from "../../config/config-run.ts";
 import { Lang, SubInitFlag } from "../../config/config-reg.ts";
 import { PACKAGE_ROOT } from "../../runtime.ts";
 import { readTypeFile, TYPE_FILES } from "../fix-types/type-files.ts";
+import { CONFIG_SCHEMA_FILE } from "../../../../core/config/config-schema.ts";
 import { cliArgs, pickedFlags, printDryRun, stringOption } from "../shared.ts";
 
 /** Własny deno.jsonc paczki: import jako tekst, bo import `type: "json"` nie przyjmuje komentarzy JSONC. */
@@ -111,8 +112,18 @@ export function denoJson(
 	};
 }
 
-function configToml( title: string, language: string ): string {
-	return `# Ustawienia tsx-web
+/** Adres kopii schematu w JSR — gdy projekt nie ma types/ (albo ktoś woli adres zamiast kopii); wymaga sieci. */
+const jsrSchemaUrl = (): string => `https://jsr.io/@cis/tsx-web/${packageConfig.version}/templates/types/${CONFIG_SCHEMA_FILE}`;
+
+/**
+ * ConfigTSXWEB.toml nowego projektu. Pierwsza linia `#:schema` wskazuje edytorowi schemat (podpowiedzi kluczy, opisy, sprawdzanie):
+ * kopię w types/ (bez sieci) albo, gdy projekt nie ma types/, adres w JSR.
+ */
+function configToml( title: string, language: string, localSchema: boolean ): string {
+	const schema = localSchema ? `#:schema ./types/${CONFIG_SCHEMA_FILE}\n# zamiast kopii w types/ (wymaga sieci): #:schema ${jsrSchemaUrl()}` : `#:schema ${jsrSchemaUrl()}`;
+	return `${schema}
+
+# Ustawienia tsx-web
 
 # język strony: <html lang="…">
 lang = ${JSON.stringify( language )}
@@ -130,6 +141,12 @@ browser-imports = [ ${
 # domyślny transpilator TS/TSX → JS dla przeglądarki: natywny TypeScript >= 7.1.0
 # całkowicie bez Node, działa w Deno i w Ende (TSGO, katalog ts7, rozszerzenie VS Code lub PATH)
 loader = "loader without node"
+
+# podłoga CSS (warstwa reset, najsłabsza): true wyłącza dany plik
+# - CssDisabledNormalize: ujednolicenie różnic między przeglądarkami (core/page/normalize.css)
+# - CssDisabledHardReset: pełne zerowanie stylów przeglądarki (core/page/reset.css)
+CssDisabledNormalize = false
+CssDisabledHardReset = false
 
 # tylko w deno task dev:
 # - warn-only: sprawdzenia, które zamiast zatrzymać serwer dają ostrzeżenie
@@ -321,7 +338,7 @@ export const runInitJob: CommandHandler = async ( prepared ) => {
 	const existing = await projectDenoJson( targetDir );
 
 	const files: (readonly [ path: string, content: string ])[] = [
-		[ "ConfigTSXWEB.toml", configToml( pageName, pageLang ) ],
+		[ "ConfigTSXWEB.toml", configToml( pageName, pageLang, plan.types ) ],
 		[ "start.ts", START_TS ],
 		[ "web/routes/index.tsx", index ],
 		[ "web/assets/styles.css", style ],

@@ -1,9 +1,10 @@
 <!--
   @project-metadata
-  Path: todo.md
-  Author: Jan Roman Cisowski
-  ORCID: https://orcid.org/0009-0009-2907-3792
-  Repository: https://github.com/mod-by-cis/tsx-web
+  @path ./todo.md
+  @author Jan Roman Cisowski
+  @see https://orcid.org/0009-0009-2907-3792
+  @see https://github.com/mod-by-cis/tsx-web
+  @description Lista zadań do zrobienia w kolejnych wersjach.
 -->
 
 # ✅ Do zrobienia

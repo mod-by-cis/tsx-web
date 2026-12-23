@@ -5,7 +5,7 @@
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Samoczynne przeładowanie strony po restarcie serwera w deno task dev (RELOAD).
  */
 
 /** Samoczynne przeładowanie strony po restarcie serwera (deno task dev). */

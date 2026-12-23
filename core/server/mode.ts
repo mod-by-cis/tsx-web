@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/server/mode.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/server/mode.ts
+ * @module core/server/mode
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Tryb pisania strony (deno task dev): ostrzeżenia zamiast błędów i samoczynne przeładowanie.
+ */
 
 /**
  * Tryb pisania strony (`deno task dev`). Ustawia go mod.ts ze zmiennej RELOAD; silnik nie czyta zmiennych sam.

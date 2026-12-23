@@ -5,7 +5,7 @@
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Mapa stron w równych kolumnach, wypisywana przez plik startowy z argumentem routes.
  */
 
 import { inProject } from "../../../core/paths/project.ts";

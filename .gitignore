@@ -1,8 +1,9 @@
 # @project-metadata
-# Path: .gitignore
-# Author: Jan Roman Cisowski
-# ORCID: https://orcid.org/0009-0009-2907-3792
-# Repository: https://github.com/mod-by-cis/tsx-web
+# @path ./.gitignore
+# @author Jan Roman Cisowski
+# @see https://orcid.org/0009-0009-2907-3792
+# @see https://github.com/mod-by-cis/tsx-web
+# @description Pliki pomijane przez Git, deno fmt, deno lint i deno publish.
 
 # Ten plik czytają też deno fmt, deno lint i deno publish: co tu jest, tego nie ruszają i nie publikują.
 

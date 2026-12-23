@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: elements/Table.element.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./elements/Table.element.tsx
+ * @module elements/Table.element
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element Table: siatka CSS Grid (Table, Box, Row, Col, repeat) w oknie przewijania.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -105,7 +109,7 @@ export interface TableProps {
 	gapX?: CssLength;
 	/** odstęp pionowy (między wierszami) */
 	gapY?: CssLength;
-	/** dodatkowe klasy okna (.tabela) */
+	/** dodatkowe klasy okna (.el-table) */
 	class?: string;
 	/** obszary siatki: Box, Row, Col */
 	children?: ComponentChildren;
@@ -123,17 +127,17 @@ export function Table( { cols, rows, width = "100%", height, gapX, gapY, class: 
 		gapY !== undefined && `row-gap: ${gapY}`,
 	].filter( Boolean ).join( "; " );
 	return (
-		<div class={cx( "tabela", className )} style={height === undefined ? undefined : `height: ${height}`}>
-			<div class="tabela-siatka" style={grid}>{children}</div>
+		<div class={cx( "el-table", className )} style={height === undefined ? undefined : `height: ${height}`}>
+			<div class="el-table-grid" style={grid}>{children}</div>
 		</div>
 	);
 }
 
 /**
- * Wysokość ekranu między listwami: --listwa-gora i --listwa-dol ustawia core/page/sticky-bars.ts
- * (wysokości elementów [data-listwa]); bez listew (albo bez JS) to cała wysokość okna.
+ * Wysokość ekranu między listwami: --sticky-bar-top i --sticky-bar-bottom ustawia core/page/sticky-bars.ts
+ * (wysokości elementów [data-sticky-bar]); bez listew (albo bez JS) to cała wysokość okna.
  */
-const SCREEN_HEIGHT = "(100dvh - var(--listwa-gora, 0px) - var(--listwa-dol, 0px))";
+const SCREEN_HEIGHT = "(100dvh - var(--sticky-bar-top, 0px) - var(--sticky-bar-bottom, 0px))";
 
 /** Rozmiar → ścieżka grid-template-*. */
 function path( r: ColumnSize | RowSize ): string {
@@ -177,7 +181,7 @@ export type TableHeader =
 
 /** Właściwości wspólne dla Box, Row i Col. */
 export interface CommonProps {
-	/** dodatkowe klasy obszaru (.tabela-box) */
+	/** dodatkowe klasy obszaru (.el-table-box) */
 	class?: string;
 	/** treść obszaru */
 	children?: ComponentChildren;
@@ -227,13 +231,13 @@ function lines( z: CellRange ): string {
 function area( { class: className, children, headerShow, headerLabel, headerDisplay = "start", headerClass }: CommonProps & TableHeader, position: string | undefined ) {
 	const [ alignment, rotation ] = typeof headerDisplay === "string" ? [ headerDisplay, 0 ] : headerDisplay;
 	return (
-		<div class={cx( "tabela-box", headerShow && `tabela-box-${headerShow}`, className )} style={position}>
+		<div class={cx( "el-table-box", headerShow && `el-table-box-${headerShow}`, className )} style={position}>
 			{headerShow && (
-				<div class={cx( "tabela-naglowek", `tabela-naglowek-${alignment}`, headerClass )}>
-					<span class={cx( "tabela-naglowek-tekst", rotation === 90 && "tabela-obrot-prawo", rotation === -90 && "tabela-obrot-lewo" )}>{headerLabel}</span>
+				<div class={cx( "el-table-header", `el-table-header-${alignment}`, headerClass )}>
+					<span class={cx( "el-table-header-text", rotation === 90 && "el-table-rotate-right", rotation === -90 && "el-table-rotate-left" )}>{headerLabel}</span>
 				</div>
 			)}
-			<div class="tabela-tresc">{children}</div>
+			<div class="el-table-content">{children}</div>
 		</div>
 	);
 }

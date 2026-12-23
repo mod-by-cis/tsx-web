@@ -5,7 +5,7 @@
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Pliki dla edytora kopiowane do types/ projektu (deklaracje, licencja, schemat ConfigTSXWEB.toml) i ich porównanie.
  */
 
 import { PACKAGE_ROOT } from "../../runtime.ts";
@@ -17,6 +17,8 @@ export const TYPE_FILES = [
 	"preact-signals.d.ts",
 	"remap.d.ts",
 	"LICENSE-MIT.txt",
+	// schemat ConfigTSXWEB.toml dla edytora (core/config/config-schema.ts); wskazuje go linia `#:schema` w tym pliku
+	"ConfigTSXWEB.schema.json",
 ] as const;
 
 export type TypeFile = (typeof TYPE_FILES)[number];

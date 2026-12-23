@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: mapping/all.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./mapping/all.ts
+ * @module mapping/all
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Wszystkie karty spisu bibliotek, których tsx-web używa albo które oferuje projektom.
+ */
 
 /** Wszystkie karty spisu: biblioteki, których tsx-web używa albo które oferuje projektom. */
 import type { ImportLine, Library } from "./library.ts";

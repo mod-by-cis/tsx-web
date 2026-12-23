@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/page/dev-notices.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/dev-notices.ts
+ * @module core/page/dev-notices
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Komunikaty trybu dev wyświetlane na samej stronie.
+ */
 
 import { h } from "../preact/bridge.ts";
 import type { VNode } from "../preact/types.ts";

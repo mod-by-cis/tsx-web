@@ -22,7 +22,7 @@
 	border-bottom: 1px solid var(--theme-border);
 }
 
-.guidebar-belka {
+.guidebar-bar {
 	display: flex;
 	flex-direction: row;
 	gap: 0.25rem;
@@ -30,7 +30,7 @@
 	white-space: nowrap;
 	padding: 0.5rem 1rem;
 	/* każdy poziom niżej trochę jaśniejszy; otwarta zakładka ma kolor belki pod nią */
-	background-color: color-mix(in srgb, var(--theme-fg-strong) calc(var(--glebokosc, 0) * 4%), transparent);
+	background-color: color-mix(in srgb, var(--theme-fg-strong) calc(var(--guidebar-depth, 0) * 4%), transparent);
 	/* cienki ciemny pasek przewijania; dojechanie do końca belki nie przewija strony */
 	scrollbar-width: thin;
 	scrollbar-color: var(--theme-scrollbar) transparent;
@@ -76,21 +76,58 @@
 		box-shadow: inset 0 0 0 1px var(--theme-accent-border);
 	}
 	/* otwarta grupa: zakładka zlana z belką pod nią (sięga do dolnej krawędzi swojej belki) */
-	& .guidebar-otwarty,
-	& .guidebar-otwarty:hover {
+	& .guidebar-open,
+	& .guidebar-open:hover {
 		margin-bottom: -0.5rem;
 		padding-bottom: calc(0.35rem + 0.5rem);
 		border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 		color: var(--theme-fg-strong);
 		background-color: var(--theme-surface);
 	}
-	& .guidebar-otwarty[aria-current="page"] {
+	& .guidebar-open[aria-current="page"] {
 		color: var(--theme-fg-bright);
 	}
 }
+/* przełącznik motywu (core/routes/guidebar.tsx → ThemeToggle): na końcu belki głównej; ikona to motyw, na który przełączy */
+.guidebar-bar > .guidebar-theme {
+	display: inline-flex;
+	align-items: center;
+	margin-inline-start: auto;
+	padding-inline: 0.6rem;
+}
+.guidebar-theme > svg {
+	inline-size: 1.1rem;
+	block-size: 1.1rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+/* motyw jasny (wybrany albo systemowy): księżyc */
+.guidebar-theme-sun {
+	display: none;
+}
+/* motyw ciemny wybrany przełącznikiem: słońce */
+:root[data-theme="dark"] .guidebar-theme-sun {
+	display: block;
+}
+:root[data-theme="dark"] .guidebar-theme-moon {
+	display: none;
+}
+/* motyw ciemny z systemu, gdy nic nie wybrano: słońce */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) .guidebar-theme-sun {
+		display: block;
+	}
+	:root:not([data-theme]) .guidebar-theme-moon {
+		display: none;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.guidebar-belka a,
-	.guidebar-belka button {
+	.guidebar-bar a,
+	.guidebar-bar button {
 		transition: none;
 	}
 }

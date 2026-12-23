@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/preact/bridge.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/preact/bridge.ts
+ * @module core/preact/bridge
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Most do Preact: h, Fragment i funkcje Preact używane przez silnik.
+ */
 
 /**
  * Preact podany przez projekt — jedyne miejsce, przez które silnik, pipes i elementy go używają.
@@ -53,13 +57,13 @@ type Attributes = Readonly<Record<string, unknown>>;
 export function h( component: unknown, props: object | null, ...children: ComponentChildren[] ): VNode {
 	return preact().h( component, props, ...children );
 }
-// Przestrzeń JSX dla plików .tsx paczki: nazwy znaczników są sprawdzane, ich atrybuty nie.
+// Przestrzeń JSX dla plików .tsx paczki: nazwy znaczników HTML i SVG są sprawdzane, ich atrybuty nie.
 export declare namespace h {
 	namespace JSX {
 		type Element = VNode;
 		// deno-lint-ignore no-explicit-any
-		type ElementType = keyof HTMLElementTagNameMap | FunctionComponent<any>;
-		type IntrinsicElements = { [Z in keyof HTMLElementTagNameMap]: Attributes };
+		type ElementType = keyof HTMLElementTagNameMap | keyof SVGElementTagNameMap | FunctionComponent<any>;
+		type IntrinsicElements = { [Z in keyof HTMLElementTagNameMap | keyof SVGElementTagNameMap]: Attributes };
 		interface ElementChildrenAttribute {
 			children: unknown;
 		}

@@ -1,3 +1,10 @@
+# @project-metadata
+# @path ./scripts/typescript-7.ps1
+# @author Jan Roman Cisowski
+# @see https://orcid.org/0009-0009-2907-3792
+# @see https://github.com/mod-by-cis/tsx-web
+# @description Pobiera tsc/tsgo z TypeScript 7 (jeden plik wykonywalny, bez npm) i ustawia zmienną TSGO.
+
 $meta = Invoke-RestMethod https://registry.npmjs.org/typescript/latest
 # if ($meta.version -notlike '7.*') { throw "typescript@latest to $($meta.version), a potrzebny jest 7.x" }
 if ([version]($meta.version -replace '[-+].*$', '') -lt [version]'7.1.0') { throw "typescript@latest to $($meta.version), a potrzebny jest >= 7.1.0" }

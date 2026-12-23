@@ -1,3 +1,13 @@
+/**
+ * @project-metadata
+ * @path ./infra/deno/fs.ts
+ * @module infra/deno/fs
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description denoFs: HostFs zrealizowany przez API Deno.
+ */
+
 import type { DirEntry, HostFs } from "../../core/paths/fs.ts";
 
 export const denoFs: HostFs = {

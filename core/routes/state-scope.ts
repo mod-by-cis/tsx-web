@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/routes/state-scope.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/state-scope.ts
+ * @module core/routes/state-scope
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Plik stanu (_state.ts) w folderze trasy i zasięg stanu gałęzi.
+ */
 
 import { projectRoot } from "../paths/project.ts";
 import { branchFiles } from "./branch-files.ts";

@@ -5,7 +5,7 @@
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie new: tworzy stronę, komponent, element, fragment, ramę albo plik stanu z szablonu.
  */
 
 import PAGE from "../../../../templates/new/page.tsx.txt" with { type: "text" };

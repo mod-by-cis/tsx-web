@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/page/shell.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/shell.tsx
+ * @module core/page/shell
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description PageShell: szkielet strony HTML (head, CSS w warstwach, import map, skrypty, nawigacja).
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -12,6 +16,7 @@ import { GuidebarShell, type SiteGuide } from "../routes/guidebar.tsx";
 import { Anchors } from "../routes/anchors.ts";
 import type { ImportMap } from "../config/importmap.ts";
 import { STICKY_BARS } from "./sticky-bars.ts";
+import { THEME_MODE } from "./theme-mode.ts";
 import { BROWSER_START } from "../paths/package.ts";
 import { h } from "../preact/bridge.ts";
 import { DEV_ATTR, DevWarnings } from "./dev-notices.ts";
@@ -43,6 +48,8 @@ export function PageShell( { title, language, css, katexCss, importMap, guide, a
 				<meta charset="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<title>{title}</title>
+				{/* motyw jasny/ciemny przed CSS i treścią: bez mignięcia niewybranego motywu (core/page/theme-mode.ts) */}
+				<script dangerouslySetInnerHTML={{ __html: THEME_MODE }} />
 				<link rel="icon" href="/favicon.ico" />
 				{katexCss !== undefined && <link rel="stylesheet" href={katexCss} />}
 				{/* CSS strony w warstwach shell < element < fragment < layout < route (core/page/styles.ts); /styles.css poza warstwami wygrywa */}

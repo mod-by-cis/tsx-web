@@ -16,6 +16,7 @@
  *             core/routes/guidebar.css (w paczce) — nawigacja każdej strony
  *   element   Tec, Tex i elementy z paczki — części, których strona używa (core/page/parts.ts)
  *             X.element(s).css, X.hydration.css, X.pipe(s).css — komponenty, których strona używa
+ *             X.<wyróżnik>.element(s).css itd. — dodatkowe arkusze tego samego komponentu (np. X.children-preset.elements.css)
  *   fragment  X.fragment(s).css                  — fragmenty, których strona używa
  *   layout    web/routes/…/_layout.css           — ramy gałęzi, od zewnętrznej do wewnętrznej
  *   route     web/routes/…/index.css             — tylko ta jedna strona
@@ -30,6 +31,8 @@
 
 import { codeText } from "./code-text.ts";
 import guidebarCss from "../routes/guidebar.css" with { type: "text" };
+import normalizeCss from "./normalize.css" with { type: "text" };
+import resetCss from "./reset.css" with { type: "text" };
 import pageCss from "./shell.css" with { type: "text" };
 import themeCss from "./theme.css" with { type: "text" };
 import { getPart, isPart, type PartAddress } from "./parts.ts";
@@ -94,13 +97,13 @@ export async function pageStyles(
 	const modules = used.filter(
 		( url ) => !isPart( url ) && inProjectOutsideAssets( url ),
 	);
-	/** CSS-rodzeństwo modułów strony, które należą do warstwy `w`. */
-	const siblingCss = ( w: "element" | "fragment" ) =>
-		Promise.all(
+	/** CSS-rodzeństwo modułów strony, które należą do warstwy `w`: X.<końcówka>.css i dodatkowe X.<wyróżnik>.<końcówka>.css. */
+	const siblingCss = async ( w: "element" | "fragment" ) =>
+		( await Promise.all(
 			modules
 				.filter( ( url ) => KINDS.some( ( [ layer, file ] ) => layer === w && file.test( url ) ) )
-				.map( ( url ) => readText( new URL( url.replace( /\.tsx$/, ".css" ) ) ) ),
-		);
+				.map( componentCss ),
+		) ).flat();
 	const parts = [
 		shellCss(),
 		layer( "element", [
@@ -114,16 +117,58 @@ export async function pageStyles(
 	return [ parts.filter( ( c ) => c !== "" ).join( "\n" ), usedParts ];
 }
 
-/** Kolejność warstw i baza każdej strony; cały CSS strony 404. */
-export const shellCss = (): string => `@layer shell, element, fragment, layout, route;\n${layer( "shell", [ themeCss, pageCss, guidebarCss ] )}`;
+/** Wyłączone części warstwy `reset`: [CssDisabledNormalize, CssDisabledHardReset] z ConfigTSXWEB.toml. */
+export type ResetSwitches = readonly [ disabledNormalize: boolean, disabledHardReset: boolean ];
+
+/** Domyślnie oba pliki warstwy `reset` są włączone; start.tsx ustawia je z ConfigTSXWEB.toml. */
+let resetSwitches: ResetSwitches = [ false, false ];
+
+/** Ustawia, które pliki warstwy `reset` trafiają na strony (woła start.tsx po wczytaniu ustawień). */
+export function setResetSwitches( switches: ResetSwitches ): void {
+	resetSwitches = switches;
+}
+
+/**
+ * Kolejność warstw i baza każdej strony; cały CSS strony 404.
+ * Warstwa `reset` jest najsłabsza: kładzie podłogę (normalize.css, potem reset.css), na której budują wszystkie dalsze warstwy.
+ */
+export const shellCss = (): string => {
+	const [ disabledNormalize, disabledHardReset ] = resetSwitches;
+	return `@layer reset, shell, element, fragment, layout, route;\n${layer( "reset", [ disabledNormalize ? null : normalizeCss, disabledHardReset ? null : resetCss ] )}\n${
+		layer( "shell", [ themeCss, pageCss, guidebarCss ] )
+	}`;
+};
 
 /** CSS komponentów, fragmentów i ram bez rodzeństwa .tsx — ostrzeżenie przy starcie serwera. */
 export async function orphanCss(): Promise<string[]> {
 	return await orphanCssIn( new URL( projectRoot() ) );
 }
 
-/** CSS, który ma sens tylko obok pliku .tsx o tej samej nazwie. */
+/** CSS, który ma sens tylko obok pliku .tsx o tej samej nazwie (albo, dla X.<wyróżnik>.<końcówka>.css, obok X.<końcówka>.tsx). */
 const COMPONENT_CSS = /(?:\.(?:elements?|hydration|pipes?|fragments?)|^_layout)\.css$/;
+
+/** Arkusz dodatkowy: [nazwa komponentu, wyróżnik, końcówka], np. "Section.children-preset.elements.css" → ["Section", "children-preset", "elements"]. */
+const EXTRA_CSS = /^([^.]+)\.([a-z0-9-]+)\.(elements?|hydration|pipes?|fragments?)\.css$/;
+
+/**
+ * Arkusze komponentu `url` (X.<końcówka>.tsx): najpierw X.<końcówka>.css, potem X.<wyróżnik>.<końcówka>.css w kolejności nazw.
+ * Arkusz z wyróżnikiem należy do X.<wyróżnik>.<końcówka>.tsx, jeśli taki plik istnieje — wtedy nie jest dodatkiem do X.
+ */
+async function componentCss( url: string ): Promise<(string | null)[]> {
+	const main = await readText( new URL( url.replace( /\.tsx$/, ".css" ) ) );
+	const fileName = decodeURIComponent( url.slice( url.lastIndexOf( "/" ) + 1 ) );
+	const [ , name = "", kind = "" ] = fileName.match( /^([^.]+)\.(elements?|hydration|pipes?|fragments?)\.tsx$/ ) ?? [];
+	if ( name === "" ) return [ main ];
+	const directory = new URL( "./", url );
+	const extras: string[] = [];
+	for await ( const entry of hostFs().readDir( directory ) ) {
+		const [ , extraName, , extraKind ] = entry.name.match( EXTRA_CSS ) ?? [];
+		if ( entry.isDirectory || extraName !== name || extraKind !== kind ) continue;
+		if ( await exists( new URL( encodeURIComponent( entry.name.replace( /\.css$/, ".tsx" ) ), directory ) ) ) continue;
+		extras.push( entry.name );
+	}
+	return [ main, ...( await Promise.all( extras.toSorted().map( ( n ) => readText( new URL( encodeURIComponent( n ), directory ) ) ) ) ) ];
+}
 
 /** Pomijamy foldery ukryte i zaczynające się od „_”, a także trash/, dist/ i web/assets/. */
 async function orphanCssIn( directory: URL ): Promise<string[]> {
@@ -140,7 +185,12 @@ async function orphanCssIn( directory: URL ): Promise<string[]> {
 			result.push( ...( await orphanCssIn( url ) ) );
 		} else if ( COMPONENT_CSS.test( entry.name ) ) {
 			const url = new URL( encodeURIComponent( entry.name ), directory );
-			if ( !( await exists( new URL( url.href.replace( /\.css$/, ".tsx" ) ) ) ) ) result.push( path( url.href ) );
+			const [ , extraName, , extraKind ] = entry.name.match( EXTRA_CSS ) ?? [];
+			const owners = [
+				url.href.replace( /\.css$/, ".tsx" ),
+				...( extraName === undefined ? [] : [ new URL( encodeURIComponent( `${extraName}.${extraKind}.tsx` ), directory ).href ] ),
+			];
+			if ( !( await Promise.all( owners.map( ( o ) => exists( new URL( o ) ) ) ) ).some( Boolean ) ) result.push( path( url.href ) );
 		}
 	}
 	return result;

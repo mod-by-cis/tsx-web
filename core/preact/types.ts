@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/preact/types.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/preact/types.ts
+ * @module core/preact/types
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Własne typy silnika zgodne strukturalnie z typami Preact 11.
+ */
 
 /**
  * Własne typy silnika zgodne strukturalnie z typami Preact 11.

@@ -7,7 +7,7 @@
  * @description Style elementu Cockpit (ciało, szuflady, uchwyty zmiany rozmiaru i modale).
  */
 
-.cockpit {
+.el-cockpit {
 	position: relative;
 	display: flex;
 	box-sizing: border-box;
@@ -15,17 +15,17 @@
 	min-height: 0;
 }
 
-.cockpit-fill {
+.el-cockpit-fill {
 	width: 100%;
 	height: 100%;
 }
 
-.cockpit:fullscreen {
+.el-cockpit:fullscreen {
 	width: 100%;
 	height: 100%;
 }
 
-.cockpit-frame {
+.el-cockpit-frame {
 	position: relative;
 	display: flex;
 	flex: 1 1 auto;
@@ -34,24 +34,24 @@
 }
 
 /* axisMode: korzeń */
-.cockpit-axis-RowCol .cockpit-frame {
+.el-cockpit-axis-RowCol .el-cockpit-frame {
 	flex-direction: row;
 }
 
-.cockpit-axis-RowColReversed .cockpit-frame {
+.el-cockpit-axis-RowColReversed .el-cockpit-frame {
 	flex-direction: row-reverse;
 }
 
-.cockpit-axis-ColRow .cockpit-frame {
+.el-cockpit-axis-ColRow .el-cockpit-frame {
 	flex-direction: column;
 }
 
-.cockpit-axis-ColRowReversed .cockpit-frame {
+.el-cockpit-axis-ColRowReversed .el-cockpit-frame {
 	flex-direction: column-reverse;
 }
 
-.cockpit-main,
-.cockpit-vertical {
+.el-cockpit-main,
+.el-cockpit-vertical {
 	position: relative;
 	display: flex;
 	flex: 1 1 auto;
@@ -59,67 +59,67 @@
 	min-height: 0;
 }
 
-.cockpit-main {
+.el-cockpit-main {
 	flex-direction: row;
 }
 
-.cockpit-vertical {
+.el-cockpit-vertical {
 	flex-direction: column;
 }
 
-.cockpit-body {
+.el-cockpit-body {
 	position: relative;
 	flex: 1 1 auto;
 	min-width: 0;
 	min-height: 0;
 }
 
-.cockpit-drawer {
+.el-cockpit-drawer {
 	flex: none;
 	min-width: 0;
 	min-height: 0;
 }
 
-.cockpit-drawer[hidden],
-.cockpit-resize[hidden] {
+.el-cockpit-drawer[hidden],
+.el-cockpit-resize[hidden] {
 	display: none;
 }
 
-.cockpit-resize {
+.el-cockpit-resize {
 	flex: none;
 	touch-action: none;
 	background: var(--theme-resize);
 }
 
-.cockpit-resize:hover {
+.el-cockpit-resize:hover {
 	background: var(--theme-resize-hover);
 }
 
-.cockpit-resize-left,
-.cockpit-resize-right {
+.el-cockpit-resize-left,
+.el-cockpit-resize-right {
 	width: 6px;
 	cursor: col-resize;
 }
 
-.cockpit-resize-top,
-.cockpit-resize-bottom {
+.el-cockpit-resize-top,
+.el-cockpit-resize-bottom {
 	height: 6px;
 	cursor: row-resize;
 }
 
 /* Brak wbudowanego wyboru pozycjonowania (fixed/absolute), backdropu ani trybu interakcji modalów. */
-.cockpit-modals {
+.el-cockpit-modals {
 	position: fixed;
 	inset: 0;
 	pointer-events: none;
 }
 
-.cockpit-modal {
+.el-cockpit-modal {
 	pointer-events: auto;
 }
 
 /* overlay: szuflady nad ciałem, przy swojej krawędzi Cockpitu */
-.cockpit-overlay-always .cockpit-drawer {
+.el-cockpit-overlay-always .el-cockpit-drawer {
 	position: absolute;
 	z-index: 10;
 	background: var(--theme-bg);
@@ -127,36 +127,36 @@
 	max-height: 100%;
 }
 
-.cockpit-overlay-always .cockpit-drawer-left {
+.el-cockpit-overlay-always .el-cockpit-drawer-left {
 	top: 0;
 	bottom: 0;
 	left: 0;
 }
 
-.cockpit-overlay-always .cockpit-drawer-right {
+.el-cockpit-overlay-always .el-cockpit-drawer-right {
 	top: 0;
 	right: 0;
 	bottom: 0;
 }
 
-.cockpit-overlay-always .cockpit-drawer-top {
+.el-cockpit-overlay-always .el-cockpit-drawer-top {
 	top: 0;
 	right: 0;
 	left: 0;
 }
 
-.cockpit-overlay-always .cockpit-drawer-bottom {
+.el-cockpit-overlay-always .el-cockpit-drawer-bottom {
 	right: 0;
 	bottom: 0;
 	left: 0;
 }
 
-.cockpit-overlay-always .cockpit-resize {
+.el-cockpit-overlay-always .el-cockpit-resize {
 	display: none;
 }
 
 @media (max-width: 1023px) {
-	.cockpit-overlay-narrow .cockpit-drawer {
+	.el-cockpit-overlay-narrow .el-cockpit-drawer {
 		position: absolute;
 		z-index: 10;
 		background: Canvas;
@@ -164,31 +164,31 @@
 		max-height: 100%;
 	}
 
-	.cockpit-overlay-narrow .cockpit-drawer-left {
+	.el-cockpit-overlay-narrow .el-cockpit-drawer-left {
 		top: 0;
 		bottom: 0;
 		left: 0;
 	}
 
-	.cockpit-overlay-narrow .cockpit-drawer-right {
+	.el-cockpit-overlay-narrow .el-cockpit-drawer-right {
 		top: 0;
 		right: 0;
 		bottom: 0;
 	}
 
-	.cockpit-overlay-narrow .cockpit-drawer-top {
+	.el-cockpit-overlay-narrow .el-cockpit-drawer-top {
 		top: 0;
 		right: 0;
 		left: 0;
 	}
 
-	.cockpit-overlay-narrow .cockpit-drawer-bottom {
+	.el-cockpit-overlay-narrow .el-cockpit-drawer-bottom {
 		right: 0;
 		bottom: 0;
 		left: 0;
 	}
 
-	.cockpit-overlay-narrow .cockpit-resize {
+	.el-cockpit-overlay-narrow .el-cockpit-resize {
 		display: none;
 	}
 }

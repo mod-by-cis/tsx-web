@@ -5,7 +5,7 @@
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Wspólne pomocniki poleceń CLI: flagi, opcje, argumenty, wypis próbny (dry run).
  */
 
 import type { PreparedCommand } from "../core/cmd-prepare.ts";

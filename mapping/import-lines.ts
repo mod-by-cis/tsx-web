@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: mapping/import-lines.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./mapping/import-lines.ts
+ * @module mapping/import-lines
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Wiersze imports dla deno.json projektu i nazwy dla mapy przeglądarki, z kart spisu.
+ */
 
 /**
  * Wiersze `imports` dla deno.json projektu i nazwy dla mapy przeglądarki — z kart spisu (mapping/all.ts).

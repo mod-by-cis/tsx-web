@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/config/importmap.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/config/importmap.ts
+ * @module core/config/importmap
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Import map dla przeglądarki z konfiguracji projektu (deno.json / deno.jsonc), bez npm; adres CSS KaTeX.
+ */
 
 /**
  * Import map dla przeglądarki — bez npm. Adresy bierzemy z deno.json projektu („imports”),

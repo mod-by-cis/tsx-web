@@ -5,7 +5,7 @@
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie fix-types: porównuje types/ projektu z plikami paczki i podmienia różniące się (stare do trash/).
  */
 import type { CommandHandler } from "../../config/config-run.ts";
 import { Lang } from "../../config/config-reg.ts";

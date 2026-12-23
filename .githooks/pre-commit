@@ -1,9 +1,10 @@
 #!/bin/sh
 # @project-metadata
-# Path: .githooks/pre-commit
-# Author: Jan Roman Cisowski
-# ORCID: https://orcid.org/0009-0009-2907-3792
-# Repository: https://github.com/mod-by-cis/tsx-web
+# @path ./.githooks/pre-commit
+# @author Jan Roman Cisowski
+# @see https://orcid.org/0009-0009-2907-3792
+# @see https://github.com/mod-by-cis/tsx-web
+# @description Strażnik commitów: sprawdza repozytorium przed każdym commitem i zatrzymuje go przy błędzie.
 
 # Strażnik: Git uruchamia go przed każdym commitem. Błąd zatrzymuje commit.
 # Włączenie, raz po sklonowaniu: git config core.hooksPath .githooks
@@ -17,3 +18,4 @@ stop() {
 
 deno fmt --check --quiet || stop "To fix the formatting: deno fmt" "Aby poprawić format: deno fmt"
 deno lint --quiet || stop "Fix the errors listed above." "Popraw błędy wypisane wyżej."
+deno run --quiet --allow-read scripts/config-schema.ts --check || stop "Update the schema: deno run --allow-read --allow-write scripts/config-schema.ts" "Odśwież schemat: deno run --allow-read --allow-write scripts/config-schema.ts"

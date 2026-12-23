@@ -5,7 +5,7 @@
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Komunikaty CLI w dwóch językach (angielski i polski) i ich wypisywanie.
  */
 
 /** Komunikat w dwóch językach: brytyjski angielski i polski. */

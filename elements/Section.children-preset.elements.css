@@ -1,0 +1,368 @@
+/*
+ * @project-metadata
+ * @path ./elements/Section.children-preset.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Predefiniowany styl redakcyjny natywnych tagów w treści i stopce Section (akapity, cytaty, kod, listy, tabele, linki, wyróżnienia…).
+ */
+
+/*
+ * Zasięg: każdy natywny tag w treści i stopce sekcji, także wewnątrz innych elementów (np. Table, Cockpit) i sekcji zagnieżdżonych.
+ * Poza <Section> nic się nie zmienia. Wszystko w :where() — zerowa specyficzność, więc użytkownik nadpisuje każdą klasą,
+ * a CSS strony (warstwa route) zawsze.
+ * Nagłówki sekcji zagnieżdżonych (hgroup: <p> dla titleSub/titleNote, kotwica <a>) i ich <details>/<summary> do zwijania
+ * leżą w treści rodzica, więc dla tych tagów jest wyjątek (:not).
+ */
+
+/* ——— 1. bloki tekstu: <p>, <blockquote>, <figure>, <figcaption>, <address>, <hr> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(p:not(.el-section-header p)) {
+	margin-block: var(--section-paragraph-space);
+	line-height: var(--section-paragraph-line-height);
+	text-indent: var(--section-paragraph-indent);
+}
+/* akapit w liście, słowniku, komórce, podpisie i podsumowaniu: bez wcięcia */
+:where(.el-section-content, .el-section-footer) :where(li, dt, dd, th, td, figcaption, summary, legend) > :where(p) {
+	text-indent: 0;
+}
+:where(.el-section-content, .el-section-footer) :where(blockquote) {
+	margin-block: var(--section-block-space);
+	padding-inline-start: var(--section-quote-indent);
+	border-inline-start: var(--section-quote-border-width) solid var(--theme-accent-border);
+	color: var(--theme-fg-strong);
+}
+:where(.el-section-content, .el-section-footer) :where(figure) {
+	margin-block: var(--section-block-space);
+}
+/* cytat w ramce: odstęp daje <figure> */
+:where(.el-section-content, .el-section-footer) :where(figure > blockquote) {
+	margin-block: 0;
+}
+:where(.el-section-content, .el-section-footer) :where(figcaption) {
+	margin-block-start: 0.4em;
+	color: var(--theme-fg-muted);
+	font-size: calc(var(--section-caption-scale) * 1em);
+}
+:where(.el-section-content, .el-section-footer) :where(figcaption:first-child) {
+	margin-block: 0 0.4em;
+}
+:where(.el-section-content, .el-section-footer) :where(address) {
+	margin-block: var(--section-paragraph-space);
+	line-height: var(--section-paragraph-line-height);
+}
+:where(.el-section-content, .el-section-footer) :where(hr) {
+	margin-block: var(--section-block-space);
+	border-block-start: 1px solid var(--theme-border);
+}
+
+/* ——— 2. cytaty w zdaniu: <q>, <cite> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(q) {
+	quotes: var(--section-quotes);
+}
+:where(.el-section-content, .el-section-footer) :where(q)::before {
+	content: open-quote;
+}
+:where(.el-section-content, .el-section-footer) :where(q)::after {
+	content: close-quote;
+}
+:where(.el-section-content, .el-section-footer) :where(cite) {
+	font-style: italic;
+}
+
+/* ——— 3. kod: <pre>, <code>, <kbd>, <samp>, <var> (Tec ma własne klasy .tec i wygrywa siłą selektora) ——— */
+
+:where(.el-section-content, .el-section-footer) :where(code, kbd, samp) {
+	padding: 0.1em 0.35em;
+	border-radius: var(--radius-sm);
+	font-size: 0.9em;
+}
+:where(.el-section-content, .el-section-footer) :where(code) {
+	background-color: var(--code-bg);
+	color: var(--code-fg);
+}
+:where(.el-section-content, .el-section-footer) :where(samp) {
+	background-color: var(--theme-surface);
+}
+/* klawisz: obwódka grubsza u dołu, jak wciśnięty przycisk */
+:where(.el-section-content, .el-section-footer) :where(kbd) {
+	border: 1px solid var(--theme-border);
+	border-block-end-width: 2px;
+	background-color: var(--theme-surface);
+}
+:where(.el-section-content, .el-section-footer) :where(var) {
+	font-style: italic;
+}
+:where(.el-section-content, .el-section-footer) :where(pre) {
+	margin-block: var(--section-block-space);
+	padding: 0.8em 1em;
+	overflow-x: auto;
+	border-radius: var(--radius-md);
+	background-color: var(--code-bg);
+	color: var(--code-fg);
+	line-height: 1.5;
+}
+:where(.el-section-content, .el-section-footer) :where(pre) :where(code, samp, kbd) {
+	padding: 0;
+	border: 0;
+	background: none;
+	font-size: 1em;
+}
+
+/* ——— 4. listy i słowniki: <ul>, <ol>, <menu>, <li>, <dl>, <dt>, <dd> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(ul, ol, menu) {
+	margin-block: var(--section-paragraph-space);
+	padding-inline-start: var(--section-list-indent);
+	line-height: var(--section-paragraph-line-height);
+}
+:where(.el-section-content, .el-section-footer) :where(ul, menu) {
+	list-style-type: disc;
+}
+:where(.el-section-content, .el-section-footer) :where(ol) {
+	list-style-type: decimal;
+}
+/* lista w liście: inny znacznik i bez odstępu nad i pod */
+:where(.el-section-content, .el-section-footer) :where(li) > :where(ul, menu) {
+	list-style-type: circle;
+}
+:where(.el-section-content, .el-section-footer) :where(li) > :where(ul, ol, menu) {
+	margin-block: 0;
+}
+:where(.el-section-content, .el-section-footer) :where(li)::marker {
+	color: var(--theme-fg-muted);
+}
+:where(.el-section-content, .el-section-footer) :where(dl) {
+	margin-block: var(--section-paragraph-space);
+	line-height: var(--section-paragraph-line-height);
+}
+:where(.el-section-content, .el-section-footer) :where(dt) {
+	color: var(--theme-fg-strong);
+	font-weight: 600;
+}
+:where(.el-section-content, .el-section-footer) :where(dd) {
+	margin-block-end: 0.4em;
+	padding-inline-start: var(--section-list-indent);
+}
+
+/* ——— 5. tabele: <table>, <caption>, <thead>, <tbody>, <tfoot>, <tr>, <th>, <td> (element Table to osobna siatka i tego nie dotyczy) ——— */
+
+:where(.el-section-content, .el-section-footer) :where(table) {
+	margin-block: var(--section-block-space);
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+:where(.el-section-content, .el-section-footer) :where(caption) {
+	padding-block-end: 0.4em;
+	color: var(--theme-fg-muted);
+	font-size: calc(var(--section-caption-scale) * 1em);
+	text-align: start;
+}
+:where(.el-section-content, .el-section-footer) :where(th, td) {
+	padding: var(--section-cell-padding);
+	border-block-end: 1px solid var(--theme-border);
+	text-align: start;
+	vertical-align: top;
+}
+:where(.el-section-content, .el-section-footer) :where(th) {
+	color: var(--theme-fg-strong);
+	font-weight: 600;
+}
+:where(.el-section-content, .el-section-footer) :where(thead th) {
+	border-block-end-width: 2px;
+}
+:where(.el-section-content, .el-section-footer) :where(tfoot) :where(th, td) {
+	border-block-end: 0;
+	font-weight: 600;
+}
+:where(.el-section-content, .el-section-footer) :where(tbody tr:hover) {
+	background-color: var(--theme-surface-hover);
+}
+
+/* ——— 6. linki i okna: <a>, <dialog> (kotwica „#” nagłówka sekcji ma własny styl) ——— */
+
+:where(.el-section-content, .el-section-footer) :where(a:not(.el-section-header a)) {
+	color: var(--theme-accent);
+	text-decoration: underline;
+	text-decoration-color: var(--theme-accent-border);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+	transition: text-decoration-color var(--transition-fast);
+}
+:where(.el-section-content, .el-section-footer) :where(a:not(.el-section-header a):hover) {
+	text-decoration-color: currentColor;
+}
+:where(.el-section-content, .el-section-footer) :where(a:not(.el-section-header a):focus-visible) {
+	border-radius: var(--radius-sm);
+	outline: 2px solid var(--theme-accent);
+	outline-offset: 2px;
+}
+:where(.el-section-content, .el-section-footer) :where(dialog) {
+	padding: 1rem 1.25rem;
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-lg);
+	background-color: var(--theme-bg);
+	color: var(--theme-fg);
+	box-shadow: var(--section-dialog-shadow);
+}
+:where(.el-section-content, .el-section-footer) :where(dialog)::backdrop {
+	background-color: var(--section-dialog-backdrop);
+}
+
+/* ——— 7. wyróżnienia: <b>, <strong>, <em>, <i>, <mark>, <s>, <u>, <small> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(b, strong) {
+	color: var(--theme-fg-strong);
+	font-weight: 700;
+}
+:where(.el-section-content, .el-section-footer) :where(em, i) {
+	font-style: italic;
+}
+:where(.el-section-content, .el-section-footer) :where(mark) {
+	padding-inline: 0.15em;
+	border-radius: var(--radius-sm);
+	background-color: var(--theme-accent-bg);
+	color: inherit;
+}
+:where(.el-section-content, .el-section-footer) :where(s) {
+	text-decoration: line-through;
+}
+/* <u> to adnotacja bez słów, np. błąd pisowni: falista linia, żeby nie mylić z linkiem */
+:where(.el-section-content, .el-section-footer) :where(u) {
+	text-decoration: underline wavy;
+	text-decoration-color: var(--theme-removed);
+	text-underline-offset: 0.2em;
+}
+:where(.el-section-content, .el-section-footer) :where(small) {
+	font-size: 0.85em;
+}
+
+/* ——— 8. indeksy: <sub>, <sup> (bez rozpychania interlinii) ——— */
+
+:where(.el-section-content, .el-section-footer) :where(sub, sup) {
+	position: relative;
+	font-size: 0.75em;
+	line-height: 0;
+	vertical-align: baseline;
+}
+:where(.el-section-content, .el-section-footer) :where(sup) {
+	inset-block-start: -0.5em;
+}
+:where(.el-section-content, .el-section-footer) :where(sub) {
+	inset-block-start: 0.25em;
+}
+
+/* ——— 9. znaczenie i zmiany: <abbr>, <del>, <ins>, <dfn>, <data>, <time> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(abbr[title]) {
+	text-decoration: underline dotted;
+	text-underline-offset: 0.2em;
+	cursor: help;
+}
+:where(.el-section-content, .el-section-footer) :where(del) {
+	color: var(--theme-fg-muted);
+	text-decoration: line-through;
+	text-decoration-color: var(--theme-removed);
+}
+:where(.el-section-content, .el-section-footer) :where(ins) {
+	padding-inline: 0.1em;
+	border-radius: var(--radius-sm);
+	background-color: color-mix(in srgb, var(--theme-added) 16%, transparent);
+	text-decoration: none;
+}
+:where(.el-section-content, .el-section-footer) :where(dfn) {
+	color: var(--theme-fg-strong);
+	font-style: italic;
+	font-weight: 600;
+}
+:where(.el-section-content, .el-section-footer) :where(data, time) {
+	font-variant-numeric: tabular-nums;
+}
+
+/* ——— 10. kierunek tekstu: <bdi>, <bdo> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(bdi) {
+	unicode-bidi: isolate;
+}
+:where(.el-section-content, .el-section-footer) :where(bdo) {
+	unicode-bidi: isolate-override;
+}
+
+/* ——— 11. ruby: <ruby>, <rt>, <rp> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(ruby) {
+	ruby-position: over;
+}
+:where(.el-section-content, .el-section-footer) :where(rt) {
+	color: var(--theme-fg-muted);
+	font-size: 0.5em;
+}
+
+/* ——— 12. pozostałe: <details>/<summary>, media, <meter>/<progress>, formularze ——— */
+
+/* <details> w treści (nie zwijanie samej sekcji: .el-section-details, .el-section-toggle) */
+:where(.el-section-content, .el-section-footer) :where(details:not(.el-section-details)) {
+	margin-block: var(--section-paragraph-space);
+	padding: 0.5em 0.75em;
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-md);
+}
+:where(.el-section-content, .el-section-footer) :where(summary:not(.el-section-toggle)) {
+	display: list-item;
+	list-style: disclosure-closed inside;
+	color: var(--theme-fg-strong);
+	font-weight: 600;
+}
+:where(.el-section-content, .el-section-footer) :where(details[open] > summary:not(.el-section-toggle)) {
+	margin-block-end: 0.5em;
+	list-style-type: disclosure-open;
+}
+:where(.el-section-content, .el-section-footer) :where(img, video, canvas, iframe, svg) {
+	max-inline-size: 100%;
+}
+:where(.el-section-content, .el-section-footer) :where(img, video) {
+	block-size: auto;
+	border-radius: var(--radius-md);
+}
+:where(.el-section-content, .el-section-footer) :where(audio) {
+	inline-size: 100%;
+}
+:where(.el-section-content, .el-section-footer) :where(meter, progress, input[type="checkbox"], input[type="radio"], input[type="range"]) {
+	accent-color: var(--theme-accent);
+}
+:where(.el-section-content, .el-section-footer) :where(fieldset) {
+	margin-block: var(--section-block-space);
+	padding: 0.75em 1em;
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-md);
+}
+:where(.el-section-content, .el-section-footer) :where(legend) {
+	padding-inline: 0.3em;
+	color: var(--theme-fg-strong);
+	font-weight: 600;
+}
+:where(.el-section-content, .el-section-footer) :where(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea, button) {
+	padding: 0.35em 0.6em;
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-sm);
+	background-color: var(--theme-surface);
+	color: var(--theme-fg);
+	transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+:where(.el-section-content, .el-section-footer) :where(button) {
+	border-color: var(--theme-accent-border);
+	background-color: var(--theme-accent-bg);
+	color: var(--theme-fg-strong);
+	cursor: pointer;
+}
+:where(.el-section-content, .el-section-footer) :where(button:hover) {
+	background-color: var(--theme-accent-soft);
+}
+:where(.el-section-content, .el-section-footer) :where(input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible) {
+	outline: 2px solid var(--theme-accent);
+	outline-offset: 1px;
+}
+:where(.el-section-content, .el-section-footer) :where(input, select, textarea)::placeholder {
+	color: var(--theme-fg-muted);
+}

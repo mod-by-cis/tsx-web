@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/config/library-versions.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/config/library-versions.ts
+ * @module core/config/library-versions
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Porównuje imports w deno.json(c) projektu z kartami spisu bibliotek (mapping/).
+ */
 
 /**
  * Porównuje `imports` w deno.json projektu z kartami spisu (mapping/). Wersje bibliotek ustala tsx-web:

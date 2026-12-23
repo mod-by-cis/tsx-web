@@ -1,3 +1,10 @@
+# @project-metadata
+# @path ./This.toml
+# @author Jan Roman Cisowski
+# @see https://orcid.org/0009-0009-2907-3792
+# @see https://github.com/mod-by-cis/tsx-web
+# @description Zestawienie punktów wejścia paczki: obecne (this) i nowe (next).
+
 name = "@cis/tsx-web"
 version = "0.1.3-beta.2"
 license = "MPL-2.0"

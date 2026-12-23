@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: elements/HrefList.elements.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./elements/HrefList.elements.tsx
+ * @module elements/HrefList.elements
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element HrefList: cienka stopka z linkami przyklejona do dołu okna.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -31,7 +35,7 @@ export interface HrefListProps {
  */
 export function HrefList( { items, class: className }: HrefListProps ): VNode {
 	return (
-		<footer class={cx( "foot-bar", className )} aria-label="Stopka" data-listwa="dol">
+		<footer class={cx( "el-href-list", className )} aria-label="Stopka" data-sticky-bar="bottom">
 			{items.map( ( { name, href } ) => <a key={href} href={href}>{name}</a> )}
 		</footer>
 	);

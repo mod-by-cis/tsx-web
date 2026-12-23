@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: elements/Cockpit.elements.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./elements/Cockpit.elements.tsx
+ * @module elements/Cockpit.elements
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element Cockpit: układ z ciałem i szufladami (lewa, prawa, górna, dolna), zmiana rozmiaru i modale.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -219,7 +223,7 @@ function renderHandle(
 			role="separator"
 			aria-orientation={isSideways( side ) ? "vertical" : "horizontal"}
 			data-resize-side={side}
-			class={cx( "cockpit-resize", `cockpit-resize-${side}`, resizeCfg?.class )}
+			class={cx( "el-cockpit-resize", `el-cockpit-resize-${side}`, resizeCfg?.class )}
 			{...resizeHandlers( side, ref, placement, onResize )}
 		/>
 	);
@@ -240,7 +244,7 @@ function renderSide(
 	if ( !isDrawerArray( slot ) ) {
 		const ref: CockpitDrawerRef = { id: undefined, index: 0 };
 		const aside = (
-			<aside key={side} data-side={side} class={cx( "cockpit-drawer", `cockpit-drawer-${side}` )}>
+			<aside key={side} data-side={side} class={cx( "el-cockpit-drawer", `el-cockpit-drawer-${side}` )}>
 				{slot}
 			</aside>
 		);
@@ -265,7 +269,7 @@ function renderSide(
 				data-side={side}
 				data-open={isOpen ? "true" : "false"}
 				style={styleParts.length > 0 ? styleParts.join( "; " ) : undefined}
-				class={cx( "cockpit-drawer", `cockpit-drawer-${side}`, drawer.class )}
+				class={cx( "el-cockpit-drawer", `el-cockpit-drawer-${side}`, drawer.class )}
 			>
 				{drawer.content}
 			</aside>
@@ -300,14 +304,14 @@ export function Cockpit( props: CockpitProps ): VNode {
 	} = props;
 
 	const side = ( s: CockpitSide, slot: CockpitSlot | undefined ) => renderSide( s, slot, defaultKeepMounted, resize?.[s], drawerOrder, onResize );
-	const bodyNode = <div class="cockpit-body">{body}</div>;
+	const bodyNode = <div class="el-cockpit-body">{body}</div>;
 
 	// pierwsza para stoi na korzeniu, druga razem z ciałem w środku
 	const content = axisMode === "RowCol" || axisMode === "RowColReversed"
 		? (
-			<div class="cockpit-frame">
+			<div class="el-cockpit-frame">
 				{side( "left", left )}
-				<div class="cockpit-vertical">
+				<div class="el-cockpit-vertical">
 					{side( "top", top )}
 					{bodyNode}
 					{side( "bottom", bottom )}
@@ -316,9 +320,9 @@ export function Cockpit( props: CockpitProps ): VNode {
 			</div>
 		)
 		: (
-			<div class="cockpit-frame">
+			<div class="el-cockpit-frame">
 				{side( "top", top )}
-				<div class="cockpit-main">
+				<div class="el-cockpit-main">
 					{side( "left", left )}
 					{bodyNode}
 					{side( "right", right )}
@@ -336,13 +340,13 @@ export function Cockpit( props: CockpitProps ): VNode {
 			data-axis-mode={axisMode}
 			data-drawer-order={drawerOrder ?? "as-given"}
 			data-overlay={overlay}
-			class={cx( "cockpit", `cockpit-axis-${axisMode}`, `cockpit-overlay-${overlay}`, fill && "cockpit-fill", className )}
+			class={cx( "el-cockpit", `el-cockpit-axis-${axisMode}`, `el-cockpit-overlay-${overlay}`, fill && "el-cockpit-fill", className )}
 		>
 			{content}
 			{openModals.length > 0 && (
-				<div class="cockpit-modals">
+				<div class="el-cockpit-modals">
 					{openModals.map( ( modal ) => (
-						<div key={modal.id} id={modal.id} role="dialog" aria-modal="true" class={cx( "cockpit-modal", modal.class )}>
+						<div key={modal.id} id={modal.id} role="dialog" aria-modal="true" class={cx( "el-cockpit-modal", modal.class )}>
 							{modal.content}
 						</div>
 					) )}

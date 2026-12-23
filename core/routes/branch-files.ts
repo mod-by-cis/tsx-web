@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/routes/branch-files.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/branch-files.ts
+ * @module core/routes/branch-files
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Pliki o danej nazwie w folderze strony i w folderach nad nim, aż do web/routes/.
+ */
 
 import { hostFs } from "../paths/fs.ts";
 import { inProject } from "../paths/project.ts";

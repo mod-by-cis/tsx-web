@@ -25,18 +25,18 @@ body {
 	padding: 2rem 1rem;
 }
 /* core/routes/not-found.tsx — mapa stron na stronie 404 */
-.mapa-stron {
+.sitemap {
 	line-height: 1.8;
 	& ul {
 		padding-inline-start: 1.5rem;
 	}
 }
-.mapa-stron-plik,
-.mapa-stron-folder {
+.sitemap-file,
+.sitemap-folder {
 	color: var(--theme-fg-muted);
 	font-family: var(--font-mono);
 	font-size: 0.85em;
 }
-.mapa-stron-plik {
+.sitemap-file {
 	margin-inline-start: 0.5rem;
 }

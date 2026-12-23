@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/page/error-page.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/error-page.ts
+ * @module core/page/error-page
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Strona błędu trybu dev (start serwera, rysowanie strony).
+ */
 
 import { shellCss } from "./styles.ts";
 

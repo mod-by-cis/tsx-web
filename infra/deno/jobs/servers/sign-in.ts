@@ -5,7 +5,7 @@
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Po otwarciu portu: adres strony na ekranie i wpis serwera do spisu.
  */
 
 import { formatBilingual } from "../bilingual.ts";

@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/server/start.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/server/start.tsx
+ * @module core/server/start
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Start serwera: ustawienia, trasy, nawigacja, renderowanie stron i eksport statyczny.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -23,7 +27,7 @@ import { hostFs } from "../paths/fs.ts";
 import { inProject, setProject } from "../paths/project.ts";
 import { importFile } from "../paths/import-file.ts";
 import { serveAssets } from "./assets.ts";
-import { ASSETS, HYDRATION_FILE, orphanCss, pageStyles, shellCss, usedModules } from "../page/styles.ts";
+import { ASSETS, HYDRATION_FILE, orphanCss, pageStyles, setResetSwitches, shellCss, usedModules } from "../page/styles.ts";
 import { findLayouts } from "../routes/layouts.ts";
 import { collectParts, PARTS_PATH, PartsOverview } from "../routes/parts-overview.tsx";
 import { checkStateScope, findStates } from "../routes/state-scope.ts";
@@ -103,7 +107,16 @@ export async function loadPages( startFile: string, { preact, hljs, katex }: Pro
 	// granice błędów (ErrorBoundary) także w renderToString; preact-render-to-string ma je domyślnie wyłączone
 	preact.options.errorBoundaries = true;
 
-	const { lang: language, title: defaultTitle, "browser-imports": browserImports, loader: baseLoader, dev } = await readConfig();
+	const {
+		lang: language,
+		title: defaultTitle,
+		"browser-imports": browserImports,
+		loader: baseLoader,
+		CssDisabledNormalize: disabledNormalize,
+		CssDisabledHardReset: disabledHardReset,
+		dev,
+	} = await readConfig();
+	setResetSwitches( [ disabledNormalize, disabledHardReset ] );
 	const loader = isDevMode() && dev.loader !== undefined ? dev.loader : baseLoader;
 	if ( isDevMode() && dev.loader !== undefined ) {
 		console.warn( `tsx-web [dev]: aktywny testowy loader „${dev.loader}”` );

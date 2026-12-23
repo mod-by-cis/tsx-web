@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: mapping/ext-syntax-highlighting/highlight.map-entry-points.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./mapping/ext-syntax-highlighting/highlight.map-entry-points.ts
+ * @module mapping/ext-syntax-highlighting/highlight.map-entry-points
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Karta spisu: highlight.js (kolorowanie składni), wejścia z pola exports w package.json.
+ */
 
 /*
  * highlight.js: kolorowanie kodu (Tec).

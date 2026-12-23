@@ -18,8 +18,8 @@
  * import { Section } from "@cis/tsx-web/elements/section";
  *
  * <Section titleTag="1" title="Wzory">…</Section>
- * <Section as="article" title="Notatka">…</Section>
- * <Section levelNesting={1} title="Strona działa" />   ← bez treści: sam nagłówek w <header>
+ * <Section as="article" title="Notatka" footer="Źródło: …">…</Section>
+ * <Section levelNesting={1} title="Strona działa" />   ← bez treści: sama grupa nagłówka, bez kontenera
  * ```
  *
  * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Nagłówki-Title | Nagłówki Title} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Headings-Title | Headings Title} (EN)
@@ -45,42 +45,52 @@ export type AllowedLevelNesting = Exclude<IntRange<101>, 0>;
 
 /** Właściwości `Section`. */
 export interface SectionProps {
-	/** Krótkie oznaczenie przed tekstem, np. "1.1" albo "a1". */
+	/** Krótkie oznaczenie przed tekstem (kod rozdziału), np. "1.1" albo "a1". */
 	titleTag?: string | undefined;
 	/** (Nagłówek) Tytuł. */
 	title: ComponentChildren;
-	/** (Nagłówek) Podtytuł. */
+	/**
+	 * (Nagłówek) Podtytuł: wyraźnie mniejszy od tytułu.
+	 * Tylko treść w linii (tekst, `<strong>`, `<em>`, `<code>`, `<svg>`, …): trafia do `<p>` w `<hgroup>`,
+	 * więc element blokowy (`<div>`, `<ul>`, `<p>`, …) łamie strukturę HTML.
+	 */
 	titleSub?: ComponentChildren | undefined;
-	/** (Nagłówek) Opis/wyjaśnienie tytułu. */
+	/** (Nagłówek) Krótkie wyjaśnienie tytułu (sam tekst): wyraźnie mniejsze od podtytułu. */
 	titleNote?: string | undefined;
-	/** Wielkość czcionki całego nagłówka; oznaczenie skaluje się razem z nim (em). */
+	/** Wielkość całego nagłówka; tag, tytuł, podtytuł i wyjaśnienie skalują się razem z nią (em). Bez niej: domyślny rozmiar poziomu z `theme.css`. */
 	titleSize?: SectionTitleSize | undefined;
-	/** Obecność włącza link kotwicy „#” (`<a class="title-kotwica">`) prowadzący do tego nagłówka. Bez niej linku nie ma. Domyślnie `false`. */
+	/** Obecność włącza link kotwicy „#” (`<a class="el-section-anchor">`) prowadzący do tego nagłówka. Bez niej linku nie ma. Domyślnie `false`. */
 	titleBind?: boolean | undefined;
 	/** Poziom nagłówka (liczby całkowite 1–100): 1–6 → `<h1>`–`<h6>`, 7+ → `<span role="heading" aria-level="…">`. Domyślnie `2`. */
 	levelNesting?: AllowedLevelNesting | undefined;
 	/**
-	 * Id kotwicy (link …#id). Domyślnie z prefiksu i tekstu, np. "1.0-lektura-o-dot-gener";
+	 * Id kotwicy (link …#id). Domyślnie z oznaczenia i tekstu, np. "1.0-lektura-o-dot-gener";
 	 * podaj własne, gdy link ma przetrwać zmianę treści nagłówka.
 	 */
 	id?: string | undefined;
-	/** Znacznik HTML kontenera. Domyślnie `"section"`. */
+	/** Znacznik HTML kontenera (działa z `children`). Domyślnie `"section"`. */
 	as?: AllowedSectionTag | undefined;
 
-	/** Treść pod nagłówkiem. Bez treści `Section` daje sam nagłówek w `<header>`, bez kontenera. */
+	/** Treść pod nagłówkiem. Bez treści (także `null`, `false`, `""`) `Section` daje samą grupę nagłówka: bez kontenera, `<header>` i stopki. */
 	children?: ComponentChildren | undefined;
-	/** Opcjonalna treść stopki w `<footer>`. */
+	/** Treść stopki w `<footer>` (działa tylko z `children`: stopka bez treści łamie semantykę). */
 	footer?: ComponentChildren | undefined;
-	/** Linia tytułu zwija i rozwija treść. Domyślnie `false` (bez przełącznika). */
+	/** Linia nagłówka zwija i rozwija treść (działa z `children`). Domyślnie `false` (bez przełącznika). */
 	collapsible?: boolean | undefined;
 	/** Przy `collapsible`: start zwinięty. Domyślnie `false`, czyli rozwinięty. */
 	collapsed?: boolean | undefined;
-	/** czy stopka ma pozostać widoczna po zwinięciu treści. */
+	/** Obecność rysuje pionową kreskę przy treści i stopce (także stopce pod `</details>`); działa z `children`. Grubość: `--section-rail-width`. Domyślnie `false`. */
+	railGuide?: boolean | undefined;
+	/** Kolor kreski `railGuide`: dowolny kolor CSS albo zmienna, np. `"var(--theme-accent)"`. Bez niego `--section-rail-color` z motywu. */
+	railColor?: string | undefined;
+	/** Przy `collapsible`: stopka zostaje widoczna po zwinięciu treści (stoi pod `</details>`). Domyślnie `false`: chowa się razem z treścią. */
 	collapseNotFooter?: boolean | undefined;
 
-	/** Dodatkowe klasy oznaczenia (titleTag). */
+	/** Dodatkowe klasy całej grupy nagłówka (tag + tytuł + podtytuł + wyjaśnienie). */
+	classHeader?: string | undefined;
+	/** Dodatkowe klasy oznaczenia (`titleTag`). */
 	classTitleTag?: string | undefined;
-	/** Dodatkowe klasy tytułu. */
+	/** Dodatkowe klasy samego tekstu tytułu. */
 	classTitle?: string | undefined;
 	/** Dodatkowe klasy podtytułu. */
 	classTitleSub?: string | undefined;
@@ -88,21 +98,54 @@ export interface SectionProps {
 	classTitleNote?: string | undefined;
 	/** Dodatkowe klasy samego kontenera (`<section>`, `<article>`, `<div>`, …; działa z `children`). */
 	classContainer?: string | undefined;
-	/** Dodatkowe klasy stopki. */
+	/** Dodatkowe klasy stopki (działa z `children`). */
 	classFooter?: string | undefined;
 	/** Dodatkowe klasy bloku treści pod nagłówkiem (działa z `children`). */
 	class?: string | undefined;
 }
 
-/** Właściwości samego nagłówka. */
-type HeadingProps = Pick<SectionProps, "title" | "titleTag" | "titleSize" | "levelNesting" | "classTitleTag" | "classTitle" | "id" | "titleBind">;
+/** Właściwości samej grupy nagłówka. */
+type HeaderProps = Pick<
+	SectionProps,
+	| "titleTag"
+	| "title"
+	| "titleSub"
+	| "titleNote"
+	| "titleSize"
+	| "titleBind"
+	| "levelNesting"
+	| "id"
+	| "classHeader"
+	| "classTitleTag"
+	| "classTitle"
+	| "classTitleSub"
+	| "classTitleNote"
+>;
+
+/** Czy treść jest niepusta (do `children`, `titleSub` i `footer`): `undefined`, `null`, `false` i `""` znaczą brak. */
+const hasContent = ( value: ComponentChildren ): boolean => value !== undefined && value !== null && value !== false && value !== "";
 
 /**
- * Nagłówek `<h1>`–`<h6>` (poziomy 1–6) albo `<span role="heading" aria-level="…">` (7+) z opcjonalnym oznaczeniem i kotwicą (#id):
- * z `titleBind` po najechaniu pojawia się „#”, który prowadzi dokładnie do tego nagłówka (style: Section.elements.css).
+ * Grupa nagłówka: `<hgroup>` z `<h1>`–`<h6>` (poziomy 1–6) albo `<span>` z `<span role="heading" aria-level="…">` (7+).
+ * Nagłówek ma oznaczenie i tytuł, a pod nim są podtytuł i wyjaśnienie. Z `titleBind` po najechaniu pojawia się „#”,
+ * który prowadzi dokładnie do tego nagłówka. Rozmiar całości ustawia `titleSize` na grupie (style: Section.elements.css).
  */
-function Heading(
-	{ title, titleTag, titleSize, levelNesting = 2, classTitleTag, classTitle, id, titleBind = false }: HeadingProps,
+function Header(
+	{
+		titleTag,
+		title,
+		titleSub,
+		titleNote,
+		titleSize,
+		titleBind = false,
+		levelNesting = 2,
+		id,
+		classHeader,
+		classTitleTag,
+		classTitle,
+		classTitleSub,
+		classTitleNote,
+	}: HeaderProps,
 ): VNode {
 	if ( !Number.isInteger( levelNesting ) || levelNesting < 1 ) {
 		throw new RangeError( `Section: levelNesting musi być liczbą całkowitą >= 1 (otrzymano: ${levelNesting}).` );
@@ -111,75 +154,94 @@ function Heading(
 	const text = textOf( title );
 	const label = `Link do sekcji: ${titleTag ? `${titleTag} ` : ""}${text}`;
 	const isAriaHeading = levelNesting > 6;
-	const Tag = isAriaHeading ? "span" : ( `h${levelNesting}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6" );
+	const HeadingTag = isAriaHeading ? "span" : ( `h${levelNesting}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6" );
+	const GroupTag = isAriaHeading ? "span" : "hgroup";
+	const LineTag = isAriaHeading ? "span" : "p";
 	return (
 		<Consumer>
 			{( used: Set<string> | null ) => {
 				const anchor = uniqueId( used, id ?? slug( titleTag ? `${titleTag} ${text}` : text ) );
 				return (
-					<Tag
-						id={anchor}
-						class={cx( "title", classTitle )}
+					<GroupTag
+						class={cx( "el-section-header", classHeader )}
+						data-level={levelNesting}
 						style={titleSize ? { fontSize: titleSize } : undefined}
-						role={isAriaHeading ? "heading" : undefined}
-						aria-level={isAriaHeading ? levelNesting : undefined}
 					>
-						{titleBind && <a class="title-kotwica" href={`#${anchor}`} aria-label={label}>#</a>}
-						{titleTag && (
-							<>
-								<span class={cx( "title-titleTag", classTitleTag )}>{titleTag}</span>
-								{/* spacja: „1.1 Nazwa” po skopiowaniu i w czytniku ekranu */}
-								{" "}
-							</>
-						)}
-						<span class={cx( "title-text", classTitle )}>{title}</span>
-					</Tag>
+						<HeadingTag
+							id={anchor}
+							class="el-section-heading"
+							role={isAriaHeading ? "heading" : undefined}
+							aria-level={isAriaHeading ? levelNesting : undefined}
+						>
+							{titleBind && <a class="el-section-anchor" href={`#${anchor}`} aria-label={label}>#</a>}
+							{titleTag && (
+								<>
+									<span class={cx( "el-section-title-tag", classTitleTag )}>{titleTag}</span>
+									{/* spacja: „1.1 Nazwa” po skopiowaniu i w czytniku ekranu */}
+									{" "}
+								</>
+							)}
+							<span class={cx( "el-section-title", classTitle )}>{title}</span>
+						</HeadingTag>
+						{hasContent( titleSub ) && <LineTag class={cx( "el-section-title-sub", classTitleSub )}>{titleSub}</LineTag>}
+						{titleNote && <LineTag class={cx( "el-section-title-note", classTitleNote )}>{titleNote}</LineTag>}
+					</GroupTag>
 				);
 			}}
 		</Consumer>
 	);
 }
 
-/** Nagłówek z kotwicą i treścią w wybranym kontenerze (domyślnie `<section>`); bez treści sam nagłówek bez `<header>` i kontenera. */
+/**
+ * Nagłówek z kotwicą i treścią w wybranym kontenerze (domyślnie `<section>`).
+ * Bez `children` sama grupa nagłówka (bez kontenera, `<header>` i stopki). Z `collapsible` miejsce `<header>` zajmuje `<summary>`.
+ */
 export function Section( props: SectionProps ): VNode {
 	const {
 		children,
+		footer,
 		as: Tag = "section",
-		classContainer,
-		class: contentClass,
 		collapsible = false,
 		collapsed = false,
-		...headingProps
+		collapseNotFooter = false,
+		railGuide = false,
+		railColor,
+		classContainer,
+		classFooter,
+		class: contentClass,
+		...headerProps
 	} = props;
 
-	if ( children === undefined ) {
-		return <Heading {...headingProps} />;
-	}
+	if ( !hasContent( children ) ) return <Header {...headerProps} />;
 
-	const content = (
-		<div class={cx( "title-content", `title-${Tag}`, contentClass )}>
-			{children}
-		</div>
-	);
+	/** kolor kreski railGuide wprost na treści i stopce: nie dziedziczy się do sekcji zagnieżdżonych */
+	const railStyle = railGuide && railColor ? `border-inline-start-color: ${railColor}` : undefined;
+	/** ten sam kolor dla odgałęzienia przy nagłówku (::before grupy); <header>/<summary> nie zawierają sekcji zagnieżdżonych */
+	const railHeaderStyle = railGuide && railColor ? `--section-rail-color: ${railColor}` : undefined;
+	const content = <div class={cx( "el-section-content", contentClass )} style={railStyle}>{children}</div>;
+	const footerNode = hasContent( footer ) ? <footer class={cx( "el-section-footer", classFooter )} style={railStyle}>{footer}</footer> : null;
 
 	if ( !collapsible ) {
 		return (
-			<Tag class={classContainer}>
-				<header>
-					<Heading {...headingProps} />
+			<Tag class={cx( "el-section", classContainer )} data-as={Tag} data-rail-guide={railGuide ? "" : undefined}>
+				<header style={railHeaderStyle}>
+					<Header {...headerProps} />
 				</header>
 				{content}
+				{footerNode}
 			</Tag>
 		);
 	}
 	return (
-		<Tag class={classContainer}>
-			<details class="title-zwijana" open={!collapsed}>
-				<summary>
-					<Heading {...headingProps} />
+		<Tag class={cx( "el-section", classContainer )} data-as={Tag} data-rail-guide={railGuide ? "" : undefined}>
+			<details class="el-section-details" open={!collapsed}>
+				<summary class="el-section-toggle" style={railHeaderStyle}>
+					<Header {...headerProps} />
 				</summary>
 				{content}
+				{!collapseNotFooter && footerNode}
 			</details>
+			{collapseNotFooter && footerNode}
 		</Tag>
 	);
 }

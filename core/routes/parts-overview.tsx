@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/routes/parts-overview.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/parts-overview.tsx
+ * @module core/routes/parts-overview
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Strona /__parts w trybie dev: tabela części i ich podglądy.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */

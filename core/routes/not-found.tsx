@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/routes/not-found.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/not-found.tsx
+ * @module core/routes/not-found
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Strona 404 generowana automatycznie, z mapą wszystkich stron.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -26,12 +30,12 @@ export interface Error404PageNotFoundProps {
 export function Error404PageNotFound( { address, pages }: Error404PageNotFoundProps ): VNode {
 	const existing = new Set( pages );
 	return (
-		<main class="page strona-404">
+		<main class="page page-not-found">
 			<h1>404 — nie ma takiej strony</h1>
 			<p>
 				Pod adresem <code>{address}</code> nic nie ma. Dostępne strony:
 			</p>
-			<ul class="mapa-stron">
+			<ul class="sitemap">
 				<li>
 					<PageLink address="/" existing={existing} />
 					<Branch prefix="" pages={pages.filter( ( s ) => s !== "/" )} existing={existing} />
@@ -66,8 +70,8 @@ function PageLink( { address, existing }: { address: string; existing: ReadonlyS
 	return existing.has( address )
 		? (
 			<>
-				<a href={encodeURI( address )}>{address}</a> <span class="mapa-stron-plik">{file}</span>
+				<a href={encodeURI( address )}>{address}</a> <span class="sitemap-file">{file}</span>
 			</>
 		)
-		: <span class="mapa-stron-folder">{address}</span>;
+		: <span class="sitemap-folder">{address}</span>;
 }

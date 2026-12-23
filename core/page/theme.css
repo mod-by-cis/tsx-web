@@ -8,16 +8,24 @@
  */
 
 :root {
+	/*
+	 * motyw jasny i ciemny: light-dark(jasny, ciemny) wybiera wartość według color-scheme strony.
+	 * --theme-scheme: "light dark" — jak system; [data-theme="light"|"dark"] na <html> ustawia przełącznik w nawigacji (core/page/theme-mode.ts)
+	 */
+	--theme-scheme: light dark;
+
 	/* baza motywu — wystarczy zmienić te wartości, żeby przestawić całą stronę */
-	--theme-scheme: dark;
-	--theme-bg: #101116;
-	--theme-fg: #cfcfd0;
-	--theme-fg-strong: #e4e4e6;
-	--theme-fg-bright: #ffffff;
-	--theme-fg-nav: #9a9ba3;
-	--theme-fg-muted: #6b7280;
-	--theme-accent: #4f85d8;
-	--theme-scrollbar: #3a3d4a;
+	--theme-bg: light-dark(#f7f8fa, #0f1117);
+	--theme-fg: light-dark(#2b2f36, #c9cbd1);
+	--theme-fg-strong: light-dark(#15181d, #e6e7ea);
+	--theme-fg-bright: light-dark(#000000, #ffffff);
+	--theme-fg-nav: light-dark(#5b6170, #9a9ba3);
+	--theme-fg-muted: light-dark(#6b7280, #6b7280);
+	--theme-accent: light-dark(#2f6fdb, #5b8def);
+	--theme-scrollbar: light-dark(#c5c9d2, #3a3d4a);
+	/* zmiany w tekście: dodane (<ins>) i usunięte (<del>, falista linia <u>) */
+	--theme-added: light-dark(#1a7f37, #3fb950);
+	--theme-removed: light-dark(#cf222e, #f85149);
 
 	/* kolory pochodne — wyliczane automatycznie z bazy */
 	--theme-glass: color-mix(in srgb, var(--theme-bg) 75%, transparent);
@@ -41,20 +49,74 @@
 	--radius-pill: 999px;
 	--transition-fast: 0.15s;
 
-	/* kod (Tec) i kolorowanie składni (highlight.js) */
-	--code-bg: #21232c;
-	--code-fg: #e4e4e6;
-	--code-fg-hover: #a2f2d8;
-	--code-keyword: #569cd6;
-	--code-type: #4ec9b0;
-	--code-function: #dcdcaa;
-	--code-attr: #9cdcfe;
-	--code-string: #ce9178;
-	--code-number: #b5cea8;
-	--code-regexp: #d16969;
-	--code-meta: #c586c0;
-	--code-selector: #d7ba7d;
-	--code-comment: #6a9955;
+	/* nagłówki (Section): domyślny rozmiar grupy nagłówka dla poziomów 1–6 (7+ jak 6) */
+	--heading-size-1: 2em;
+	--heading-size-2: 1.5em;
+	--heading-size-3: 1.17em;
+	--heading-size-4: 1em;
+	--heading-size-5: 0.83em;
+	--heading-size-6: 0.67em;
+	/* nagłówki (Section): części nagłówka względem tytułu (tytuł = 1) */
+	--heading-tag-scale: 0.6;
+	--heading-subtitle-scale: 0.65;
+	--heading-note-scale: 0.45;
+	/* nagłówki (Section): odstęp nad i pod grupą nagłówka w em, czyli względem jej rozmiaru (większy nagłówek → większy odstęp); nad > pod */
+	--heading-space-before: 1.2em;
+	--heading-space-after: 0.4em;
+	/* nagłówki (Section): wcięcie wszystkich tytułów — miejsce na kotwicę „#”, także gdy jej nie ma; w rem, żeby tytuły każdego poziomu zaczynały się w tej samej linii */
+	--heading-anchor-gutter: 1.5rem;
+	/* sekcje (Section z railGuide): pionowa kreska przy treści i stopce — grubość i kolor domyślny (railColor nadpisuje kolor) */
+	--section-rail-width: 4px;
+	--section-rail-color: var(--theme-border);
+	/* odstęp między kreską sekcji a kreską sekcji zagnieżdżonej (= wcięcie treści i stopki przy railGuide) */
+	--section-rail-gap: 0.75rem;
+	/* odstęp treści i stopki od kreski przy railGuide (od lewej krawędzi kreski); sekcje zagnieżdżone z kreską i tak trzymają --section-rail-gap */
+	--section-rail-padding: 1.35rem;
+	/* akapity w treści i stopce sekcji (Section): interlinia, odstęp nad i pod akapitem, wcięcie pierwszej linii */
+	--section-paragraph-line-height: 1.8;
+	--section-paragraph-space: 6px;
+	--section-paragraph-indent: 2em;
+	/* treść sekcji (Section.children-preset.elements.css): odstęp nad i pod blokami (cytat, ramka, tabela, kod, linia) */
+	--section-block-space: 1em;
+	/* treść sekcji: wcięcie list i opisów w słowniku (<dd>) */
+	--section-list-indent: 1.6em;
+	/* treść sekcji: cytat blokowy — odsunięcie tekstu od kreski i grubość kreski */
+	--section-quote-indent: 1em;
+	--section-quote-border-width: 3px;
+	/* treść sekcji: cudzysłowy <q> — zewnętrzne, potem wewnętrzne (cytat w cytacie); polskie „…” i »…« */
+	--section-quotes: "„" "”" "»" "«";
+	/* treść sekcji: podpis <figcaption> i <caption> względem tekstu (tekst = 1) */
+	--section-caption-scale: 0.9;
+	/* treść sekcji: odstęp w komórkach <th>/<td> */
+	--section-cell-padding: 0.4em 0.75em;
+	/* treść sekcji: okno <dialog> — cień i przyciemnienie tła pod oknem modalnym */
+	--section-dialog-shadow: 0 0.5rem 2rem color-mix(in srgb, #000000 30%, transparent);
+	--section-dialog-backdrop: color-mix(in srgb, #000000 45%, transparent);
+
+	/* kod (Tec) i kolorowanie składni (highlight.js): light-dark(jasny, ciemny) */
+	--code-bg: light-dark(#eceef2, #21232c);
+	--code-fg: light-dark(#1f2328, #e4e4e6);
+	--code-fg-hover: light-dark(#0a7c5a, #a2f2d8);
+	--code-keyword: light-dark(#cf222e, #569cd6);
+	--code-type: light-dark(#953800, #4ec9b0);
+	--code-function: light-dark(#8250df, #dcdcaa);
+	--code-attr: light-dark(#0550ae, #9cdcfe);
+	--code-string: light-dark(#0a3069, #ce9178);
+	--code-number: light-dark(#0550ae, #b5cea8);
+	--code-regexp: light-dark(#116329, #d16969);
+	--code-meta: light-dark(#8250df, #c586c0);
+	--code-selector: light-dark(#6639ba, #d7ba7d);
+	--code-comment: light-dark(#6e7781, #6a9955);
+	/* kod (Tec): blok przycięty (widthTrim) — odstęp między blokami w rzędzie, wliczony w podaną szerokość */
+	--code-block-trim-gap: 0.5rem;
+}
+
+/* wybór z przełącznika w nawigacji (core/page/theme-mode.ts); bez wyboru — jak system */
+:root[data-theme="light"] {
+	--theme-scheme: light;
+}
+:root[data-theme="dark"] {
+	--theme-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {

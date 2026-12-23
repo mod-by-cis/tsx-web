@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: mapping/library.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./mapping/library.ts
+ * @module mapping/library
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Wspólny kształt spisu bibliotek w mapping/.
+ */
 
 /**
  * Wspólny kształt spisu bibliotek w mapping/.

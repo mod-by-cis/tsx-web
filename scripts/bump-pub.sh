@@ -1,4 +1,11 @@
 #!/usr/bin/env sh
+# @project-metadata
+# @path ./scripts/bump-pub.sh
+# @author Jan Roman Cisowski
+# @see https://orcid.org/0009-0009-2907-3792
+# @see https://github.com/mod-by-cis/tsx-web
+# @description sh: podnosi wersję w deno.jsonc według grupy (X.Y.Z, alpha, beta, rc) i sprawdza stan przed publikacją.
+
 set -eu
 
 action="bump"

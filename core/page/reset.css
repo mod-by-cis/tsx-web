@@ -1,0 +1,181 @@
+/*
+ * @project-metadata
+ * @path ./core/page/reset.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Pełne zerowanie: przeglądarka nie narzuca marginesów, rozmiarów, list ani wyglądu kontrolek; wszystko ustawiają nasze elementy i motyw.
+ */
+
+/*
+ * Warstwa `reset`, po normalize.css (najsłabsza, przed `shell`): każda reguła z powłoki, elementów, fragmentów, ram i stron wygrywa z tym plikiem.
+ * Wyłączenie: `CssDisabledHardReset = true` w ConfigTSXWEB.toml.
+ * Zostaje celowo: wygląd fokusu (:focus-visible), znaczenie <strong>/<em>/<code>/<sub>/<sup>, pola wyboru i opcje (wygląd systemu).
+ */
+
+/* ── marginesy, wypełnienia i ramki ────────────────────────────────────────── */
+
+/*
+ * zero wszędzie; poza <dialog> i [popover]: przeglądarka centruje je przez margin: auto
+ * (zerowanie przykleiłoby je do lewego górnego rogu)
+ */
+:where(*:not(dialog, [popover])),
+:where(*:not(dialog, [popover]))::before,
+:where(*:not(dialog, [popover]))::after {
+	margin: 0;
+	padding: 0;
+}
+
+/* ramka zero, ale styl „solid”: wystarczy podać szerokość, żeby ją zobaczyć */
+:where(*, *::before, *::after) {
+	border-width: 0;
+	border-style: solid;
+	border-color: currentColor;
+}
+
+/* ── nagłówki ──────────────────────────────────────────────────────────────── */
+
+/* rozmiar i grubość ustawiają nasze elementy (np. Section) i motyw, nie przeglądarka */
+:where(h1, h2, h3, h4, h5, h6) {
+	font-size: inherit;
+	font-weight: inherit;
+}
+
+/* ── listy ─────────────────────────────────────────────────────────────────── */
+
+/* bez kropek i numerów; uwaga: Safari z VoiceOver nie ogłasza wtedy listy, chyba że ma role="list" */
+:where(ol, ul, menu) {
+	list-style: none;
+}
+
+/* ── tekst ─────────────────────────────────────────────────────────────────── */
+
+:where(a) {
+	color: inherit;
+	text-decoration: inherit;
+}
+
+:where(blockquote, q) {
+	quotes: none;
+}
+:where(blockquote, q)::before,
+:where(blockquote, q)::after {
+	content: none;
+}
+
+:where(address) {
+	font-style: inherit;
+}
+
+/* długie słowa i adresy nie rozsadzają kolumny */
+:where(p, h1, h2, h3, h4, h5, h6, li, dd, dt, figcaption, blockquote) {
+	overflow-wrap: break-word;
+}
+
+:where(hr) {
+	/* po wyzerowaniu ramek linia byłaby niewidoczna; zostaje 1px u góry w kolorze tekstu */
+	border-block-start-width: 1px;
+	color: inherit;
+}
+
+/* ── tabele ────────────────────────────────────────────────────────────────── */
+
+:where(table) {
+	border-collapse: collapse;
+	border-spacing: 0;
+}
+
+:where(th) {
+	/* przeglądarka: pogrubienie i środek */
+	font-weight: inherit;
+	text-align: inherit;
+}
+
+:where(caption) {
+	text-align: inherit;
+}
+
+/* ── formularze ────────────────────────────────────────────────────────────── */
+
+/* kontrolki wyglądają jak otoczenie: krój, kolor, odstępy liter, tło */
+:where(button, input, select, optgroup, textarea),
+::file-selector-button {
+	font: inherit;
+	font-feature-settings: inherit;
+	font-variation-settings: inherit;
+	letter-spacing: inherit;
+	color: inherit;
+	background-color: transparent;
+	border-radius: 0;
+	opacity: 1;
+}
+
+:where(button, [type="button"], [type="reset"], [type="submit"]),
+::file-selector-button {
+	/* bez systemowego wyglądu przycisku */
+	-webkit-appearance: none;
+	appearance: none;
+	cursor: pointer;
+}
+
+:where(button:disabled, [type="button"]:disabled, [type="reset"]:disabled, [type="submit"]:disabled) {
+	cursor: default;
+}
+
+:where(textarea) {
+	/* tylko w pionie: zmiana szerokości psuje układ */
+	resize: vertical;
+}
+
+:where(select) {
+	/* Safari: zaokrąglenia i cień systemowy */
+	border-radius: 0;
+}
+
+:where(fieldset) {
+	/* Chromium i Firefox: minimalna szerokość = zawartość */
+	min-inline-size: 0;
+}
+
+:where(legend) {
+	padding: 0;
+}
+
+/* ── elementy interaktywne ─────────────────────────────────────────────────── */
+
+/* bez trójkąta ▸ przeglądarki; znacznik dodaje nasz element (np. Section) */
+:where(summary) {
+	display: block;
+	list-style: none;
+	cursor: pointer;
+}
+:where(summary)::-webkit-details-marker {
+	display: none;
+}
+
+:where(dialog, [popover]) {
+	/* kolor i tło z motywu, nie systemowe */
+	color: inherit;
+	background-color: inherit;
+}
+
+/* ── osadzone treści ───────────────────────────────────────────────────────── */
+
+/* blokowe i nie szersze niż rodzic: bez odstępu pod obrazkiem (linia bazowa) */
+:where(img, picture, video, canvas, svg, iframe, embed, object) {
+	display: block;
+	max-width: 100%;
+}
+
+:where(img, video) {
+	/* zachowanie proporcji przy max-width */
+	height: auto;
+}
+
+/* ── zaznaczenie i wyróżnienie ─────────────────────────────────────────────── */
+
+:where(mark) {
+	/* żółte tło przeglądarki zastępuje kolor akcentu motywu */
+	color: inherit;
+	background-color: var(--theme-accent-soft);
+}

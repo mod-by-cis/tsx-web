@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: mapping/engine-tsx/preact.map-entry-points.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./mapping/engine-tsx/preact.map-entry-points.ts
+ * @module mapping/engine-tsx/preact.map-entry-points
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Karta spisu: Preact i renderowanie na serwerze, wejścia z pola exports w package.json.
+ */
 
 /*
  * Preact i renderowanie na serwerze.

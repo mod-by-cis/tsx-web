@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/paths/import-file.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/paths/import-file.ts
+ * @module core/paths/import-file
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Wczytuje moduł projektu (strony, ramy, części) spod adresu file://.
+ */
 
 /**
  * Wczytuje moduł projektu (strony, ramy, części) spod adresu file://…

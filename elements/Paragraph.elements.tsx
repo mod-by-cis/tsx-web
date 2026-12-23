@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: elements/Paragraph.elements.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./elements/Paragraph.elements.tsx
+ * @module elements/Paragraph.elements
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element P: akapit tekstu z opcjonalnym wcięciem i rozmiarem.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -25,7 +29,7 @@ export interface PProps {
 export function P( { children, sizeText, sizeIndent, class: className, noindent = false }: PProps ): VNode {
 	return (
 		<p
-			class={cx( noindent ? "text-paragraph--no-indent" : "text-paragraph", className )}
+			class={cx( noindent ? "el-paragraph-no-indent" : "el-paragraph", className )}
 			style={{
 				...( sizeText && { fontSize: sizeText } ),
 				...( sizeIndent && { textIndent: sizeIndent } ),

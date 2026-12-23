@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/routes/guidebar.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/guidebar.tsx
+ * @module core/routes/guidebar
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Nawigacja (guidebar): RoutesGuide, drzewo stron, belki nawigacji i przełącznik motywu.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -25,6 +29,7 @@
  */
 import { Fragment, h } from "../preact/bridge.ts";
 import type { VNode } from "../preact/types.ts";
+import { THEME_TOGGLE_ATTR } from "../page/theme-mode.ts";
 
 /**
  * Nawigacja (guidebar) każdej strony, budowana automatycznie z eksportów `guide` w plikach web/routes/…/index.tsx.
@@ -220,7 +225,7 @@ export interface GuidebarShellProps {
 	address: string;
 }
 
-/** Nawigacja na górze strony: belka główna i belki otwartej gałęzi pod nią (data-listwa="gora" — patrz core/page/sticky-bars.ts). */
+/** Nawigacja na górze strony: belka główna i belki otwartej gałęzi pod nią (data-sticky-bar="top" — patrz core/page/sticky-bars.ts). */
 export function GuidebarShell( { guide, address }: GuidebarShellProps ): VNode {
 	const currentNode = guide.byAddress.get( address );
 	const openPositions = new Set( currentNode ? path( currentNode.pos ) : [] );
@@ -230,27 +235,28 @@ export function GuidebarShell( { guide, address }: GuidebarShellProps ): VNode {
 	const isOpen = ( w: GuideNode ) => openPositions.has( w.pos ) && w.children.length > 0;
 	return (
 		<>
-			<nav class="guidebar" aria-label="Nawigacja po stronach" data-listwa="gora">
+			<nav class="guidebar" aria-label="Nawigacja po stronach" data-sticky-bar="top">
 				{bars.map( ( [ bar, depth ] ) => (
-					<div class="guidebar-belka" data-grupa={bar.pos} style={`--glebokosc: ${depth}`} hidden={depth > 0 && !openPositions.has( bar.pos )}>
+					<div class="guidebar-bar" data-group={bar.pos} style={`--guidebar-depth: ${depth}`} hidden={depth > 0 && !openPositions.has( bar.pos )}>
 						{depth === 0 && (
-							<a href="/404" class="guidebar-mapa" title="Mapa stron" aria-current={guide.pages.has( address ) ? undefined : "page"}>
+							<a href="/404" class="guidebar-sitemap" title="Mapa stron" aria-current={guide.pages.has( address ) ? undefined : "page"}>
 								?
 							</a>
 						)}
 						{bar.children.map( ( w ) =>
 							w.page
 								? (
-									<a href={w.page[0]} data-pos={w.pos} class={isOpen( w ) ? "guidebar-otwarty" : undefined} aria-current={w === currentNode ? "page" : undefined}>
+									<a href={w.page[0]} data-pos={w.pos} class={isOpen( w ) ? "guidebar-open" : undefined} aria-current={w === currentNode ? "page" : undefined}>
 										{w.page[1]}
 									</a>
 								)
 								: (
-									<button type="button" data-pos={w.pos} class={isOpen( w ) ? "guidebar-otwarty" : undefined} aria-expanded={isOpen( w ) ? "true" : "false"}>
+									<button type="button" data-pos={w.pos} class={isOpen( w ) ? "guidebar-open" : undefined} aria-expanded={isOpen( w ) ? "true" : "false"}>
 										{w.pos}
 									</button>
 								)
 						)}
+						{depth === 0 && <ThemeToggle />}
 					</div>
 				) )}
 			</nav>
@@ -260,9 +266,27 @@ export function GuidebarShell( { guide, address }: GuidebarShellProps ): VNode {
 }
 
 /**
+ * Przełącznik motywu na końcu belki głównej: słońce w motywie ciemnym (klik → jasny), księżyc w jasnym (klik → ciemny).
+ * Którą ikonę widać, wybiera CSS (core/routes/guidebar.css); klik obsługuje skrypt z core/page/theme-mode.ts.
+ */
+function ThemeToggle(): VNode {
+	return (
+		<button type="button" class="guidebar-theme" {...{ [THEME_TOGGLE_ATTR]: "" }} aria-label="Motyw jasny albo ciemny" title="Motyw jasny albo ciemny">
+			<svg class="guidebar-theme-sun" viewBox="0 0 24 24" aria-hidden="true">
+				<circle cx="12" cy="12" r="4.5" />
+				<path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
+			</svg>
+			<svg class="guidebar-theme-moon" viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" />
+			</svg>
+		</button>
+	);
+}
+
+/**
  * Skrypt dla przeglądarki (bez Preact): klik w grupę bez linku otwiera jej gałąź, a ponowny klik ją zamyka.
  * Grupa, w której leży bieżąca strona, otwiera się aż do niej. Linki przenoszą na swoją stronę, a ta otwiera
  * gałąź już na serwerze. Skrypt stoi tuż za <nav>.
  */
 const TOGGLE_SCRIPT =
-	`(()=>{const nav=document.currentScript.previousElementSibling;const segments=p=>p.match(/[A-Z]+|[0-9]+|[a-z]+/g)||[];const openPos=p=>{const c=segments(p);const s=new Set(c.map((_,i)=>c.slice(0,i+1).join("")));for(const b of nav.querySelectorAll(".guidebar-belka"))b.hidden=b.dataset.grupa!==""&&!s.has(b.dataset.grupa);for(const e of nav.querySelectorAll("[data-pos]")){const o=s.has(e.dataset.pos)&&nav.querySelector('.guidebar-belka[data-grupa="'+e.dataset.pos+'"]')!==null;e.classList.toggle("guidebar-otwarty",o);if(e.localName==="button")e.setAttribute("aria-expanded",String(o));}};const current=nav.querySelector('[aria-current="page"][data-pos]')?.dataset.pos??"";nav.addEventListener("click",e=>{const b=e.target.closest("button[data-pos]");if(!b)return;const p=b.dataset.pos;const c=segments(current);const inGroup=c.some((_,i)=>c.slice(0,i+1).join("")===p);openPos(b.classList.contains("guidebar-otwarty")?segments(p).slice(0,-1).join(""):inGroup?current:p);});})();`;
+	`(()=>{const nav=document.currentScript.previousElementSibling;const segments=p=>p.match(/[A-Z]+|[0-9]+|[a-z]+/g)||[];const openPos=p=>{const c=segments(p);const s=new Set(c.map((_,i)=>c.slice(0,i+1).join("")));for(const b of nav.querySelectorAll(".guidebar-bar"))b.hidden=b.dataset.group!==""&&!s.has(b.dataset.group);for(const e of nav.querySelectorAll("[data-pos]")){const o=s.has(e.dataset.pos)&&nav.querySelector('.guidebar-bar[data-group="'+e.dataset.pos+'"]')!==null;e.classList.toggle("guidebar-open",o);if(e.localName==="button")e.setAttribute("aria-expanded",String(o));}};const current=nav.querySelector('[aria-current="page"][data-pos]')?.dataset.pos??"";nav.addEventListener("click",e=>{const b=e.target.closest("button[data-pos]");if(!b)return;const p=b.dataset.pos;const c=segments(current);const inGroup=c.some((_,i)=>c.slice(0,i+1).join("")===p);openPos(b.classList.contains("guidebar-open")?segments(p).slice(0,-1).join(""):inGroup?current:p);});})();`;

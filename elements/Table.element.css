@@ -8,68 +8,68 @@
  */
 
 /* Table.element.tsx — siatka (CSS grid) w oknie przewijania */
-.tabela {
+.el-table {
 	/* okno: szerokość strony; przewija, gdy siatka jest szersza (width > 100%) albo wyższa niż height */
 	overflow: auto;
 	max-width: 100%;
 }
-.tabela-siatka {
+.el-table-grid {
 	display: grid;
 	/* ścieżki od początku — wiersze "auto" nie rozciągają się, gdy okno (height) jest wyższe niż treść */
 	justify-content: start;
 	align-content: start;
 }
-.tabela-box {
+.el-table-box {
 	/* nagłówek + treść; kierunek zależy od strony nagłówka */
 	display: flex;
 	flex-direction: column;
 }
-.tabela-box-N {
+.el-table-box-N {
 	flex-direction: column;
 }
-.tabela-box-S {
+.el-table-box-S {
 	flex-direction: column-reverse;
 }
-.tabela-box-W {
+.el-table-box-W {
 	flex-direction: row;
 }
-.tabela-box-E {
+.el-table-box-E {
 	flex-direction: row-reverse;
 }
-.tabela-naglowek {
+.el-table-header {
 	display: flex;
 	flex: none;
 	padding: 0.25rem 0.5rem;
 	font-weight: 600;
 	background-color: var(--theme-surface);
 }
-.tabela-box-W > .tabela-naglowek,
-.tabela-box-E > .tabela-naglowek {
+.el-table-box-W > .el-table-header,
+.el-table-box-E > .el-table-header {
 	/* nagłówek z boku: start/center/end działa w pionie */
 	flex-direction: column;
 }
-.tabela-naglowek-start {
+.el-table-header-start {
 	justify-content: flex-start;
 	text-align: start;
 }
-.tabela-naglowek-center {
+.el-table-header-center {
 	justify-content: center;
 	text-align: center;
 }
-.tabela-naglowek-end {
+.el-table-header-end {
 	justify-content: flex-end;
 	text-align: end;
 }
-.tabela-obrot-prawo {
+.el-table-rotate-right {
 	/* o 90° w prawo: czytamy z góry na dół */
 	writing-mode: vertical-rl;
 }
-.tabela-obrot-lewo {
+.el-table-rotate-left {
 	/* o 90° w lewo: czytamy z dołu do góry */
 	writing-mode: vertical-rl;
 	transform: rotate(180deg);
 }
-.tabela-tresc {
+.el-table-content {
 	/* treść większa niż obszar (np. stała wysokość wiersza) przewija się w obszarze */
 	flex: 1 1 auto;
 	min-width: 0;

@@ -5,7 +5,7 @@
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Kroki 3–6 polecenia doctor wołane z pliku startowego projektu.
  */
 
 import { orphanCss } from "../../../../core/page/styles.ts";

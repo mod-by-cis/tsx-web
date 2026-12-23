@@ -2,6 +2,8 @@
 	// Rozszerzenia VS Code polecane w tym projekcie / VS Code extensions recommended for this project
 	"recommendations": [
 		// TypeScript 7: edytor i loader "loader without node" / the editor and "loader without node"
-		"TypeScriptTeam.native-preview"
+		"TypeScriptTeam.native-preview",
+		// TOML ze schematem: podpowiedzi i sprawdzanie ConfigTSXWEB.toml / TOML with a schema: hints and checks for ConfigTSXWEB.toml
+		"tamasfe.even-better-toml"
 	]
 }

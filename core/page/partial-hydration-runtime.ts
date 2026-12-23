@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/page/partial-hydration-runtime.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/partial-hydration-runtime.ts
+ * @module core/page/partial-hydration-runtime
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Skrypt przeglądarki: ożywia oznaczone fragmenty strony, a nie całą stronę.
+ */
 
 import { hydrationBoundary } from "./error-boundary.ts";
 import { showBrowserError } from "./dev-notices.ts";

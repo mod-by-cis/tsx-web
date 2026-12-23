@@ -1,0 +1,264 @@
+/*
+ * @project-metadata
+ * @path ./core/page/normalize.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Ujednolicenie: usuwa różnice domyślnych stylów między przeglądarkami (Chromium, Firefox, Safari), sensowne ustawienia zostawia.
+ */
+
+/*
+ * Warstwa `reset` (najsłabsza, przed `shell`): każda reguła z powłoki, elementów, fragmentów, ram i stron wygrywa z tym plikiem.
+ * Wyłączenie: `CssDisabledNormalize = true` w ConfigTSXWEB.toml.
+ * Selektory w :where( … ) mają zerową siłę, żeby nie przeszkadzać nawet regułom z tej samej warstwy.
+ */
+
+/* ── model pudełka ─────────────────────────────────────────────────────────── */
+
+/* szerokość i wysokość obejmują ramkę i wypełnienie we wszystkich przeglądarkach */
+:where(*, *::before, *::after, ::backdrop, ::file-selector-button) {
+	box-sizing: border-box;
+}
+
+/* ── dokument ──────────────────────────────────────────────────────────────── */
+
+:where(html) {
+	/* iOS i Android nie powiększają same tekstu po obróceniu ekranu */
+	-webkit-text-size-adjust: 100%;
+	-moz-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	/* tabulator ma tę samą szerokość wszędzie (Firefox i Chromium: 8, pozostałe różnie) */
+	-moz-tab-size: 4;
+	tab-size: 4;
+	/* „normal” różni się między przeglądarkami i krojami pisma */
+	line-height: 1.15;
+}
+
+:where(body) {
+	/* Chromium, Firefox i Safari dają 8px */
+	margin: 0;
+	/* przeglądarki biorą różne kroje bezszeryfowe; bierzemy krój z motywu */
+	font-family: var(--font-sans);
+}
+
+/* ── sekcje i nagłówki ─────────────────────────────────────────────────────── */
+
+/*
+ * <h1> w <article>/<aside>/<nav>/<section> przeglądarki zmniejszały (dawny „algorytm konspektu”),
+ * a nie wszystkie tę zasadę już usunęły; tu ten sam rozmiar wszędzie
+ */
+:where(h1) {
+	font-size: 2em;
+	margin-block: 0.67em;
+}
+
+/* ── grupowanie treści ─────────────────────────────────────────────────────── */
+
+:where(hr) {
+	/* Firefox liczy wysokość inaczej niż reszta */
+	height: 0;
+	/* kolor linii z tekstu, a nie stała szarość przeglądarki */
+	color: inherit;
+	border-top-width: 1px;
+	/* Firefox ukrywa część ramki */
+	overflow: visible;
+	box-sizing: content-box;
+}
+
+:where(pre) {
+	/* czcionka kodu z motywu i bez dziwnego zmniejszania w Chromium i Safari („monospace” = 13px) */
+	font-family: var(--font-mono);
+	font-size: 1em;
+}
+
+/* ── tekst w linii ─────────────────────────────────────────────────────────── */
+
+:where(abbr[title]) {
+	/* Chromium i Safari: kropkowane podkreślenie jak w Firefoksie */
+	text-decoration: underline dotted;
+}
+
+:where(b, strong) {
+	/* Chromium i Safari: „bolder” zamiast stałego „bold” */
+	font-weight: bolder;
+}
+
+:where(code, kbd, samp) {
+	font-family: var(--font-mono);
+	/* „monospace” zmniejsza tekst do 13px w Chromium i Safari */
+	font-size: 1em;
+}
+
+:where(small) {
+	font-size: 80%;
+}
+
+/* indeks górny i dolny nie rozpychają wysokości wiersza */
+:where(sub, sup) {
+	position: relative;
+	font-size: 75%;
+	line-height: 0;
+	vertical-align: baseline;
+}
+:where(sub) {
+	bottom: -0.25em;
+}
+:where(sup) {
+	top: -0.5em;
+}
+
+/* ── tabele ────────────────────────────────────────────────────────────────── */
+
+:where(table) {
+	/* Chromium i Safari dziedziczą wcięcie tekstu do tabeli */
+	text-indent: 0;
+	/* Chromium i Safari biorą szarość zamiast koloru tekstu */
+	border-color: inherit;
+}
+
+/* ── formularze ────────────────────────────────────────────────────────────── */
+
+/* kontrolki biorą krój, rozmiar i interlinię z dokumentu; Safari i Firefox dodają margines */
+:where(button, input, optgroup, select, textarea),
+::file-selector-button {
+	font-family: inherit;
+	font-size: 100%;
+	line-height: 1.15;
+	margin: 0;
+}
+
+/* Edge i Firefox dziedziczą zmianę wielkości liter */
+:where(button, select) {
+	text-transform: none;
+}
+
+/* iOS i Safari: przyciski dają się stylować */
+:where(button, [type="button"], [type="reset"], [type="submit"]) {
+	-webkit-appearance: button;
+	appearance: button;
+}
+
+/* Firefox: wewnętrzna ramka i wypełnienie przycisku */
+:where(button, [type="button"], [type="reset"], [type="submit"])::-moz-focus-inner {
+	border-style: none;
+	padding: 0;
+}
+
+/* Firefox: obwódka fokusu, którą zabrała reguła wyżej */
+:where(button, [type="button"], [type="reset"], [type="submit"]):-moz-focusring {
+	outline: 1px dotted ButtonText;
+}
+
+/* Firefox: czerwona poświata pól z błędem przed jakąkolwiek interakcją */
+:where(:-moz-ui-invalid) {
+	box-shadow: none;
+}
+
+:where(fieldset) {
+	padding: 0.35em 0.75em 0.625em;
+	/* Chromium i Firefox: fieldset nie rozpycha się do szerokości zawartości */
+	min-inline-size: 0;
+}
+
+:where(legend) {
+	/* Firefox i Safari: zawijanie i wypełnienie legendy */
+	padding: 0;
+	white-space: normal;
+	max-width: 100%;
+}
+
+:where(progress) {
+	/* Chromium, Firefox i Safari: to samo wyrównanie */
+	vertical-align: baseline;
+}
+
+:where(textarea) {
+	/* Firefox: brak domyślnego paska przewijania, gdy treść się mieści */
+	overflow: auto;
+}
+
+:where(optgroup) {
+	font-weight: bold;
+}
+
+/* Chromium i Safari: strzałki pola liczbowego nie zmieniają wysokości kursora */
+::-webkit-inner-spin-button,
+::-webkit-outer-spin-button {
+	height: auto;
+}
+
+:where([type="search"]) {
+	/* Chromium i Safari: wygląd jak zwykłe pole tekstowe */
+	-webkit-appearance: textfield;
+	appearance: textfield;
+	/* Safari: obwódka fokusu wewnątrz pola */
+	outline-offset: -2px;
+}
+
+/* Chromium i Safari (macOS): wewnętrzne wypełnienie pola wyszukiwania */
+::-webkit-search-decoration {
+	-webkit-appearance: none;
+}
+
+/* iOS i Safari: przycisk wyboru pliku daje się stylować i bierze czcionkę */
+::-webkit-file-upload-button {
+	-webkit-appearance: button;
+	font: inherit;
+}
+
+/* Firefox: podpowiedź w polu z obniżoną przezroczystością */
+::placeholder {
+	opacity: 1;
+}
+
+/* ── elementy interaktywne ─────────────────────────────────────────────────── */
+
+:where(details) {
+	display: block;
+}
+
+:where(summary) {
+	/* wszędzie ten sam znacznik ▸ przez ::marker (Safari miał własny) */
+	display: list-item;
+}
+
+/* ── osadzone treści ───────────────────────────────────────────────────────── */
+
+:where(audio, video, canvas) {
+	display: inline-block;
+}
+
+/* Safari i iOS: audio bez kontrolek zajmuje miejsce */
+:where(audio:not([controls])) {
+	display: none;
+	height: 0;
+}
+
+:where(img) {
+	/* ramka obrazka w linku (starsze przeglądarki) */
+	border-style: none;
+}
+
+:where(svg:not([fill])) {
+	/* ikony SVG w kolorze tekstu */
+	fill: currentColor;
+}
+
+:where(iframe) {
+	/* Chromium, Firefox i Safari mają różne ramki ramki pływającej */
+	border-style: none;
+}
+
+/* ── ukrywanie ─────────────────────────────────────────────────────────────── */
+
+/*
+ * [hidden] zawsze ukrywa, nawet gdy nasza reguła da elementowi display: flex/grid;
+ * !important w najsłabszej warstwie wygrywa ze zwykłymi regułami wszystkich warstw
+ */
+:where([hidden]:not([hidden="until-found"])) {
+	display: none !important;
+}
+
+:where(template) {
+	display: none;
+}

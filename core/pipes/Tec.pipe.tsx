@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/pipes/Tec.pipe.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/pipes/Tec.pipe.tsx
+ * @module core/pipes/Tec.pipe
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Rura Tec: kod w linii i bloki kodu z kolorowaniem składni (highlight.js), na serwerze i w przeglądarce.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -110,8 +114,8 @@ export function Tec( { children, block = false, lang, widthTrim }: TecProps ): V
 			? <code class={className}>{children}</code>
 			: <code class={cx( className, language )} dangerouslySetInnerHTML={{ __html: providedHljs().highlight( children, { language: lang, ignoreIllegals: true } ).value }} />;
 	if ( !block ) return code( "tec" );
-	if ( widthTrim === undefined ) return <pre class="tec tec-blok">{code(undefined)}</pre>;
-	return <pre class="tec tec-blok tec-przyciety" style={`--tec-szerokosc: ${widthTrim}`}>{code(undefined)}</pre>;
+	if ( widthTrim === undefined ) return <pre class="tec tec-block">{code(undefined)}</pre>;
+	return <pre class="tec tec-block tec-trimmed" style={`--tec-width: ${widthTrim}`}>{code(undefined)}</pre>;
 }
 
 /** Funkcja-tag szablonu: `` tag`…` `` daje węzeł JSX. */

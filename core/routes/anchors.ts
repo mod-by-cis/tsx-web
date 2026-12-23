@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/routes/anchors.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/anchors.ts
+ * @module core/routes/anchors
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Kotwice (#id) nagłówków jednej strony: unikalne id.
+ */
 
 import { lazyContext } from "../preact/bridge.ts";
 import type { ComponentChildren, Context } from "../preact/types.ts";

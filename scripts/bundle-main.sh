@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# @project-metadata
+# @path ./scripts/bundle-main.sh
+# @author Jan Roman Cisowski
+# @see https://orcid.org/0009-0009-2907-3792
+# @see https://github.com/mod-by-cis/tsx-web
+# @description Skleja pliki gałęzi main w jeden plik tekstowy w ../branch_dist/docs.
+
 set -euo pipefail
 
 out_dir="../branch_dist/docs"

@@ -15,8 +15,8 @@ Opisuje aktualną strukturę i zasady ustalone przez autora.
 
 ## Stan
 
-Zsynchronizowany ze stanem repozytorium w commicie `3235bd5` (22 grudnia 2026), wersja paczki: `0.1.3-beta.3`. Każdą następną zmianę układu najpierw ustal z autorem i zapisz tutaj,
-dopiero potem zmieniaj kod.
+Opisuje bieżący stan repozytorium. Numeru wersji ani commitu tu nie wpisujemy: wersja paczki jest tylko w polu `version` w `deno.jsonc`. Każdą następną zmianę układu najpierw ustal
+z autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 
 ## Zasady
 
@@ -40,17 +40,19 @@ dopiero potem zmieniaj kod.
 - Identyfikatory w kodzie (zmienne, stałe, funkcje, klasy, typy, przestrzenie nazw) są po angielsku, także te, które wpisuje użytkownik: `title` (dawniej `tytul`), `repeat`
   (`powtorz`), `texBlock` (`texBlok`), `<Tec block>` (`blok`).
 - Zadania projektu: `deno task start` (dawniej `czytaj`), `deno task dev` (`czytaj-pisz`), `deno task ghpages`. Zmienne środowiska: `RELOAD` (dawniej `PRZELADUJ`), `BASE` (`BAZA`).
-- Wersja paczki: `0.1.3-beta.2`. `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.jsonc`).
+- Wersja paczki: pole `version` w `deno.jsonc` (jedyne miejsce, gdzie się ją wpisuje). `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.jsonc`).
 - Biblioteki z esm.sh ustala tsx-web: karty w `mapping/` (źródło: pole `exports` z package.json każdej paczki). `init` wpisuje z nich `imports` i `browser-imports`; każdy wiersz ma
   bliźniaka z przedrostkiem `@cis/tsx-web/remap/`. Paczka nie może eksportować niczego pod `./remap/`. Przy starcie `core/config/library-versions.ts` porównuje `deno.jsonc`
   projektu z kartami: inny adres zatrzymuje start, brak wiersza daje ostrzeżenie.
 - Biblioteki z esm.sh mają dopisek `?external=…`, żeby każda (zwłaszcza Preact) była w jednym egzemplarzu.
 - Najpierw wyjaśnij, co i dlaczego chcesz zmienić. Dopiero potem zmieniaj.
 - Wpisuj tu tylko to, co ustalił autor. Własnych pomysłów nie dopisuj.
-- Możesz zgłaszać pomyśły optymalizujące, zwłaszcza unowocześniające kożystajace z ekskluzywnych wyrafinowanych trików, ale dopiero dyskusja z autorem, i wyrażna jego zgoda,
+- Możesz zgłaszać pomysły optymalizujące, zwłaszcza unowocześniające korzystające z ekskluzywnych wyrafinowanych trików, ale dopiero dyskusja z autorem, i wyrażna jego zgoda,
   spowoduje dopisanie takiego pomysłu do tego pliku,a dopiero po dopisaniu, i ponownym omówieniu wdrożenia będzie cień możliwości takiego pomysłu zrealizowania ale dopiero po
   zgodzie autora.
 - Gdy nie wiadomo, gdzie coś ma leżeć, zapytaj. Nie zgaduj.
+- Paczka powstaje dla własnych projektów autora. To, że coś jest już gdzieś wdrożone inaczej (np. eksport, komponent, użycie w `TRY/demo_*`), nie jest argumentem przeciw pomysłowi.
+  Nie nazywaj tego „zmianą łamiącą” i nie hamuj nią dyskusji. Wystarczy podać, co trzeba potem poprawić.
 - Na razie proponuj tylko to, co zadziała po eksporcie na GitHub Pages: bez serwera (np. bez `_middleware`, tras zwracających JSON, stanu na serwerze).
 - Arkusze CSS występujące w parze z TSX, mają nasłuchiwać zmiennych CSS (`var(--…)`) z `core/page/theme.css`, przeznaczonych do nadpisywania w `:root`.
 - Nie wpisuj w arkusze CSS na sztywno wartości, które odpowiadają tokenom motywu (kolory, tła powierzchni, akcenty, zaokrąglenia, czasy przejść itp.) — używaj zmiennych z motywu,
@@ -58,8 +60,8 @@ dopiero potem zmieniaj kod.
 - Każdy z pośród plików CSS występujących w parach z plikami TSX, wyłącznie odczytuje zmienne; nie definiuj w nim własnych bloków `:root` ani lokalnych zamienników palety.
 - Jeśli potrzebnej zmiennej jeszcze nie ma, zdefiniuj nową w `core/page/theme.css` (tak aby można ją było nadpisywać w `:root`), zamiast wpisywać surową wartość w pliku elementu.
 - Nazwy zmiennych i klas CSS powinny być po angielsku, a komentarze do nich po polsku.
-- Zmienne definiowane w `core/page/theme.css` powinny być idiomatyczne i samodokumentujące się (opisowe), aby osoba bez znajmości dokładnej naszego kodu wiedziała na co ma wpływ ta
-  zmiana.
+- Zmienne definiowane w `core/page/theme.css` powinny być idiomatyczne i samodokumentujące się (opisowe), aby osoba bez znajomości dokładnej naszego kodu wiedziała na co ma wpływ
+  ta zmiana.
 - Nazewnictwo klas CSS buduj według schematu kebab-case: `el-<element>-<role>[-<detail>]`, gdzie `element` to nazwa naszego elementu np `Section`.
 - Komentarze w arkuszach CSS pisz **po polsku**.
 
@@ -67,23 +69,23 @@ dopiero potem zmieniaj kod.
 
 ### Foldery główne
 
-| Folder                      | Na co                                                                                                                               |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `../branch_main/.githooks/` | skrypty, które Git uruchamia sam; `pre-commit` sprawdza format i błędy przed commitem                                               |
-| `../branch_main/.github/`   | workflow GitHub Actions (`workflows/publish.yml`, `workflows/dist.yml`); wykluczone z JSR                                           |
-| `../branch_main/.vscode/`   | ustawienia edytora (`settings.json`)                                                                                                |
-| `../branch_main/core/`      | silnik niezależny od `Deno.*`; podzielony według odpowiedzialności                                                                  |
-| `../branch_main/elements/`  | elementarne rozszerzenia HTML (`<Table>`, `<Section>`, `<P>`, `<HrefList>`, `<Cockpit>`) rejestrowane przez `elements/parts.ts`     |
-| `../branch_main/examples/`  | folder na przykłady; wykluczony z JSR                                                                                               |
-| `../branch_main/infra/`     | adaptery środowisk uruchomieniowych: `deno/` (aktywny), `ende/` (pusty `.gitkeep`), `rust/` (pusty `.gitkeep`)                      |
-| `../branch_main/mapping/`   | spis bibliotek z esm.sh (karty: wersja, wiersze `imports`, punkty wejścia, kto używa) — dane, nie importy                           |
-| `../branch_main/scripts/`   | skrypty robocze i wydaniowe (`bump-pub.sh`, `bump-pub.ps1` i inne); wykluczone z JSR                                                |
-| `../branch_main/templates/` | szablony kopiowane przez `init` i `new`; kod jako `.txt` (JSR przerabia publikowane `.ts`/`.tsx`); `templates/types/` trafia do JSR |
-| `../branch_main/tests/`     | folder na testy; wykluczony z JSR                                                                                                   |
-| `../branch_main/trash/`     | odłożone pliki; ignorowane przez Git, `deno fmt`/`deno lint` i wykluczone w `deno.jsonc`                                            |
-| `../branch_main/types/`     | lokalna kopia `.d.ts` dla VS Code w tym repozytorium; wykluczona w `deno.jsonc`                                                     |
-| `../branch_wiki/`           | dokumentacja w formie GitHub Wiki; osobne repozytorium Git                                                                          |
-| `../branch_dist/`           | (github tree, gałź dist) tu trafiają rezultaty/ bundle z niektórych skryptów aby nie zaśmiecać głownej gałezi                       |
+| Folder                      | Na co                                                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `../branch_main/.githooks/` | skrypty, które Git uruchamia sam; `pre-commit` sprawdza format i błędy przed commitem                                                       |
+| `../branch_main/.github/`   | workflow GitHub Actions (`workflows/publish.yml`, `workflows/dist.yml`); wykluczone z JSR                                                   |
+| `../branch_main/.vscode/`   | ustawienia edytora (`settings.json`)                                                                                                        |
+| `../branch_main/core/`      | silnik niezależny od `Deno.*`; podzielony według odpowiedzialności: `server/`, `routes/`, `page/`, `pipes/`, `config/`, `paths/`, `preact/` |
+| `../branch_main/elements/`  | elementarne rozszerzenia HTML (`<Table>`, `<Section>`, `<P>`, `<HrefList>`, `<Cockpit>`) rejestrowane przez `elements/parts.ts`             |
+| `../branch_main/examples/`  | folder na przykłady; wykluczony z JSR                                                                                                       |
+| `../branch_main/infra/`     | adaptery środowisk uruchomieniowych: `deno/` (aktywny), `ende/` (pusty `.gitkeep`), `rust/` (pusty `.gitkeep`)                              |
+| `../branch_main/mapping/`   | spis bibliotek z esm.sh (karty: wersja, wiersze `imports`, punkty wejścia, kto używa) — dane, nie importy                                   |
+| `../branch_main/scripts/`   | skrypty robocze i wydaniowe (`bump-pub.sh`, `bump-pub.ps1` i inne); wykluczone z JSR                                                        |
+| `../branch_main/templates/` | szablony kopiowane przez `init` i `new`; kod jako `.txt` (JSR przerabia publikowane `.ts`/`.tsx`); `templates/types/` trafia do JSR         |
+| `../branch_main/tests/`     | folder na testy; wykluczony z JSR                                                                                                           |
+| `../branch_main/trash/`     | odłożone pliki; ignorowane przez Git, `deno fmt`/`deno lint` i wykluczone w `deno.jsonc`                                                    |
+| `../branch_main/types/`     | lokalna kopia `.d.ts` dla VS Code w tym repozytorium; wykluczona w `deno.jsonc`                                                             |
+| `../branch_wiki/`           | dokumentacja w formie GitHub Wiki; osobne repozytorium Git                                                                                  |
+| `../branch_dist/`           | (github tree, gałąź dist) tu trafiają rezultaty/ bundle z niektórych skryptów aby nie zaśmiecać głównej gałęzi                              |
 
 Pliki główne: `mod.ts` (łączy `core/`, `infra/deno/` i `elements/`, eksportuje `start` i uruchamia `runCli()`), `deno.jsonc`, `deno.lock`, `CLAUDE.md`, `LICENSE`, `README.md`,
 `roadmap.md`, `.gitattributes`, `.gitignore`.
@@ -112,15 +114,20 @@ core/
              parts.ts             rejestr części paczki (page/*, pipes/*) i ich CSS; elementy zgłasza mod.ts
              shell.tsx            szkielet strony HTML
              state.ts             sessionState: sygnał zapisany w sessionStorage
-             sticky-bars.ts       mierzy  przyklejone paski, [data-listwa="gora"|"dol"] → --listwa-gora, --listwa-dol
+             sticky-bars.ts       mierzy  przyklejone paski, [data-sticky-bar="top"|"bottom"] → --sticky-bar-top, --sticky-bar-bottom
              styles.ts            zbiera CSS strony: usedModules, pageStyles, shellCss, orphanCss, HYDRATION_FILE, ASSETS, BARREL (_ANY.ts)
-             partial-hydration-runtime.ts   ożywia te komponenty w przeglądarce
+             normalize.css        warstwa reset: ujednolicenie różnic między przeglądarkami; wyłącza CssDisabledNormalize = true
+             reset.css            warstwa reset: pełne zerowanie stylów przeglądarki (po normalize.css); wyłącza CssDisabledHardReset = true
+             theme.css            domyślne zmienne motywu w :root (kolory, typografia, układ, kod); dołączany przez styles.ts do warstwy shell; nadpisywalne w projekcie
+                                  kolory jako light-dark(jasny, ciemny); [data-theme="light"|"dark"] na <html> wybiera motyw, bez niego — jak system
+             theme-mode.ts        skrypt w <head>: motyw z localStorage i klik w [data-theme-toggle] (przełącznik w nawigacji)
   pipes/     libraries.ts         ProvidedHljs, ProvidedKatex, provide*/provided*
              Tec.pipe.{css,tsx}   rura tec/tecs i komponent Tec (highlight.js; serwer i przeglądarka)
              Tex.pipe.{css,tsx}   rura tex/texBlock i komponent Tex (KaTeX; tylko serwer)
   config/    importmap.ts         czyta konfigurację projektu (deno.json / deno.jsonc; ma też istniejący wpis ende.json) i buduje importmap oraz URL CSS KaTeX
              library-versions.ts  porównuje imports projektu z kartami w mapping/
              project.ts           czyta ConfigTSXWEB.toml; WARN_ONLY = [ "guide", "state-scope", "libraries" ] dla [dev]
+             config-schema.ts     JSON Schema ConfigTSXWEB.toml dla edytora (podpowiedzi, opisy, sprawdzanie), z DEFAULT_CONFIG, WARN_ONLY, LOADER_NAMES
   paths/     fs.ts                obsługa plików na dysku: HostFs, DirEntry, provideFs, hostFs
              import-file.ts       moduły projektu importowane przez: importFile: import( file.href ) (obejście problemu z file://${…} na Windows z JSR)
              package.ts           gdzie leży paczka: PACKAGE_ROOT, PACKAGE_PATH (/@tsx-web/), BROWSER_START, fileFromPath, browserPath, isLocal
@@ -217,11 +224,12 @@ cli/
 
 ### `elements/`
 
-Elementarne standardowe, uniwersalne rozszerzenia HTML. Nowy element wymaga wpisu w `elements/parts.ts` (`ELEMENTS`) oraz w `exports` w `deno.jsonc`. W `3235bd5` wszystkie 5
-elementów ma ścieżkę plikową dla przeglądarki (działają również w `*.hydration.tsx`):
+Elementarne standardowe, uniwersalne rozszerzenia HTML. Nowy element wymaga wpisu w `elements/parts.ts` (`ELEMENTS`) oraz w `exports` w `deno.jsonc`. Wszystkie elementy mają
+ścieżkę plikową dla przeglądarki (działają również w `*.hydration.tsx`):
 
 - `Table.element.{css,tsx}` (`Table`, `Box`, `Row`, `Col`, `repeat`)
 - `Section.elements.{css,tsx}` (`Section`, optional `children`)
+- `Section.children-preset.elements.css` — predefiniowany styl natywnych tagów w treści i stopce `Section`
 - `Paragraph.elements.{css,tsx}` (`P`)
 - `HrefList.elements.{css,tsx}` (`HrefList`)
 - `Cockpit.elements.{css,tsx}` (`Cockpit`)
@@ -288,6 +296,8 @@ Części leżą, gdzie chce użytkownik: w dowolnym miejscu katalogu projektu, p
 - `**/*.element.{css|tsx}`, `**/*.elements.{css|tsx}` — elementy, czyli rozszerzenia HTML; warstwa `element`
 - `**/*.pipe.{css|tsx}`, `**/*.pipes.{css|tsx}` — rury; warstwa `element`
 - `**/*.fragment.{css|tsx}`, `**/*.fragments.{css|tsx}` — fragmenty; warstwa `fragment`
+- `**/X.<wyróżnik>.<końcówka>.css`, np. `Section.children-preset.elements.css` — dodatkowy arkusz komponentu `X.<końcówka>.tsx`, w tej samej warstwie, po jego `X.<końcówka>.css`;
+  gdy istnieje `X.<wyróżnik>.<końcówka>.tsx`, arkusz należy do niego. W paczce dodatkowe arkusze wpisuje się w `elements/parts.ts`.
 - `_ANY.ts` — beczka z samymi reeksportami (dołącza tylko pliki eksportujące zaimportowane nazwy; niedozwolona w kodzie przeglądarki)
 
 Rura (pipe) to rodzaj makra: pozwala uzyskać coś, pisząc coś innego, albo opisując to w jakimś języku (np. wzór w LaTeX, który rysuje KaTeX). Zapisuje się ją wyłącznie jako szablon
@@ -303,8 +313,9 @@ który ją rysuje (`Tec`, `Tex`), ale wejściem rury jest zawsze szablon z tagie
 
 Kolejność CSS, od najsłabszego do najsilniejszego (przy sporze wygrywa dalszy):
 
+0. `@layer reset`: `core/page/normalize.css`, potem `core/page/reset.css` (podłoga: najsłabsza, każda dalsza warstwa z nią wygrywa)
 1. `@layer shell`: `core/page/shell.css` i `core/routes/guidebar.css` z paczki
-2. `@layer element` (dawniej `widget`): `*.element(s).css`, `*.hydration.css`, `*.pipe(s).css` oraz CSS `Tec`, `Tex`, `Title` i elementów z paczki
+2. `@layer element` (dawniej `widget`): `*.element(s).css`, `*.hydration.css`, `*.pipe(s).css` oraz CSS `Tec`, `Tex` i elementów z paczki
 3. `@layer fragment`: `*.fragment(s).css`
 4. `@layer layout`: `web/routes/**/_layout.css`, od zewnętrznej ramy do wewnętrznej
 5. `@layer route`: `web/routes/**/index.css`, tylko jedna strona
@@ -319,7 +330,14 @@ Kolejność CSS, od najsłabszego do najsilniejszego (przy sporze wygrywa dalszy
   `loader = "loader without node"`, styl `fmt` paczki i dodaje highlight.js oraz KaTeX w `start.ts` / `imports`.
 - Strażnik `.githooks/pre-commit` łączony jest z `templates/githooks-pre-commit.sh` i `templates/githooks-no-npm.sh` (blokuje `package.json` oraz importy `npm:` i `node:` poza
   `types/` i `vendor/`).
-- Klucze `ConfigTSXWEB.toml` (wszystkie opcjonalne): `lang`, `title`, `browser-imports`, `loader`, oraz sekcja `[dev]` (`warn-only`, opcjonalny `loader`).
+- Klucze `ConfigTSXWEB.toml` (wszystkie opcjonalne): `lang`, `title`, `browser-imports`, `loader`, `CssDisabledNormalize` (domyślnie `false`), `CssDisabledHardReset` (domyślnie
+  `false`) oraz sekcja `[dev]` (`warn-only`, opcjonalny `loader`).
+- Schemat dla edytora: `ConfigTSXWEB.schema.json` (z `core/config/config-schema.ts`). `init` i `fix-types` kopiują go do `types/`, a pierwsza linia `ConfigTSXWEB.toml` to
+  `#:schema ./types/ConfigTSXWEB.schema.json` (bez sieci). Bez `types/` (`--no-types`) linia wskazuje kopię w JSR:
+  `https://jsr.io/@cis/tsx-web/<wersja>/templates/types/ConfigTSXWEB.schema.json`. Działa w VS Code z rozszerzeniem Even Better TOML (`tamasfe.even-better-toml`, polecane przez
+  `init`) albo Tombi.
+- Kopię w paczce (`templates/types/ConfigTSXWEB.schema.json`) zapisuje `deno run --allow-read --allow-write scripts/config-schema.ts`; strażnik commitów sprawdza, czy jest
+  aktualna.
 
 ## Publikacja i wydania
 
@@ -360,7 +378,7 @@ Kolejność CSS, od najsłabszego do najsilniejszego (przy sporze wygrywa dalszy
   git push -u origin dist
   ```
 
-### "Zawbwy z Git"
+### Zabawy z Git
 
 Starszy git (sprawdź: `git --version`): zamiast pierwszego wiersza `git worktree add --detach ..\branch_dist`, potem w `..\branch_dist`: `git switch --orphan dist`.
 
@@ -394,11 +412,6 @@ Niezatwierdzone. Nie traktuj tego jak ustaleń.
 - klucz w `ConfigTSXWEB.toml`: `browser-imports` czy `client-imports`
 - zmienne w adresie, np. folder `web/routes/koty/[imie]/`; autor wróci do tego tematu
 - plik generowany przez silnik (np. `tsx-web.gen.ts`) z listą tras i części; dopiero dla środowiska WASM, jeśli okaże się potrzebny
-- nazwy klas CSS i atrybutów `data-…` są jeszcze po polsku (np. `guidebar-belka`, `data-listwa="gora"`, `tec-blok`)
-- punkt wejścia `/web` do używania tsx-web bez Deno, np. w samej przeglądarce przez `https://esm.sh/jsr/@cis/tsx-web@…/web`; plan na przyszłość, po celu 1 (własny loader w WASM).
-  Wymaga: plików projektu przez `fetch` zamiast `Deno.readDir`/`readTextFile`, zamiany TSX na JS w WASM zamiast `tsgo`, adresów stron po stronie przeglądarki (np. Service Worker)
-  zamiast `Deno.serve`. Nazwa `/web` nie zderza się z folderem `web/`: to adres w paczce, a `web/` to folder w projekcie użytkownika. Wtedy całą paczkę można zaznaczyć w JSR jako
-  zgodną z przeglądarkami
 - punkt wejścia `/web` do używania tsx-web bez Deno, np. w samej przeglądarce przez `https://esm.sh/jsr/@cis/tsx-web@…/web`; plan na przyszłość, po celu 1 (własny loader w WASM).
   Wymaga: adaptera `HostFs` przez `fetch` (interfejs jest już w `core/paths/fs.ts`; w `core/` nie ma już `Deno.readDir`/`readTextFile`), zamiany TSX na JS w WASM zamiast `tsgo`,
   adresów stron po stronie przeglądarki (np. Service Worker) zamiast `Deno.serve`. Nazwa `/web` nie zderza się z folderem `web/`: to adres w paczce, a `web/` to folder w projekcie

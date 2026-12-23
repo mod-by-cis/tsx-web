@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# @project-metadata
+# @path ./scripts/usage-deno.sh
+# @author Jan Roman Cisowski
+# @see https://orcid.org/0009-0009-2907-3792
+# @see https://github.com/mod-by-cis/tsx-web
+# @description Spis użyć API Deno w kodzie, do ../branch_dist/conf.
+
 set -euo pipefail
 
 out_dir="../branch_dist/conf"

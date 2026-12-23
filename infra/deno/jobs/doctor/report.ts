@@ -5,7 +5,7 @@
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Raport polecenia doctor: werdykty kroków, liczniki błędów i uwag, język raportu.
  */
 
 import { Lang } from "../../config/config-msg.ts";

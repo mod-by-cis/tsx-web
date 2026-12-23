@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/config/project.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/config/project.ts
+ * @module core/config/project
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Ustawienia silnika z ConfigTSXWEB.toml w katalogu projektu: odczyt, wartości domyślne i sprawdzenie kluczy.
+ */
 
 /**
  * ConfigTSXWEB.toml — ustawienia silnika w katalogu projektu. Plik i każdy jego klucz są opcjonalne.
@@ -11,6 +15,8 @@
  *   title = "LEKTURA"                         ← <title> strony, która nie eksportuje własnego `title`
  *   browser-imports = [ "preact", "preact/" ] ← biblioteki z deno.json dostępne w ożywianych komponentach
  *   loader = "@deno/loader with node:fs"      ← albo "loader without node": całkowicie bez Node (infra/deno/syntax/select.ts)
+ *   CssDisabledNormalize = false              ← true wyłącza core/page/normalize.css (ujednolicenie przeglądarek)
+ *   CssDisabledHardReset = false              ← true wyłącza core/page/reset.css (pełne zerowanie stylów przeglądarki)
  *
  *   [dev]                                     ← tylko w deno task dev (core/server/mode.ts)
  *   warn-only = [ "guide" ]                   ← sprawdzenia, które zamiast zatrzymać start dają ostrzeżenie
@@ -40,6 +46,10 @@ export interface Config {
 	readonly title: string;
 	readonly "browser-imports": readonly string[];
 	readonly loader: LoaderName;
+	/** `true` wyłącza core/page/normalize.css (warstwa `reset`). Domyślnie `false`. */
+	readonly CssDisabledNormalize: boolean;
+	/** `true` wyłącza core/page/reset.css (warstwa `reset`). Domyślnie `false`. */
+	readonly CssDisabledHardReset: boolean;
 	/** sekcja [dev]: działa tylko w deno task dev */
 	readonly dev: {
 		readonly "warn-only": readonly WarnOnly[];
@@ -47,11 +57,14 @@ export interface Config {
 	};
 }
 
-const DEFAULT_CONFIG: Config = {
+/** Wartości domyślne; z nich także schemat dla edytora (core/config/config-schema.ts). */
+export const DEFAULT_CONFIG: Config = {
 	lang: "pl",
 	title: "tsx-web",
 	"browser-imports": [ "preact", "preact/" ],
 	loader: "loader without node",
+	CssDisabledNormalize: false,
+	CssDisabledHardReset: false,
 	dev: { "warn-only": [] },
 };
 
@@ -67,6 +80,8 @@ const VALIDATORS = {
 		isLoaderName,
 		`jednym z: ${LOADER_NAMES.map( ( n ) => `"${n}"` ).join( ", " )}`,
 	],
+	CssDisabledNormalize: [ ( w ) => typeof w === "boolean", "true albo false" ],
+	CssDisabledHardReset: [ ( w ) => typeof w === "boolean", "true albo false" ],
 	dev: [
 		( w ) =>
 			typeof w === "object"

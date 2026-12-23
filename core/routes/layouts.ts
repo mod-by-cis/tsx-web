@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/routes/layouts.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/layouts.ts
+ * @module core/routes/layouts
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Ramy (_layout.tsx) w folderach trasy, od zewnętrznej do wewnętrznej.
+ */
 
 import { branchFiles } from "./branch-files.ts";
 

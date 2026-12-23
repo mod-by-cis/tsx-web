@@ -4,77 +4,171 @@
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description Style elementu Section: nagłówek z kotwicą #id i sekcja zwijana.
+ * @description Style elementu Section: grupa nagłówka (tag, tytuł, podtytuł, wyjaśnienie) z kotwicą #id, sekcja zwijana i stopka.
  */
 
-/* nagłówek z kotwicą #id (dawniej core/routes/bindtitle.css) */
-.title {
+/* grupa nagłówka: rozmiar całości (titleSize inline albo domyślny rozmiar poziomu); wszystko w środku liczy się w em od niej */
+.el-section-header {
+	display: block;
+	font-size: var(--heading-size-6); /* poziomy 6 i 7+ */
+	/* odstępy w em grupy: skalują się z poziomem i z titleSize */
+	margin-block: var(--heading-space-before) var(--heading-space-after);
+}
+.el-section-header[data-level="1"] {
+	font-size: var(--heading-size-1);
+}
+.el-section-header[data-level="2"] {
+	font-size: var(--heading-size-2);
+}
+.el-section-header[data-level="3"] {
+	font-size: var(--heading-size-3);
+}
+.el-section-header[data-level="4"] {
+	font-size: var(--heading-size-4);
+}
+.el-section-header[data-level="5"] {
+	font-size: var(--heading-size-5);
+}
+
+/* linia nagłówka: kotwica, tag i tytuł; tytuł ma rozmiar grupy (1em) */
+.el-section-heading {
+	position: relative;
 	display: flex;
 	align-items: baseline;
 	gap: 0.5em;
+	font-size: 1em;
+	font-weight: bold; /* jak <h1>–<h6> u przeglądarki; potrzebne dla <span role="heading"> (poziom 7+) */
 	line-height: 1.2;
-}
-.title-prefix {
-	font-variant-numeric: tabular-nums;
-	font-weight: 600;
-	color: var(--theme-fg-muted);
-}
-/* kotwica #id jak w markdown: „#” po lewej, widoczny po najechaniu / fokusie */
-.title {
-	position: relative;
+	/* odstępy ma grupa (.el-section-header), nie sam nagłówek: bez marginesów przeglądarki, z resetem i bez niego tak samo */
+	margin-block: 0;
 	scroll-margin-top: 1rem; /* po skoku do #id nagłówek nie dotyka krawędzi */
-	/* tło wystaje tylko na początku linii (start); wystawanie na końcu (end) dawało pasek przewijania w komórce Table (overflow: auto) */
-	padding-inline-start: 0.25em;
-	margin-inline-start: -0.25em;
+	/* wcięcie: miejsce na kotwicę „#” wewnątrz nagłówka, więc nie wychodzi poza krawędź strony; tło obejmuje też kotwicę */
+	padding-inline-start: var(--heading-anchor-gutter);
 	border-radius: var(--radius-sm);
 	transition: background-color var(--transition-fast);
 }
-.title:hover {
+.el-section-heading:hover {
 	background-color: var(--theme-surface);
 }
-.title:target {
+.el-section-heading:target {
 	/* nagłówek, do którego prowadzi adres …#id */
 	background-color: var(--theme-accent-soft);
 	box-shadow: inset 3px 0 0 var(--theme-accent);
 }
-.title-kotwica {
+
+/* tag (kod rozdziału): wyraźnie mniejszy od tytułu, na osobnym tle */
+.el-section-title-tag {
+	font-size: calc(var(--heading-tag-scale) * 1em);
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	color: var(--theme-fg-muted);
+	background-color: var(--theme-surface);
+	border-radius: var(--radius-sm);
+	padding: 0.1em 0.4em;
+}
+
+/* podtytuł: wyraźnie mniejszy od tytułu */
+.el-section-title-sub {
+	display: block;
+	margin: 0;
+	font-size: calc(var(--heading-subtitle-scale) * 1em);
+}
+
+/* wyjaśnienie: wyraźnie mniejsze od podtytułu */
+.el-section-title-note {
+	display: block;
+	margin: 0;
+	font-size: calc(var(--heading-note-scale) * 1em);
+	color: var(--theme-fg-muted);
+}
+
+/* kotwica #id jak w markdown: „#” po lewej, widoczny po najechaniu / fokusie */
+.el-section-anchor {
 	position: absolute;
 	top: 0;
-	right: 100%;
-	padding-inline-end: 0.2em;
+	inset-inline-start: 0;
+	inline-size: var(--heading-anchor-gutter);
+	/* „#” przy tytule; przy bardzo dużym titleSize wysuwa się w lewo, ale zostaje w marginesie strony */
+	text-align: end;
+	padding-inline-end: 0.3em;
 	color: var(--theme-fg-muted);
 	text-decoration: none;
 	opacity: 0;
 	transition: opacity var(--transition-fast);
 }
-.title:hover .title-kotwica,
-.title-kotwica:focus-visible {
+.el-section-heading:hover .el-section-anchor,
+.el-section-anchor:focus-visible {
 	opacity: 1;
 }
-.title-kotwica:hover {
+.el-section-anchor:hover {
 	color: var(--theme-accent);
 }
 
-/* Section collapsible — cała linia tytułu przełącza treść */
-.title-zwijana > summary {
+/*
+ * railGuide: pionowa kreska przy treści i stopce, od dołu nagłówka do końca stopki — także stopki pod </details> (collapseNotFooter);
+ * tylko dzieci tej sekcji (>), więc kreska nie przechodzi do sekcji zagnieżdżonych; tekst zaczyna się w linii tytułów (wcięcie na „#”)
+ */
+.el-section[data-rail-guide] > :is(.el-section-content, .el-section-footer),
+.el-section[data-rail-guide] > .el-section-details > .el-section-content,
+.el-section[data-rail-guide] > .el-section-details > .el-section-footer {
+	border-inline-start: var(--section-rail-width) solid var(--section-rail-color);
+	padding-inline-start: calc(var(--section-rail-padding) - var(--section-rail-width));
+	/* marginesy dzieci (np. nad nagłówkiem sekcji zagnieżdżonej) zostają w środku: kreska od nagłówka łączy się z kreską treści bez przerwy */
+	display: flow-root;
+}
+
+/* sekcja z kreską wewnątrz treści z kreską: cofnięta o różnicę padding − gap, żeby kreski stały co --section-rail-gap, a tekst co --section-rail-padding */
+.el-section[data-rail-guide] .el-section-content .el-section[data-rail-guide] {
+	margin-inline-start: calc(var(--section-rail-gap) - var(--section-rail-padding));
+}
+
+/*
+ * railGuide przy nagłówku: kreska zaczyna się w połowie pierwszej linii tytułu (0.6em = połowa line-height 1.2)
+ * odgałęzieniem w prawo do tagu (├─) i schodzi do dołu grupy razem z odstępem pod nią, gdzie przejmuje ją treść
+ */
+.el-section[data-rail-guide] > header > .el-section-header,
+.el-section[data-rail-guide] > .el-section-details > .el-section-toggle > .el-section-header {
+	position: relative;
+}
+.el-section[data-rail-guide] > header > .el-section-header::before,
+.el-section[data-rail-guide] > .el-section-details > .el-section-toggle > .el-section-header::before {
+	content: "";
+	position: absolute;
+	inset-block-start: 0.6em;
+	inset-inline-start: 0;
+	inline-size: calc(var(--heading-anchor-gutter) - 0.25em);
+	block-size: calc(100% - 0.6em + var(--heading-space-after));
+	border-block-start: var(--section-rail-width) solid var(--section-rail-color);
+	border-inline-start: var(--section-rail-width) solid var(--section-rail-color);
+	pointer-events: none;
+}
+/* zwinięta sekcja: pod grupą nie ma odstępu (patrz niżej), więc kreska kończy się na dole grupy */
+.el-section[data-rail-guide] > .el-section-details:not([open]) > .el-section-toggle > .el-section-header::before {
+	block-size: calc(100% - 0.6em);
+}
+
+/* Section collapsible — cała linia nagłówka przełącza treść */
+.el-section-toggle {
 	display: block;
 	list-style: none;
 	cursor: pointer;
 }
-.title-zwijana > summary::-webkit-details-marker {
+.el-section-toggle::-webkit-details-marker {
 	display: none;
 }
-.title-zwijana > summary > .title::after {
+.el-section-toggle > .el-section-header > .el-section-heading::after {
 	content: "▾";
 	color: var(--theme-fg-muted);
 	font-size: 0.7em;
 	transition: transform var(--transition-fast);
 }
-.title-zwijana:not([open]) > summary > .title::after {
+.el-section-details:not([open]) > .el-section-toggle > .el-section-header > .el-section-heading::after {
 	transform: rotate(-90deg);
 }
-@media (prefers-reduced-motion: reduce) {
-	.title-zwijana > summary > .title::after {
-		transition: none;
-	}
+/*
+ * zwinięta sekcja: dolny margines grupy nagłówka nie wychodzi poza <details> (przeglądarka trzyma pod <summary> ukryte pudełko treści),
+ * więc nie łączy się z górnym marginesem następnej sekcji i odstęp byłby podwójny; zostaje tylko górny margines następnej
+ */
+.el-section-details:not([open]) > .el-section-toggle > .el-section-header {
+	margin-block-end: 0;
 }

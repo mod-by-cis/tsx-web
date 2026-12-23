@@ -1,8 +1,12 @@
-// @project-metadata
-// Path: core/page/parts.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/parts.ts
+ * @module core/page/parts
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Rejestr części paczki (page/*, pipes/*, elementy): CSS, moduł i plik dla przeglądarki.
+ */
 
 /**
  * Części paczki, które strona importuje wprost: rozszerzenia składni (pipes), Title, ożywianie, stan, osłona błędów i elementy.

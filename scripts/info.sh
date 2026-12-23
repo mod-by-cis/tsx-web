@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# @project-metadata
+# @path ./scripts/info.sh
+# @author Jan Roman Cisowski
+# @see https://orcid.org/0009-0009-2907-3792
+# @see https://github.com/mod-by-cis/tsx-web
+# @description Zestawienie plików repozytorium (rozmiary) do ../branch_dist/conf/info.txt.
+
 set -euo pipefail
 
 out_file="../branch_dist/conf/info.txt"

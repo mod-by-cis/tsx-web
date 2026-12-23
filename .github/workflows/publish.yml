@@ -1,8 +1,9 @@
 # @project-metadata
-# Path: .github/workflows/publish.yml
-# Author: Jan Roman Cisowski
-# ORCID: https://orcid.org/0009-0009-2907-3792
-# Repository: https://github.com/mod-by-cis/tsx-web
+# @path ./.github/workflows/publish.yml
+# @author Jan Roman Cisowski
+# @see https://orcid.org/0009-0009-2907-3792
+# @see https://github.com/mod-by-cis/tsx-web
+# @description GitHub Actions: publikacja w JSR po wypchnięciu nowego tagu wersji, przez deno publish.
 
 # Publikacja w JSR po wypchnięciu nowego tagu wersji (np. 0.1.3 albo 0.2.0-rc.1).
 # Publikowane są wyłącznie wersje nowsze od ostatniej wersji w JSR; ten sam tag jest pomijany.
