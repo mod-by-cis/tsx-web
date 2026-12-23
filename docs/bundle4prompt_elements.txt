@@ -1,16 +1,209 @@
-# source: local (0588fd1)
+# source: local (a3329b0)
 # pattern: ./elements/**/*
 
-===== FILE: ./elements/Cockpit.elements.css =====
-/*
+===== FILE: ./elements/TODO.md =====
+<!--
+  @project-metadata
+  @path ./elements/TODO.md
+  @author Jan Roman Cisowski
+  @see https://orcid.org/0009-0009-2907-3792
+  @see https://github.com/mod-by-cis/tsx-web
+  @description Podział tagów HTML na grupy i pomysły na elementy.
+-->
+
+Wszystkie **128** pozycji z Twojej listy podzielone na 13 grup: 11 grup aktualnych, osobno **eksperymentalne** (4) i **przestarzałe** (18). Uwaga: w zeskrobanym JSON-ie zabrakło
+`<header>` (pewnie filtr selektora na MDN).
+
+### 1. Sekcje i struktura dokumentu — rodzina `Section` (14)
+
+**Tagi
+
+- **`<hr>`** — separator tematyczny między sekcjami (może zostać też jako zwykły `<hr />` poza `Section`).
+
+### 2. Akapity, cytaty i figury (8)
+
+**Tagi:** `<p>`, `<blockquote>`, `<cite>`, `<q>`, `<figure>`, `<figcaption>`, `<br>`, `<wbr>`
+
+- **Do akumulacji:** `<p>` już jest w `Paragraph.elements.tsx`. Drugi naturalny element to cytat (`<blockquote>`, `<q>`, `<cite>` — np. tryb blokowy/liniowy i opcjonalne źródło), a
+  trzeci to ramka z podpisem (`<figure>` + `<figcaption>` — może owijać obraz, tabelę, wzór albo cytat).
+
+- **Zostawić gołe:** `<br>`, `<wbr>`.
+
+### 3. Kod i dane techniczne — rodzina `Tec` / rury (5)
+
+**Tagi:** `<code>`, `<pre>`, `<kbd>`, `<samp>`, `<var>`
+
+- `<pre>` i `<code>` obsługuje już `core/pipes/Tec.pipe.tsx`. Semantycznie pasują tu jeszcze `<kbd>` (skrót klawiszowy), `<samp>` (wyjście programu/terminala) i `<var>` (nazwa
+  zmiennej — jeśli nie idzie przez `Tex`). Możliwe do rozszerzenia jako warianty/rury obok `Tec` albo zostawienia jako lekkie tagi inline.
+
+### 4. Listy i słowniki (7)
+
+**Tagi:** `<ul>`, `<ol>`, `<li>`, `<menu>`, `<dl>`, `<dt>`, `<dd>`
+
+- **Do akumulacji:** dwa logiczne wzorce:
+- Lista (`<ul>`, `<ol>`, `<li>`, opcjonalnie `<menu>` jako lista akcji) — jeden element przełączający tryb punktowany/numerowany.
+- Słownik / klucz–wartość (`<dl>`, `<dt>`, `<dd>`) — świetny kandydat na osobny skumulowany element (definicje, parametry, FAQ).
+
+### 5. Tabele danych (10)
+
+**Tagi:** `<table>`, `<caption>`, `<colgroup>`, `<col>`, `<thead>`, `<tbody>`, `<tfoot>`, `<tr>`, `<th>`, `<td>`
+
+- **Do akumulacji:** wszystkie 10 tagów należy semantycznie do jednego elementu tabelarycznego dla **danych** (warto trzymać nazwę odrębną od obecnego `Table` w
+  `elements/Table.element.tsx`, który jest siatką układu CSS Grid z `Box`/`Row`/`Col`, a nie HTML-owym `<table>`).
+
+### 6. Linki i okna dialogowe (2)
+
+**Tagi:** `<a>`, `<dialog>`
+
+- `<a>` jest podstawą `HrefList` i `guidebar`.
+
+- `<dialog>` to natywny element okna modalnego/niemodalnego (w `Cockpit` modale są dziś robione przez `<div role="dialog" aria-modal="true">`). Dobry kandydat na osobny, lekki
+  element `Dialog` / `Modal` albo przejście `Cockpit` na `<dialog>`.
+
+### 7. Semantyka i wyróżnienia w linii (22)
+
+Zwykle nie opłaca się ich akumulować w jeden ciężki element — lepiej używać wprost w JSX:
+
+- **Wyróżnienia i formatowanie:** `<b>`, `<em>`, `<i>`, `<mark>`, `<s>`, `<small>`, `<span>`, `<strong>`, `<u>`
+- **Indeksy:** `<sub>`, `<sup>`
+- **Znaczenie i zmiany w tekście:** `<abbr>`, `<data>`, `<del>`, `<dfn>`, `<ins>`, `<time>`
+- **Kierunek tekstu (bidi):** `<bdi>`, `<bdo>`
+- **Adnotacje fonetyczne (ruby):** `<rp>`, `<rt>`, `<ruby>` _(ew. mały helper tylko jeśli kiedyś będziesz używał pisma wschodnioazjatyckiego)_
+
+### 8. Media, grafika i treści osadzane (12)
+
+**Tagi:** `<img>`, `<picture>`, `<source>`, `<map>`, `<area>`, `<audio>`, `<video>`, `<track>`, `<canvas>`, `<iframe>`, `<embed>`, `<object>`
+
+- **Do akumulacji:**
+- Obraz responsywny (`<picture>` + `<source>` + `<img>` + opcjonalnie `<map>`/`<area>` i `<figcaption>` z grupy 2).
+- Odtwarzacz (`<audio>` / `<video>` + `<source>` + `<track>`).
+- Osadzanie zewnętrzne (`<iframe>`, `<object>`, `<embed>`).
+
+- **Zostawić osobno:** `<canvas>` (używany przez JS w `*.hydration.tsx`).
+
+### 9. Formularze i kontrolki (14)
+
+**Tagi:** `<form>`, `<fieldset>`, `<legend>`, `<label>`, `<input>`, `<textarea>`, `<button>`, `<select>`, `<optgroup>`, `<option>`, `<datalist>`, `<output>`, `<meter>`,
+`<progress>`
+
+- Przy założeniu GitHub Pages bez serwera mają sens głównie w `*.hydration.tsx` (po stronie przeglądarki) albo przy wysyłce na zewnętrzny adres.
+- **Do akumulacji:** pole formularza (`<label>` + `<input>`/`<textarea>`/`<select>` z `<optgroup>`/`<option>`/`<datalist>` + komunikat błędu), grupa (`<fieldset>` + `<legend>`),
+  oraz osobno wskaźniki (`<meter>`, `<progress>`, `<output>`).
+
+### 10. Szkielet dokumentu i metadane (8)
+
+**Tagi:** `<html>`, `<head>`, `<body>`, `<base>`, `<link>`, `<meta>`, `<style>`, `<title>`
+
+- Nie do `elements/` — zarządza nimi silnik w `core/page/shell.tsx` (`PageShell`).
+
+### 11. Skrypty, szablony i sloty (4)
+
+**Tagi:** `<script>`, `<noscript>`, `<template>`, `<slot>`
+
+- Techniczne/niskopoziomowe — `<script>` i `<style>` obsługuje silnik, a `<template>`/`<slot>` dotyczą natywnych Web Components (w Preact zwykle zbędne).
+
+### 12. Eksperymentalne (4)
+
+**Tagi:** `<fencedframe>`, `<geolocation>`, `<install>`, `<selectedcontent>`
+
+- Świeże lub niestandardowe propozycje przeglądarek — nie budowałbym na nich uniwersalnych elementów z `elements/`.
+
+### 13. Przestarzałe / wycofane (18)
+
+Nie używać i nie włączać do nowych elementów:
+
+| Tag                                   | Status / dzisiejszy zamiennik                                |
+| ------------------------------------- | ------------------------------------------------------------ |
+| `<acronym>`                           | `<abbr>`                                                     |
+| `<big>`                               | CSS `font-size`                                              |
+| `<center>`                            | CSS (`text-align`, flexbox, grid)                            |
+| `<dir>`                               | `<ul>`                                                       |
+| `<font>`                              | CSS (`color`, `font-*`)                                      |
+| `<frame>`, `<frameset>`, `<noframes>` | układ CSS (np. `Cockpit`, `Table`) albo `<iframe>`           |
+| `<marquee>`                           | animacje CSS (jeśli w ogóle)                                 |
+| `<nobr>`                              | CSS `white-space: nowrap`                                    |
+| `<noembed>`                           | treść zastępcza w `<object>`                                 |
+| `<param>`                             | atrybuty bezpośrednio na `<object>`                          |
+| `<plaintext>`                         | `<pre>` / `<code>` (albo `tecs`)                             |
+| `<rb>`, `<rtc>`                       | `<ruby>` + `<rt>`                                            |
+| `<strike>`                            | `<del>` (usunięte) albo `<s>` (nieaktualne)                  |
+| `<tt>`                                | `<code>`, `<kbd>`, `<samp>` lub CSS `font-family: monospace` |
+| `<xmp>`                               | `<pre>` / `<code>` (albo `tecs`)                             |
+
+Którą z grup rozpisujemy jako pierwszą — rozszerzenie `Section` (o `<footer>`, `<hgroup>`, `<address>`, `<search>`), czy projekt nowego skumulowanego elementu (np. dla
+cytatów/figur albo list/słowników)?
+
+
+===== FILE: ./elements/hydration/.gitkeep =====
+
+
+===== FILE: ./elements/parts.ts =====
+/**
  * @project-metadata
- * Path: elements/Cockpit.elements.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./elements/parts.ts
+ * @module elements/parts
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Elementy paczki dla silnika: adres importu, arkusze CSS, moduł i plik dla przeglądarki.
  */
 
-.cockpit {
+/**
+ * Elementy paczki dla silnika: adres importu → CSS, moduł i plik (znaczenie pól: core/page/parts.ts).
+ *
+ * Dwie grupy: `universal/` (działają wszędzie: na serwerze i w ożywianym komponencie) i `hydration/` (wymagają ożywiania).
+ * Każdy element ma dwa adresy: pełny (`@cis/tsx-web/elements/universal/section`) i skrót z `imports` projektu (`@u/section`).
+ */
+import { aliased, type Part, PART_ALIASES, type PartAddress } from "../core/page/parts.ts";
+import tableCss from "./universal/Table.element.css" with { type: "text" };
+import sectionCss from "./universal/Section.elements.css" with { type: "text" };
+import sectionChildrenPresetCss from "./universal/Section.children-preset.elements.css" with { type: "text" };
+import paragraphCss from "./universal/Paragraph.elements.css" with { type: "text" };
+import hrefListCss from "./universal/HrefList.elements.css" with { type: "text" };
+import cockpitCss from "./universal/Cockpit.elements.css" with { type: "text" };
+
+const [ UNIVERSAL ] = PART_ALIASES; // [ "@u/", "elements/universal/" ]
+
+export const ELEMENTS: readonly (readonly [ PartAddress, Part ])[] = [
+	...aliased( UNIVERSAL, "table", [
+		[ tableCss ],
+		() => import( "./universal/Table.element.tsx" ),
+		"elements/universal/Table.element.tsx",
+	] ),
+	...aliased( UNIVERSAL, "section", [
+		[ sectionCss, sectionChildrenPresetCss ],
+		() => import( "./universal/Section.elements.tsx" ),
+		"elements/universal/Section.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "p", [
+		[ paragraphCss ],
+		() => import( "./universal/Paragraph.elements.tsx" ),
+		"elements/universal/Paragraph.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "href-list", [
+		[ hrefListCss ],
+		() => import( "./universal/HrefList.elements.tsx" ),
+		"elements/universal/HrefList.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "cockpit", [
+		[ cockpitCss ],
+		() => import( "./universal/Cockpit.elements.tsx" ),
+		"elements/universal/Cockpit.elements.tsx",
+	] ),
+];
+
+
+===== FILE: ./elements/universal/Cockpit.elements.css =====
+/*
+ * @project-metadata
+ * @path ./elements/universal/Cockpit.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Cockpit (ciało, szuflady, uchwyty zmiany rozmiaru i modale).
+ */
+
+.el-cockpit {
 	position: relative;
 	display: flex;
 	box-sizing: border-box;
@@ -18,17 +211,17 @@
 	min-height: 0;
 }
 
-.cockpit-fill {
+.el-cockpit-fill {
 	width: 100%;
 	height: 100%;
 }
 
-.cockpit:fullscreen {
+.el-cockpit:fullscreen {
 	width: 100%;
 	height: 100%;
 }
 
-.cockpit-frame {
+.el-cockpit-frame {
 	position: relative;
 	display: flex;
 	flex: 1 1 auto;
@@ -37,24 +230,24 @@
 }
 
 /* axisMode: korzeń */
-.cockpit-axis-RowCol .cockpit-frame {
+.el-cockpit-axis-RowCol .el-cockpit-frame {
 	flex-direction: row;
 }
 
-.cockpit-axis-RowColReversed .cockpit-frame {
+.el-cockpit-axis-RowColReversed .el-cockpit-frame {
 	flex-direction: row-reverse;
 }
 
-.cockpit-axis-ColRow .cockpit-frame {
+.el-cockpit-axis-ColRow .el-cockpit-frame {
 	flex-direction: column;
 }
 
-.cockpit-axis-ColRowReversed .cockpit-frame {
+.el-cockpit-axis-ColRowReversed .el-cockpit-frame {
 	flex-direction: column-reverse;
 }
 
-.cockpit-main,
-.cockpit-vertical {
+.el-cockpit-main,
+.el-cockpit-vertical {
 	position: relative;
 	display: flex;
 	flex: 1 1 auto;
@@ -62,104 +255,104 @@
 	min-height: 0;
 }
 
-.cockpit-main {
+.el-cockpit-main {
 	flex-direction: row;
 }
 
-.cockpit-vertical {
+.el-cockpit-vertical {
 	flex-direction: column;
 }
 
-.cockpit-body {
+.el-cockpit-body {
 	position: relative;
 	flex: 1 1 auto;
 	min-width: 0;
 	min-height: 0;
 }
 
-.cockpit-drawer {
+.el-cockpit-drawer {
 	flex: none;
 	min-width: 0;
 	min-height: 0;
 }
 
-.cockpit-drawer[hidden],
-.cockpit-resize[hidden] {
+.el-cockpit-drawer[hidden],
+.el-cockpit-resize[hidden] {
 	display: none;
 }
 
-.cockpit-resize {
+.el-cockpit-resize {
 	flex: none;
 	touch-action: none;
-	background: rgb(128 128 128 / 0.2);
+	background: var(--theme-resize);
 }
 
-.cockpit-resize:hover {
-	background: rgb(128 128 128 / 0.45);
+.el-cockpit-resize:hover {
+	background: var(--theme-resize-hover);
 }
 
-.cockpit-resize-left,
-.cockpit-resize-right {
+.el-cockpit-resize-left,
+.el-cockpit-resize-right {
 	width: 6px;
 	cursor: col-resize;
 }
 
-.cockpit-resize-top,
-.cockpit-resize-bottom {
+.el-cockpit-resize-top,
+.el-cockpit-resize-bottom {
 	height: 6px;
 	cursor: row-resize;
 }
 
 /* Brak wbudowanego wyboru pozycjonowania (fixed/absolute), backdropu ani trybu interakcji modalów. */
-.cockpit-modals {
+.el-cockpit-modals {
 	position: fixed;
 	inset: 0;
 	pointer-events: none;
 }
 
-.cockpit-modal {
+.el-cockpit-modal {
 	pointer-events: auto;
 }
 
 /* overlay: szuflady nad ciałem, przy swojej krawędzi Cockpitu */
-.cockpit-overlay-always .cockpit-drawer {
+.el-cockpit-overlay-always .el-cockpit-drawer {
 	position: absolute;
 	z-index: 10;
-	background: Canvas;
+	background: var(--theme-bg);
 	max-width: 100%;
 	max-height: 100%;
 }
 
-.cockpit-overlay-always .cockpit-drawer-left {
+.el-cockpit-overlay-always .el-cockpit-drawer-left {
 	top: 0;
 	bottom: 0;
 	left: 0;
 }
 
-.cockpit-overlay-always .cockpit-drawer-right {
+.el-cockpit-overlay-always .el-cockpit-drawer-right {
 	top: 0;
 	right: 0;
 	bottom: 0;
 }
 
-.cockpit-overlay-always .cockpit-drawer-top {
+.el-cockpit-overlay-always .el-cockpit-drawer-top {
 	top: 0;
 	right: 0;
 	left: 0;
 }
 
-.cockpit-overlay-always .cockpit-drawer-bottom {
+.el-cockpit-overlay-always .el-cockpit-drawer-bottom {
 	right: 0;
 	bottom: 0;
 	left: 0;
 }
 
-.cockpit-overlay-always .cockpit-resize {
+.el-cockpit-overlay-always .el-cockpit-resize {
 	display: none;
 }
 
 @media (max-width: 1023px) {
-	.cockpit-overlay-narrow .cockpit-drawer {
+	.el-cockpit-overlay-narrow .el-cockpit-drawer {
 		position: absolute;
 		z-index: 10;
 		background: Canvas;
@@ -167,42 +360,46 @@
 		max-height: 100%;
 	}
 
-	.cockpit-overlay-narrow .cockpit-drawer-left {
+	.el-cockpit-overlay-narrow .el-cockpit-drawer-left {
 		top: 0;
 		bottom: 0;
 		left: 0;
 	}
 
-	.cockpit-overlay-narrow .cockpit-drawer-right {
+	.el-cockpit-overlay-narrow .el-cockpit-drawer-right {
 		top: 0;
 		right: 0;
 		bottom: 0;
 	}
 
-	.cockpit-overlay-narrow .cockpit-drawer-top {
+	.el-cockpit-overlay-narrow .el-cockpit-drawer-top {
 		top: 0;
 		right: 0;
 		left: 0;
 	}
 
-	.cockpit-overlay-narrow .cockpit-drawer-bottom {
+	.el-cockpit-overlay-narrow .el-cockpit-drawer-bottom {
 		right: 0;
 		bottom: 0;
 		left: 0;
 	}
 
-	.cockpit-overlay-narrow .cockpit-resize {
+	.el-cockpit-overlay-narrow .el-cockpit-resize {
 		display: none;
 	}
 }
 
 
-===== FILE: ./elements/Cockpit.elements.tsx =====
-// @project-metadata
-// Path: elements/Cockpit.elements.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+===== FILE: ./elements/universal/Cockpit.elements.tsx =====
+/**
+ * @project-metadata
+ * @path ./elements/universal/Cockpit.elements.tsx
+ * @module elements/universal/Cockpit.elements
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element Cockpit: układ z ciałem i szufladami (lewa, prawa, górna, dolna), zmiana rozmiaru i modale.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -215,7 +412,7 @@
  * tylko go pokazuje; zmianę szerokości szuflady zgłasza przez `onResize`.
  *
  * ```tsx
- * import { Cockpit } from "@cis/tsx-web/elements/cockpit";
+ * import { Cockpit } from "@cis/tsx-web/elements/universal/cockpit";
  *
  * <Cockpit
  * 	axisMode="RowCol"
@@ -229,9 +426,9 @@
  *
  * @module
  */
-import { cx } from "../core/page/class-names.ts";
-import { h } from "../core/preact/bridge.ts";
-import type { ComponentChildren, VNode } from "../core/preact/types.ts";
+import { cx } from "../../core/page/class-names.ts";
+import { h } from "../../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../../core/preact/types.ts";
 
 /** Strona, przy której stoi szuflada. */
 export type CockpitSide = "top" | "bottom" | "left" | "right";
@@ -419,7 +616,7 @@ function renderHandle(
 			role="separator"
 			aria-orientation={isSideways( side ) ? "vertical" : "horizontal"}
 			data-resize-side={side}
-			class={cx( "cockpit-resize", `cockpit-resize-${side}`, resizeCfg?.class )}
+			class={cx( "el-cockpit-resize", `el-cockpit-resize-${side}`, resizeCfg?.class )}
 			{...resizeHandlers( side, ref, placement, onResize )}
 		/>
 	);
@@ -440,7 +637,7 @@ function renderSide(
 	if ( !isDrawerArray( slot ) ) {
 		const ref: CockpitDrawerRef = { id: undefined, index: 0 };
 		const aside = (
-			<aside key={side} data-side={side} class={cx( "cockpit-drawer", `cockpit-drawer-${side}` )}>
+			<aside key={side} data-side={side} class={cx( "el-cockpit-drawer", `el-cockpit-drawer-${side}` )}>
 				{slot}
 			</aside>
 		);
@@ -465,7 +662,7 @@ function renderSide(
 				data-side={side}
 				data-open={isOpen ? "true" : "false"}
 				style={styleParts.length > 0 ? styleParts.join( "; " ) : undefined}
-				class={cx( "cockpit-drawer", `cockpit-drawer-${side}`, drawer.class )}
+				class={cx( "el-cockpit-drawer", `el-cockpit-drawer-${side}`, drawer.class )}
 			>
 				{drawer.content}
 			</aside>
@@ -500,14 +697,14 @@ export function Cockpit( props: CockpitProps ): VNode {
 	} = props;
 
 	const side = ( s: CockpitSide, slot: CockpitSlot | undefined ) => renderSide( s, slot, defaultKeepMounted, resize?.[s], drawerOrder, onResize );
-	const bodyNode = <div class="cockpit-body">{body}</div>;
+	const bodyNode = <div class="el-cockpit-body">{body}</div>;
 
 	// pierwsza para stoi na korzeniu, druga razem z ciałem w środku
 	const content = axisMode === "RowCol" || axisMode === "RowColReversed"
 		? (
-			<div class="cockpit-frame">
+			<div class="el-cockpit-frame">
 				{side( "left", left )}
-				<div class="cockpit-vertical">
+				<div class="el-cockpit-vertical">
 					{side( "top", top )}
 					{bodyNode}
 					{side( "bottom", bottom )}
@@ -516,9 +713,9 @@ export function Cockpit( props: CockpitProps ): VNode {
 			</div>
 		)
 		: (
-			<div class="cockpit-frame">
+			<div class="el-cockpit-frame">
 				{side( "top", top )}
-				<div class="cockpit-main">
+				<div class="el-cockpit-main">
 					{side( "left", left )}
 					{bodyNode}
 					{side( "right", right )}
@@ -536,13 +733,13 @@ export function Cockpit( props: CockpitProps ): VNode {
 			data-axis-mode={axisMode}
 			data-drawer-order={drawerOrder ?? "as-given"}
 			data-overlay={overlay}
-			class={cx( "cockpit", `cockpit-axis-${axisMode}`, `cockpit-overlay-${overlay}`, fill && "cockpit-fill", className )}
+			class={cx( "el-cockpit", `el-cockpit-axis-${axisMode}`, `el-cockpit-overlay-${overlay}`, fill && "el-cockpit-fill", className )}
 		>
 			{content}
 			{openModals.length > 0 && (
-				<div class="cockpit-modals">
+				<div class="el-cockpit-modals">
 					{openModals.map( ( modal ) => (
-						<div key={modal.id} id={modal.id} role="dialog" aria-modal="true" class={cx( "cockpit-modal", modal.class )}>
+						<div key={modal.id} id={modal.id} role="dialog" aria-modal="true" class={cx( "el-cockpit-modal", modal.class )}>
 							{modal.content}
 						</div>
 					) )}
@@ -553,17 +750,18 @@ export function Cockpit( props: CockpitProps ): VNode {
 }
 
 
-===== FILE: ./elements/HrefList.elements.css =====
+===== FILE: ./elements/universal/HrefList.elements.css =====
 /*
  * @project-metadata
- * Path: elements/HrefList.elements.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./elements/universal/HrefList.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu HrefList (przyklejona stopka z listą linków).
  */
 
 /* HrefList.elements.tsx — chuda stopka */
-.foot-bar {
+.el-href-list {
 	position: sticky;
 	bottom: 0;
 	z-index: 100;
@@ -578,48 +776,52 @@ export function Cockpit( props: CockpitProps ): VNode {
 	font-size: 0.75rem;
 	line-height: 1.6;
 	/* to samo szkło co w listwie u góry, kreska od strony treści */
-	background-color: rgb(16 17 22 / 0.75);
-	-webkit-backdrop-filter: blur(12px) saturate(1.4);
-	backdrop-filter: blur(12px) saturate(1.4);
-	border-top: 1px solid rgb(255 255 255 / 0.08);
+	background-color: var(--theme-glass);
+	-webkit-backdrop-filter: var(--blur-glass);
+	backdrop-filter: var(--blur-glass);
+	border-top: 1px solid var(--theme-border);
 	scrollbar-width: none;
 	overscroll-behavior-x: contain;
 
 	& a {
 		flex: none;
-		color: #6b7280;
+		color: var(--theme-fg-muted);
 		text-decoration: none;
-		transition: color 0.15s;
+		transition: color var(--transition-fast);
 	}
 	& a:hover {
-		color: #e4e4e6;
+		color: var(--theme-fg-strong);
 	}
 	& a:focus-visible {
-		outline: 2px solid #4f85d8;
+		outline: 2px solid var(--theme-accent);
 		outline-offset: 2px;
 		border-radius: 2px;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.foot-bar a {
+	.el-href-list a {
 		transition: none;
 	}
 }
 
 
-===== FILE: ./elements/HrefList.elements.tsx =====
-// @project-metadata
-// Path: elements/HrefList.elements.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+===== FILE: ./elements/universal/HrefList.elements.tsx =====
+/**
+ * @project-metadata
+ * @path ./elements/universal/HrefList.elements.tsx
+ * @module elements/universal/HrefList.elements
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element HrefList: cienka stopka z linkami przyklejona do dołu okna.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
 
-import { cx } from "../core/page/class-names.ts";
-import { h } from "../core/preact/bridge.ts";
-import type { VNode } from "../core/preact/types.ts";
+import { cx } from "../../core/page/class-names.ts";
+import { h } from "../../core/preact/bridge.ts";
+import type { VNode } from "../../core/preact/types.ts";
 
 export interface HrefListItem {
 	name: string;
@@ -641,46 +843,51 @@ export interface HrefListProps {
  */
 export function HrefList( { items, class: className }: HrefListProps ): VNode {
 	return (
-		<footer class={cx( "foot-bar", className )} aria-label="Stopka" data-listwa="dol">
+		<footer class={cx( "el-href-list", className )} aria-label="Stopka" data-sticky-bar="bottom">
 			{items.map( ( { name, href } ) => <a key={href} href={href}>{name}</a> )}
 		</footer>
 	);
 }
 
 
-===== FILE: ./elements/Paragraph.elements.css =====
+===== FILE: ./elements/universal/Paragraph.elements.css =====
 /*
  * @project-metadata
- * Path: elements/Paragraph.elements.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./elements/universal/Paragraph.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu P (akapit tekstu).
  */
 
-.text-paragraph {
+.el-paragraph {
 	margin-block: 6px;
 	line-height: 1.8;
 	text-indent: 2em;
 }
-.text-paragraph--no-indent {
+.el-paragraph-no-indent {
 	margin-block: 6px;
 	line-height: 1.8;
 }
 
 
-===== FILE: ./elements/Paragraph.elements.tsx =====
-// @project-metadata
-// Path: elements/Paragraph.elements.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+===== FILE: ./elements/universal/Paragraph.elements.tsx =====
+/**
+ * @project-metadata
+ * @path ./elements/universal/Paragraph.elements.tsx
+ * @module elements/universal/Paragraph.elements
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element P: akapit tekstu z opcjonalnym wcięciem i rozmiarem.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
 
-import { cx } from "../core/page/class-names.ts";
-import { h } from "../core/preact/bridge.ts";
-import type { ComponentChildren, VNode } from "../core/preact/types.ts";
+import { cx } from "../../core/page/class-names.ts";
+import { h } from "../../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../../core/preact/types.ts";
 
 /** Długość CSS w obsługiwanej jednostce, np. "1.5rem", "24px", "2em". */
 export type Size = `${number}${"rem" | "em" | "px"}`;
@@ -696,7 +903,7 @@ export interface PProps {
 export function P( { children, sizeText, sizeIndent, class: className, noindent = false }: PProps ): VNode {
 	return (
 		<p
-			class={cx( noindent ? "text-paragraph--no-indent" : "text-paragraph", className )}
+			class={cx( noindent ? "el-paragraph-no-indent" : "el-paragraph", className )}
 			style={{
 				...( sizeText && { fontSize: sizeText } ),
 				...( sizeIndent && { textIndent: sizeIndent } ),
@@ -708,94 +915,584 @@ export function P( { children, sizeText, sizeIndent, class: className, noindent 
 }
 
 
-===== FILE: ./elements/Section.elements.css =====
+===== FILE: ./elements/universal/Section.children-preset.elements.css =====
 /*
  * @project-metadata
- * Path: elements/Section.elements.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./elements/universal/Section.children-preset.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Predefiniowany styl redakcyjny natywnych tagów w treści i stopce Section (akapity, cytaty, kod, listy, tabele, linki, wyróżnienia…).
  */
 
-/* nagłówek z kotwicą #id (dawniej core/routes/bindtitle.css) */
-.title {
+/*
+ * Zasięg: każdy natywny tag w treści i stopce sekcji, także wewnątrz innych elementów (np. Table, Cockpit) i sekcji zagnieżdżonych.
+ * Poza <Section> nic się nie zmienia. Wszystko w :where() — zerowa specyficzność, więc użytkownik nadpisuje każdą klasą,
+ * a CSS strony (warstwa route) zawsze.
+ * Nagłówki sekcji zagnieżdżonych (hgroup: <p> dla titleSub/titleNote, kotwica <a>) i ich <details>/<summary> do zwijania
+ * leżą w treści rodzica, więc dla tych tagów jest wyjątek (:not).
+ */
+
+/* ——— 1. bloki tekstu: <p>, <blockquote>, <figure>, <figcaption>, <address>, <hr> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(p:not(.el-section-header p)) {
+	margin-block: var(--section-paragraph-space);
+	line-height: var(--section-paragraph-line-height);
+	text-indent: var(--section-paragraph-indent);
+}
+/* akapit w liście, słowniku, komórce, podpisie i podsumowaniu: bez wcięcia */
+:where(.el-section-content, .el-section-footer) :where(li, dt, dd, th, td, figcaption, summary, legend) > :where(p) {
+	text-indent: 0;
+}
+:where(.el-section-content, .el-section-footer) :where(blockquote) {
+	margin-block: var(--section-block-space);
+	padding-inline-start: var(--section-quote-indent);
+	border-inline-start: var(--section-quote-border-width) solid var(--theme-accent-border);
+	color: var(--theme-fg-strong);
+}
+:where(.el-section-content, .el-section-footer) :where(figure) {
+	margin-block: var(--section-block-space);
+}
+/* cytat w ramce: odstęp daje <figure> */
+:where(.el-section-content, .el-section-footer) :where(figure > blockquote) {
+	margin-block: 0;
+}
+:where(.el-section-content, .el-section-footer) :where(figcaption) {
+	margin-block-start: 0.4em;
+	color: var(--theme-fg-muted);
+	font-size: calc(var(--section-caption-scale) * 1em);
+}
+:where(.el-section-content, .el-section-footer) :where(figcaption:first-child) {
+	margin-block: 0 0.4em;
+}
+:where(.el-section-content, .el-section-footer) :where(address) {
+	margin-block: var(--section-paragraph-space);
+	line-height: var(--section-paragraph-line-height);
+}
+:where(.el-section-content, .el-section-footer) :where(hr) {
+	margin-block: var(--section-block-space);
+	border-block-start: 1px solid var(--theme-border);
+}
+
+/* ——— 2. cytaty w zdaniu: <q>, <cite> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(q) {
+	quotes: var(--section-quotes);
+}
+:where(.el-section-content, .el-section-footer) :where(q)::before {
+	content: open-quote;
+}
+:where(.el-section-content, .el-section-footer) :where(q)::after {
+	content: close-quote;
+}
+:where(.el-section-content, .el-section-footer) :where(cite) {
+	font-style: italic;
+}
+
+/* ——— 3. kod: <pre>, <code>, <kbd>, <samp>, <var> (Tec ma własne klasy .tec i wygrywa siłą selektora) ——— */
+
+:where(.el-section-content, .el-section-footer) :where(code, kbd, samp) {
+	padding: 0.1em 0.35em;
+	border-radius: var(--radius-sm);
+	font-size: 0.9em;
+}
+:where(.el-section-content, .el-section-footer) :where(code) {
+	background-color: var(--code-bg);
+	color: var(--code-fg);
+}
+:where(.el-section-content, .el-section-footer) :where(samp) {
+	background-color: var(--theme-surface);
+}
+/* klawisz: obwódka grubsza u dołu, jak wciśnięty przycisk */
+:where(.el-section-content, .el-section-footer) :where(kbd) {
+	border: 1px solid var(--theme-border);
+	border-block-end-width: 2px;
+	background-color: var(--theme-surface);
+}
+:where(.el-section-content, .el-section-footer) :where(var) {
+	font-style: italic;
+}
+:where(.el-section-content, .el-section-footer) :where(pre) {
+	margin-block: var(--section-block-space);
+	padding: 0.8em 1em;
+	overflow-x: auto;
+	border-radius: var(--radius-md);
+	background-color: var(--code-bg);
+	color: var(--code-fg);
+	line-height: 1.5;
+}
+:where(.el-section-content, .el-section-footer) :where(pre) :where(code, samp, kbd) {
+	padding: 0;
+	border: 0;
+	background: none;
+	font-size: 1em;
+}
+
+/* ——— 4. listy i słowniki: <ul>, <ol>, <menu>, <li>, <dl>, <dt>, <dd> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(ul, ol, menu) {
+	margin-block: var(--section-paragraph-space);
+	padding-inline-start: var(--section-list-indent);
+	line-height: var(--section-paragraph-line-height);
+}
+:where(.el-section-content, .el-section-footer) :where(ul, menu) {
+	list-style-type: disc;
+}
+:where(.el-section-content, .el-section-footer) :where(ol) {
+	list-style-type: decimal;
+}
+/* lista w liście: inny znacznik i bez odstępu nad i pod */
+:where(.el-section-content, .el-section-footer) :where(li) > :where(ul, menu) {
+	list-style-type: circle;
+}
+:where(.el-section-content, .el-section-footer) :where(li) > :where(ul, ol, menu) {
+	margin-block: 0;
+}
+:where(.el-section-content, .el-section-footer) :where(li)::marker {
+	color: var(--theme-fg-muted);
+}
+:where(.el-section-content, .el-section-footer) :where(dl) {
+	margin-block: var(--section-paragraph-space);
+	line-height: var(--section-paragraph-line-height);
+}
+:where(.el-section-content, .el-section-footer) :where(dt) {
+	color: var(--theme-fg-strong);
+	font-weight: 600;
+}
+:where(.el-section-content, .el-section-footer) :where(dd) {
+	margin-block-end: 0.4em;
+	padding-inline-start: var(--section-definition-indent);
+}
+
+/* ——— 5. tabele: <table>, <caption>, <thead>, <tbody>, <tfoot>, <tr>, <th>, <td> (element Table to osobna siatka i tego nie dotyczy) ——— */
+
+:where(.el-section-content, .el-section-footer) :where(table) {
+	margin-block: var(--section-block-space);
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+:where(.el-section-content, .el-section-footer) :where(caption) {
+	padding-block-end: 0.4em;
+	color: var(--theme-fg-muted);
+	font-size: calc(var(--section-caption-scale) * 1em);
+	text-align: start;
+}
+:where(.el-section-content, .el-section-footer) :where(th, td) {
+	padding: var(--section-cell-padding);
+	border-block-end: 1px solid var(--theme-border);
+	text-align: start;
+	vertical-align: top;
+}
+:where(.el-section-content, .el-section-footer) :where(th) {
+	color: var(--theme-fg-strong);
+	font-weight: 600;
+}
+:where(.el-section-content, .el-section-footer) :where(thead th) {
+	border-block-end-width: 2px;
+}
+:where(.el-section-content, .el-section-footer) :where(tfoot) :where(th, td) {
+	border-block-end: 0;
+	font-weight: 600;
+}
+:where(.el-section-content, .el-section-footer) :where(tbody tr:hover) {
+	background-color: var(--theme-surface-hover);
+}
+
+/* ——— 6. linki i okna: <a>, <dialog> (kotwica „#” nagłówka sekcji ma własny styl) ——— */
+
+:where(.el-section-content, .el-section-footer) :where(a:not(.el-section-header a)) {
+	color: var(--theme-accent);
+	text-decoration: underline;
+	text-decoration-color: var(--theme-accent-border);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+	transition: text-decoration-color var(--transition-fast);
+}
+:where(.el-section-content, .el-section-footer) :where(a:not(.el-section-header a):hover) {
+	text-decoration-color: currentColor;
+}
+:where(.el-section-content, .el-section-footer) :where(a:not(.el-section-header a):focus-visible) {
+	border-radius: var(--radius-sm);
+	outline: 2px solid var(--theme-accent);
+	outline-offset: 2px;
+}
+:where(.el-section-content, .el-section-footer) :where(dialog) {
+	padding: 1rem 1.25rem;
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-lg);
+	background-color: var(--theme-bg);
+	color: var(--theme-fg);
+	box-shadow: var(--section-dialog-shadow);
+}
+:where(.el-section-content, .el-section-footer) :where(dialog)::backdrop {
+	background-color: var(--section-dialog-backdrop);
+}
+
+/* ——— 7. wyróżnienia: <b>, <strong>, <em>, <i>, <mark>, <s>, <u>, <small> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(b, strong) {
+	color: var(--theme-fg-strong);
+	font-weight: 700;
+}
+:where(.el-section-content, .el-section-footer) :where(em, i) {
+	font-style: italic;
+}
+:where(.el-section-content, .el-section-footer) :where(mark) {
+	padding-inline: 0.15em;
+	border-radius: var(--radius-sm);
+	background-color: var(--theme-accent-bg);
+	color: inherit;
+}
+:where(.el-section-content, .el-section-footer) :where(s) {
+	text-decoration: line-through;
+}
+/* <u> to adnotacja bez słów, np. błąd pisowni: falista linia, żeby nie mylić z linkiem */
+:where(.el-section-content, .el-section-footer) :where(u) {
+	text-decoration: underline wavy;
+	text-decoration-color: var(--theme-removed);
+	text-underline-offset: 0.2em;
+}
+:where(.el-section-content, .el-section-footer) :where(small) {
+	font-size: 0.85em;
+}
+
+/* ——— 8. indeksy: <sub>, <sup> (bez rozpychania interlinii) ——— */
+
+:where(.el-section-content, .el-section-footer) :where(sub, sup) {
+	position: relative;
+	font-size: 0.75em;
+	line-height: 0;
+	vertical-align: baseline;
+}
+:where(.el-section-content, .el-section-footer) :where(sup) {
+	inset-block-start: -0.5em;
+}
+:where(.el-section-content, .el-section-footer) :where(sub) {
+	inset-block-start: 0.25em;
+}
+
+/* ——— 9. znaczenie i zmiany: <abbr>, <del>, <ins>, <dfn>, <data>, <time> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(abbr[title]) {
+	text-decoration: underline dotted;
+	text-underline-offset: 0.2em;
+	cursor: help;
+}
+:where(.el-section-content, .el-section-footer) :where(del) {
+	color: var(--theme-fg-muted);
+	text-decoration: line-through;
+	text-decoration-color: var(--theme-removed);
+}
+:where(.el-section-content, .el-section-footer) :where(ins) {
+	padding-inline: 0.1em;
+	border-radius: var(--radius-sm);
+	background-color: color-mix(in srgb, var(--theme-added) 16%, transparent);
+	text-decoration: none;
+}
+:where(.el-section-content, .el-section-footer) :where(dfn) {
+	color: var(--theme-fg-strong);
+	font-style: italic;
+	font-weight: 600;
+}
+:where(.el-section-content, .el-section-footer) :where(data, time) {
+	font-variant-numeric: tabular-nums;
+}
+
+/* ——— 10. kierunek tekstu: <bdi>, <bdo> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(bdi) {
+	unicode-bidi: isolate;
+}
+:where(.el-section-content, .el-section-footer) :where(bdo) {
+	unicode-bidi: isolate-override;
+}
+
+/* ——— 11. ruby: <ruby>, <rt>, <rp> ——— */
+
+:where(.el-section-content, .el-section-footer) :where(ruby) {
+	ruby-position: over;
+}
+:where(.el-section-content, .el-section-footer) :where(rt) {
+	color: var(--theme-fg-muted);
+	font-size: 0.5em;
+}
+
+/* ——— 12. pozostałe: <details>/<summary>, media, <meter>/<progress>, formularze ——— */
+
+/* <details> w treści (nie zwijanie samej sekcji: .el-section-details, .el-section-toggle) */
+:where(.el-section-content, .el-section-footer) :where(details:not(.el-section-details)) {
+	margin-block: var(--section-paragraph-space);
+	padding: 0.5em 0.75em;
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-md);
+}
+:where(.el-section-content, .el-section-footer) :where(summary:not(.el-section-toggle)) {
+	display: list-item;
+	list-style: disclosure-closed inside;
+	color: var(--theme-fg-strong);
+	font-weight: 600;
+}
+:where(.el-section-content, .el-section-footer) :where(details[open] > summary:not(.el-section-toggle)) {
+	margin-block-end: 0.5em;
+	list-style-type: disclosure-open;
+}
+:where(.el-section-content, .el-section-footer) :where(img, video, canvas, iframe, svg) {
+	max-inline-size: 100%;
+}
+:where(.el-section-content, .el-section-footer) :where(img, video) {
+	block-size: auto;
+	border-radius: var(--radius-md);
+}
+:where(.el-section-content, .el-section-footer) :where(audio) {
+	inline-size: 100%;
+}
+:where(.el-section-content, .el-section-footer) :where(meter, progress, input[type="checkbox"], input[type="radio"], input[type="range"]) {
+	accent-color: var(--theme-accent);
+}
+:where(.el-section-content, .el-section-footer) :where(fieldset) {
+	margin-block: var(--section-block-space);
+	padding: 0.75em 1em;
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-md);
+}
+:where(.el-section-content, .el-section-footer) :where(legend) {
+	padding-inline: 0.3em;
+	color: var(--theme-fg-strong);
+	font-weight: 600;
+}
+:where(.el-section-content, .el-section-footer) :where(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea, button) {
+	padding: 0.35em 0.6em;
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-sm);
+	background-color: var(--theme-surface);
+	color: var(--theme-fg);
+	transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+:where(.el-section-content, .el-section-footer) :where(button) {
+	border-color: var(--theme-accent-border);
+	background-color: var(--theme-accent-bg);
+	color: var(--theme-fg-strong);
+	cursor: pointer;
+}
+:where(.el-section-content, .el-section-footer) :where(button:hover) {
+	background-color: var(--theme-accent-soft);
+}
+:where(.el-section-content, .el-section-footer) :where(input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible) {
+	outline: 2px solid var(--theme-accent);
+	outline-offset: 1px;
+}
+:where(.el-section-content, .el-section-footer) :where(input, select, textarea)::placeholder {
+	color: var(--theme-fg-muted);
+}
+
+
+===== FILE: ./elements/universal/Section.elements.css =====
+/*
+ * @project-metadata
+ * @path ./elements/universal/Section.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Section: grupa nagłówka (tag, tytuł, podtytuł, wyjaśnienie) z kotwicą #id, sekcja zwijana i stopka.
+ */
+
+/* grupa nagłówka: rozmiar całości (titleSize inline albo domyślny rozmiar poziomu); wszystko w środku liczy się w em od niej */
+.el-section-header {
+	display: block;
+	font-size: var(--heading-size-6); /* poziomy 6 i 7+ */
+	/* odstępy w em grupy: skalują się z poziomem i z titleSize */
+	margin-block: var(--heading-space-before) var(--heading-space-after);
+}
+.el-section-header[data-level="1"] {
+	font-size: var(--heading-size-1);
+}
+.el-section-header[data-level="2"] {
+	font-size: var(--heading-size-2);
+}
+.el-section-header[data-level="3"] {
+	font-size: var(--heading-size-3);
+}
+.el-section-header[data-level="4"] {
+	font-size: var(--heading-size-4);
+}
+.el-section-header[data-level="5"] {
+	font-size: var(--heading-size-5);
+}
+
+/* linia nagłówka: kotwica, tag i tytuł; tytuł ma rozmiar grupy (1em) */
+.el-section-heading {
+	position: relative;
 	display: flex;
 	align-items: baseline;
 	gap: 0.5em;
+	font-size: 1em;
+	font-weight: bold; /* jak <h1>–<h6> u przeglądarki; potrzebne dla <span role="heading"> (poziom 7+) */
 	line-height: 1.2;
-}
-.title-prefix {
-	font-variant-numeric: tabular-nums;
-	font-weight: 600;
-	color: #6b7280;
-}
-/* kotwica #id jak w markdown: „#” po lewej, widoczny po najechaniu / fokusie */
-.title {
-	position: relative;
+	/* odstępy ma grupa (.el-section-header), nie sam nagłówek: bez marginesów przeglądarki, z resetem i bez niego tak samo */
+	margin-block: 0;
 	scroll-margin-top: 1rem; /* po skoku do #id nagłówek nie dotyka krawędzi */
-	/* tło wystaje tylko na początku linii (start); wystawanie na końcu (end) dawało pasek przewijania w komórce Table (overflow: auto) */
-	padding-inline-start: 0.25em;
-	margin-inline-start: -0.25em;
-	border-radius: 0.25rem;
-	transition: background-color 0.15s;
+	/* wcięcie: miejsce na kotwicę „#” wewnątrz nagłówka, więc nie wychodzi poza krawędź strony; tło obejmuje też kotwicę */
+	padding-inline-start: var(--heading-anchor-gutter);
+	border-radius: var(--radius-sm);
+	transition: background-color var(--transition-fast);
 }
-.title:hover {
-	background-color: rgb(255 255 255 / 0.04);
+.el-section-heading:hover {
+	background-color: var(--theme-surface);
 }
-.title:target {
+.el-section-heading:target {
 	/* nagłówek, do którego prowadzi adres …#id */
-	background-color: rgb(79 133 216 / 0.14);
-	box-shadow: inset 3px 0 0 #4f85d8;
-}
-.title-kotwica {
-	position: absolute;
-	top: 0;
-	right: 100%;
-	padding-inline-end: 0.2em;
-	color: #6b7280;
-	text-decoration: none;
-	opacity: 0;
-	transition: opacity 0.15s;
-}
-.title:hover .title-kotwica,
-.title-kotwica:focus-visible {
-	opacity: 1;
-}
-.title-kotwica:hover {
-	color: #4f85d8;
+	background-color: var(--theme-accent-soft);
+	box-shadow: inset 3px 0 0 var(--theme-accent);
 }
 
-/* Section collapsible — cała linia tytułu przełącza treść */
-.title-zwijana > summary {
+/* tag (kod rozdziału): wyraźnie mniejszy od tytułu, na osobnym tle */
+.el-section-title-tag {
+	font-size: calc(var(--heading-tag-scale) * 1em);
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	color: var(--theme-fg-muted);
+	background-color: var(--theme-surface);
+	border-radius: var(--radius-sm);
+	padding: 0.1em 0.4em;
+}
+
+/* podtytuł: wyraźnie mniejszy od tytułu */
+.el-section-title-sub {
+	display: block;
+	margin: 0;
+	font-size: calc(var(--heading-subtitle-scale) * 1em);
+	/* to samo wcięcie co tytuł (miejsce na „#”): zaczyna się w linii oznaczenia (tagu), a bez tagu — tytułu */
+	padding-inline-start: var(--heading-anchor-gutter);
+}
+
+/* wyjaśnienie: wyraźnie mniejsze od podtytułu */
+.el-section-title-note {
+	display: block;
+	margin: 0;
+	font-size: calc(var(--heading-note-scale) * 1em);
+	/* to samo wcięcie co tytuł (miejsce na „#”): zaczyna się w linii oznaczenia (tagu), a bez tagu — tytułu */
+	padding-inline-start: var(--heading-anchor-gutter);
+	color: var(--theme-fg-muted);
+}
+
+/* kotwica #id jak w markdown: „#” po lewej, widoczny po najechaniu / fokusie */
+.el-section-anchor {
+	position: absolute;
+	top: 0;
+	inset-inline-start: 0;
+	inline-size: var(--heading-anchor-gutter);
+	/* „#” przy tytule; przy bardzo dużym titleSize wysuwa się w lewo, ale zostaje w marginesie strony */
+	text-align: end;
+	padding-inline-end: 0.3em;
+	color: var(--theme-fg-muted);
+	text-decoration: none;
+	opacity: 0;
+	transition: opacity var(--transition-fast);
+}
+.el-section-heading:hover .el-section-anchor,
+.el-section-anchor:focus-visible {
+	opacity: 1;
+}
+.el-section-anchor:hover {
+	color: var(--theme-accent);
+}
+
+/*
+ * railGuide: pionowa kreska przy treści i stopce, od dołu nagłówka do końca stopki — także stopki pod </details> (collapseNotFooter);
+ * tylko dzieci tej sekcji (>), więc kreska nie przechodzi do sekcji zagnieżdżonych; tekst zaczyna się w linii tytułów (wcięcie na „#”)
+ */
+.el-section[data-rail-guide] > :is(.el-section-content, .el-section-footer),
+.el-section[data-rail-guide] > .el-section-details > .el-section-content,
+.el-section[data-rail-guide] > .el-section-details > .el-section-footer {
+	border-inline-start: var(--section-rail-width) solid var(--section-rail-color);
+	padding-inline-start: calc(var(--section-rail-padding) - var(--section-rail-width));
+	/* marginesy dzieci (np. nad nagłówkiem sekcji zagnieżdżonej) zostają w środku: kreska od nagłówka łączy się z kreską treści bez przerwy */
+	display: flow-root;
+}
+
+/* sekcja z kreską wewnątrz treści z kreską: cofnięta o różnicę padding − gap, żeby kreski stały co --section-rail-gap, a tekst co --section-rail-padding */
+.el-section[data-rail-guide] .el-section-content .el-section[data-rail-guide] {
+	margin-inline-start: calc(var(--section-rail-gap) - var(--section-rail-padding));
+}
+
+/*
+ * railGuide przy nagłówku: kreska zaczyna się w połowie pierwszej linii tytułu (0.6em = połowa line-height 1.2)
+ * odgałęzieniem w prawo do tagu (├─) i schodzi do dołu grupy razem z odstępem pod nią, gdzie przejmuje ją treść
+ */
+.el-section[data-rail-guide] > header > .el-section-header,
+.el-section[data-rail-guide] > .el-section-details > .el-section-toggle > .el-section-header {
+	position: relative;
+}
+.el-section[data-rail-guide] > header > .el-section-header::before,
+.el-section[data-rail-guide] > .el-section-details > .el-section-toggle > .el-section-header::before {
+	content: "";
+	position: absolute;
+	/* wysokość z ramką: kreska kończy się dokładnie tam, gdzie zaczyna się kreska treści (także bez normalize.css) */
+	box-sizing: border-box;
+	inset-block-start: 0.6em;
+	inset-inline-start: 0;
+	inline-size: calc(var(--heading-anchor-gutter) - 0.25em);
+	block-size: calc(100% - 0.6em + var(--heading-space-after));
+	border-block-start: var(--section-rail-width) solid var(--section-rail-color);
+	border-inline-start: var(--section-rail-width) solid var(--section-rail-color);
+	pointer-events: none;
+}
+/* zwinięta sekcja: pod grupą nie ma odstępu (patrz niżej), więc kreska kończy się na dole grupy */
+.el-section[data-rail-guide] > .el-section-details:not([open]) > .el-section-toggle > .el-section-header::before {
+	block-size: calc(100% - 0.6em);
+}
+
+/* Section collapsible — cała linia nagłówka przełącza treść */
+.el-section-toggle {
 	display: block;
 	list-style: none;
 	cursor: pointer;
 }
-.title-zwijana > summary::-webkit-details-marker {
+.el-section-toggle::-webkit-details-marker {
 	display: none;
 }
-.title-zwijana > summary > .title::after {
+.el-section-toggle > .el-section-header > .el-section-heading::after {
 	content: "▾";
-	color: #6b7280;
+	color: var(--theme-fg-muted);
 	font-size: 0.7em;
-	transition: transform 0.15s;
+	transition: transform var(--transition-fast);
 }
-.title-zwijana:not([open]) > summary > .title::after {
+.el-section-details:not([open]) > .el-section-toggle > .el-section-header > .el-section-heading::after {
 	transform: rotate(-90deg);
 }
-@media (prefers-reduced-motion: reduce) {
-	.title-zwijana > summary > .title::after {
-		transition: none;
-	}
+/*
+ * zwinięta sekcja: dolny margines grupy nagłówka nie wychodzi poza <details> (przeglądarka trzyma pod <summary> ukryte pudełko treści),
+ * więc nie łączy się z górnym marginesem następnej sekcji i odstęp byłby podwójny; zostaje tylko górny margines następnej
+ */
+.el-section-details:not([open]) > .el-section-toggle > .el-section-header {
+	margin-block-end: 0;
+}
+
+/*
+ * przyklejone nagłówki (StickyHeadings w ConfigTSXWEB.toml → atrybut na <html>): <header> albo <summary> zostaje u góry,
+ * dopóki trwa jego sekcja; następna sekcja go wypycha. Odstęp od góry (pod paskami i nagłówkami rodziców) liczy
+ * core/page/sticky-headings.ts; bez skryptu — pod paskami u góry. Tło, żeby treść pod nagłówkiem nie prześwitywała.
+ */
+:root[data-sticky-headings] [data-sticky-heading] {
+	position: sticky;
+	z-index: 10;
+	inset-block-start: var(--section-sticky-offset, var(--sticky-bar-top, 0px));
+	background-color: var(--section-sticky-bg);
+	-webkit-backdrop-filter: var(--blur-glass);
+	backdrop-filter: var(--blur-glass);
 }
 
 
-===== FILE: ./elements/Section.elements.tsx =====
-// @project-metadata
-// Path: elements/Section.elements.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+===== FILE: ./elements/universal/Section.elements.tsx =====
+/**
+ * @project-metadata
+ * @path ./elements/universal/Section.elements.tsx
+ * @module elements/universal/Section.elements
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element Section: nagłówek z kotwicą (h1–h6 lub span role="heading" dla poziomu 7+) i opcjonalną zwijaną treścią.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -804,222 +1501,320 @@ export function P( { children, sizeText, sizeIndent, class: className, noindent 
  * Element Section: nagłówek z kotwicą razem z treścią w wybranym kontenerze (`<section>`, `<article>`, `<div>`, …).
  *
  * ```tsx
- * import { Section } from "@cis/tsx-web/elements/section";
+ * import { Section } from "@cis/tsx-web/elements/universal/section";
  *
- * <Section prefix="1" title="Wzory">…</Section>
- * <Section as="article" title="Notatka">…</Section>
- * <Section titleLevel="h1" title="Strona działa" />   ← bez treści: sam nagłówek w <header>
+ * <Section titleTag="1" title="Wzory">…</Section>
+ * <Section as="article" title="Notatka" footer="Źródło: …">…</Section>
+ * <Section levelNesting={1} title="Strona działa" />   ← bez treści: sama grupa nagłówka, bez kontenera
  * ```
  *
  * Wiki: {@link https://github.com/mod-by-cis/tsx-web/wiki/Nagłówki-Title | Nagłówki Title} (PL), {@link https://github.com/mod-by-cis/tsx-web/wiki/Headings-Title | Headings Title} (EN)
  *
  * @module
  */
-import { cx } from "../core/page/class-names.ts";
-import { Fragment, h } from "../core/preact/bridge.ts";
-import type { ComponentChildren, VNode } from "../core/preact/types.ts";
-import { Anchors, slug, textOf, uniqueId } from "../core/routes/anchors.ts";
+import { cx } from "../../core/page/class-names.ts";
+import { STICKY_HEADING_ATTR } from "../../core/page/sticky-headings.ts";
+import { Fragment, h } from "../../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../../core/preact/types.ts";
+import { Anchors, slug, textOf, uniqueId } from "../../core/routes/anchors.ts";
 
 /** Dozwolone znaczniki kontenera `Section`. */
-export type SectionTag = "section" | "article" | "aside" | "main" | "nav" | "div";
+export type AllowedSectionTag = "section" | "article" | "aside" | "main" | "nav" | "div";
 
 /** Długość CSS w dozwolonej jednostce, np. "1.5rem", "24px", "2em". */
 export type SectionTitleSize = `${number}${"rem" | "em" | "px"}`;
 
-/** Poziom nagłówka; taki znacznik powstaje na stronie. */
-export type SectionTitleLevel = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+type IntRange<End extends number, Acc extends number[] = []> = Acc["length"] extends End ? Acc[number]
+	: IntRange<End, [ ...Acc, Acc["length"] ]>;
+
+/** Dozwolony poziom nagłówka (liczby całkowite 1–100): 1–6 → `<h1>`–`<h6>`, 7+ → `<span role="heading" aria-level="…">`. */
+export type AllowedLevelNesting = Exclude<IntRange<101>, 0>;
 
 /** Właściwości `Section`. */
 export interface SectionProps {
-	/** Tekst nagłówka. */
+	/** Krótkie oznaczenie przed tekstem (kod rozdziału), np. "1.1" albo "a1". */
+	titleTag?: string | undefined;
+	/** (Nagłówek) Tytuł. */
 	title: ComponentChildren;
-	/** Krótkie oznaczenie przed tekstem, np. "1.1" albo "a1". */
-	prefix?: string | undefined;
-	/** Wielkość czcionki całego nagłówka; oznaczenie skaluje się razem z nim (em). */
-	titleSize?: SectionTitleSize | undefined;
-	/** Poziom nagłówka. Domyślnie "h2". */
-	titleLevel?: SectionTitleLevel | undefined;
-	/** Dodatkowe klasy oznaczenia (prefix). */
-	prefixClass?: string | undefined;
-	/** Dodatkowe klasy tytułu. */
-	titleClass?: string | undefined;
 	/**
-	 * Id kotwicy (link …#id). Domyślnie z prefiksu i tekstu, np. "1.0-lektura-o-dot-gener";
+	 * (Nagłówek) Podtytuł: wyraźnie mniejszy od tytułu.
+	 * Tylko treść w linii (tekst, `<strong>`, `<em>`, `<code>`, `<svg>`, …): trafia do `<p>` w `<hgroup>`,
+	 * więc element blokowy (`<div>`, `<ul>`, `<p>`, …) łamie strukturę HTML.
+	 */
+	titleSub?: ComponentChildren | undefined;
+	/** (Nagłówek) Krótkie wyjaśnienie tytułu (sam tekst): wyraźnie mniejsze od podtytułu. */
+	titleNote?: string | undefined;
+	/** Wielkość całego nagłówka; tag, tytuł, podtytuł i wyjaśnienie skalują się razem z nią (em). Bez niej: domyślny rozmiar poziomu z `theme.css`. */
+	titleSize?: SectionTitleSize | undefined;
+	/** Obecność włącza link kotwicy „#” (`<a class="el-section-anchor">`) prowadzący do tego nagłówka. Bez niej linku nie ma. Domyślnie `false`. */
+	titleBind?: boolean | undefined;
+	/** Poziom nagłówka (liczby całkowite 1–100): 1–6 → `<h1>`–`<h6>`, 7+ → `<span role="heading" aria-level="…">`. Domyślnie `2`. */
+	levelNesting?: AllowedLevelNesting | undefined;
+	/**
+	 * Id kotwicy (link …#id). Domyślnie z oznaczenia i tekstu, np. "1.0-lektura-o-dot-gener";
 	 * podaj własne, gdy link ma przetrwać zmianę treści nagłówka.
 	 */
 	id?: string | undefined;
-	/** Obecność włącza link kotwicy „#” (`<a class="title-kotwica">`) prowadzący do tego nagłówka. Bez niej linku nie ma. Domyślnie `false`. */
-	titleBind?: boolean | undefined;
-	/** Treść pod nagłówkiem. Bez treści `Section` daje sam nagłówek w `<header>`, bez kontenera. */
+	/** Znacznik HTML kontenera (działa z `children`). Domyślnie `"section"`. */
+	as?: AllowedSectionTag | undefined;
+
+	/** Treść pod nagłówkiem. Bez treści (także `null`, `false`, `""`) `Section` daje samą grupę nagłówka: bez kontenera, `<header>` i stopki. */
 	children?: ComponentChildren | undefined;
-	/** Znacznik HTML kontenera. Domyślnie `"section"`. */
-	as?: SectionTag | undefined;
-	/** Dodatkowe klasy samego kontenera (`<section>`, `<article>`, `<div>`, …). */
-	class?: string | undefined;
-	/** Dodatkowe klasy bloku treści pod nagłówkiem. */
-	contentClass?: string | undefined;
-	/** Linia tytułu zwija i rozwija treść. Domyślnie `false` (bez przełącznika). */
+	/** Treść stopki w `<footer>` (działa tylko z `children`: stopka bez treści łamie semantykę). */
+	footer?: ComponentChildren | undefined;
+	/** Linia nagłówka zwija i rozwija treść (działa z `children`). Domyślnie `false` (bez przełącznika). */
 	collapsible?: boolean | undefined;
 	/** Przy `collapsible`: start zwinięty. Domyślnie `false`, czyli rozwinięty. */
 	collapsed?: boolean | undefined;
+	/** Obecność rysuje pionową kreskę przy treści i stopce (także stopce pod `</details>`); działa z `children`. Grubość: `--section-rail-width`. Domyślnie `false`. */
+	railGuide?: boolean | undefined;
+	/** Kolor kreski `railGuide`: dowolny kolor CSS albo zmienna, np. `"var(--theme-accent)"`. Bez niego `--section-rail-color` z motywu. */
+	railColor?: string | undefined;
+	/** Przy `collapsible`: stopka zostaje widoczna po zwinięciu treści (stoi pod `</details>`). Domyślnie `false`: chowa się razem z treścią. */
+	collapseNotFooter?: boolean | undefined;
+	/**
+	 * Obecność wyłącza przyklejanie nagłówka tej sekcji przy przewijaniu (włączone globalnie: `StickyHeadings` w ConfigTSXWEB.toml).
+	 * Sekcje zagnieżdżone dalej się przyklejają. Działa z `children`. Domyślnie `false`.
+	 */
+	stickyDisabled?: boolean | undefined;
+
+	/** Dodatkowe klasy całej grupy nagłówka (tag + tytuł + podtytuł + wyjaśnienie). */
+	classHeader?: string | undefined;
+	/** Dodatkowe klasy oznaczenia (`titleTag`). */
+	classTitleTag?: string | undefined;
+	/** Dodatkowe klasy samego tekstu tytułu. */
+	classTitle?: string | undefined;
+	/** Dodatkowe klasy podtytułu. */
+	classTitleSub?: string | undefined;
+	/** Dodatkowe klasy wyjaśnienia tytułu. */
+	classTitleNote?: string | undefined;
+	/** Dodatkowe klasy samego kontenera (`<section>`, `<article>`, `<div>`, …; działa z `children`). */
+	classContainer?: string | undefined;
+	/** Dodatkowe klasy stopki (działa z `children`). */
+	classFooter?: string | undefined;
+	/** Dodatkowe klasy bloku treści pod nagłówkiem (działa z `children`). */
+	class?: string | undefined;
 }
 
-/** Właściwości samego nagłówka. */
-type HeadingProps = Pick<SectionProps, "title" | "prefix" | "titleSize" | "titleLevel" | "prefixClass" | "titleClass" | "id" | "titleBind">;
+/** Właściwości samej grupy nagłówka. */
+type HeaderProps = Pick<
+	SectionProps,
+	| "titleTag"
+	| "title"
+	| "titleSub"
+	| "titleNote"
+	| "titleSize"
+	| "titleBind"
+	| "levelNesting"
+	| "id"
+	| "classHeader"
+	| "classTitleTag"
+	| "classTitle"
+	| "classTitleSub"
+	| "classTitleNote"
+>;
+
+/** Czy treść jest niepusta (do `children`, `titleSub` i `footer`): `undefined`, `null`, `false` i `""` znaczą brak. */
+const hasContent = ( value: ComponentChildren ): boolean => value !== undefined && value !== null && value !== false && value !== "";
 
 /**
- * Nagłówek `<h1>`–`<h6>` z opcjonalnym oznaczeniem i kotwicą (#id), jak w markdown:
- * z `titleBind` po najechaniu pojawia się „#”, który prowadzi dokładnie do tego nagłówka (style: Section.elements.css).
+ * Grupa nagłówka: `<hgroup>` z `<h1>`–`<h6>` (poziomy 1–6) albo `<span>` z `<span role="heading" aria-level="…">` (7+).
+ * Nagłówek ma oznaczenie i tytuł, a pod nim są podtytuł i wyjaśnienie. Z `titleBind` po najechaniu pojawia się „#”,
+ * który prowadzi dokładnie do tego nagłówka. Rozmiar całości ustawia `titleSize` na grupie (style: Section.elements.css).
  */
-function Heading(
-	{ title, prefix, titleSize, titleLevel: Tag = "h2", prefixClass, titleClass, id, titleBind = false }: HeadingProps,
+function Header(
+	{
+		titleTag,
+		title,
+		titleSub,
+		titleNote,
+		titleSize,
+		titleBind = false,
+		levelNesting = 2,
+		id,
+		classHeader,
+		classTitleTag,
+		classTitle,
+		classTitleSub,
+		classTitleNote,
+	}: HeaderProps,
 ): VNode {
+	if ( !Number.isInteger( levelNesting ) || levelNesting < 1 ) {
+		throw new RangeError( `Section: levelNesting musi być liczbą całkowitą >= 1 (otrzymano: ${levelNesting}).` );
+	}
 	const { Consumer } = Anchors();
 	const text = textOf( title );
-	const label = `Link do sekcji: ${prefix ? `${prefix} ` : ""}${text}`;
+	const label = `Link do sekcji: ${titleTag ? `${titleTag} ` : ""}${text}`;
+	const isAriaHeading = levelNesting > 6;
+	const HeadingTag = isAriaHeading ? "span" : ( `h${levelNesting}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6" );
+	const GroupTag = isAriaHeading ? "span" : "hgroup";
+	const LineTag = isAriaHeading ? "span" : "p";
 	return (
 		<Consumer>
 			{( used: Set<string> | null ) => {
-				const anchor = uniqueId( used, id ?? slug( prefix ? `${prefix} ${text}` : text ) );
+				const anchor = uniqueId( used, id ?? slug( titleTag ? `${titleTag} ${text}` : text ) );
 				return (
-					<Tag id={anchor} class={cx( "title", titleClass )} style={titleSize ? { fontSize: titleSize } : undefined}>
-						{titleBind && <a class="title-kotwica" href={`#${anchor}`} aria-label={label}>#</a>}
-						{prefix && (
-							<>
-								<span class={cx( "title-prefix", prefixClass )}>{prefix}</span>
-								{/* spacja: „1.1 Nazwa” po skopiowaniu i w czytniku ekranu */}
-								{" "}
-							</>
-						)}
-						<span class={cx( "title-text", titleClass )}>{title}</span>
-					</Tag>
+					<GroupTag
+						class={cx( "el-section-header", classHeader )}
+						data-level={levelNesting}
+						style={titleSize ? { fontSize: titleSize } : undefined}
+					>
+						<HeadingTag
+							id={anchor}
+							class="el-section-heading"
+							role={isAriaHeading ? "heading" : undefined}
+							aria-level={isAriaHeading ? levelNesting : undefined}
+						>
+							{titleBind && <a class="el-section-anchor" href={`#${anchor}`} aria-label={label}>#</a>}
+							{titleTag && (
+								<>
+									<span class={cx( "el-section-title-tag", classTitleTag )}>{titleTag}</span>
+									{/* spacja: „1.1 Nazwa” po skopiowaniu i w czytniku ekranu */}
+									{" "}
+								</>
+							)}
+							<span class={cx( "el-section-title", classTitle )}>{title}</span>
+						</HeadingTag>
+						{hasContent( titleSub ) && <LineTag class={cx( "el-section-title-sub", classTitleSub )}>{titleSub}</LineTag>}
+						{titleNote && <LineTag class={cx( "el-section-title-note", classTitleNote )}>{titleNote}</LineTag>}
+					</GroupTag>
 				);
 			}}
 		</Consumer>
 	);
 }
 
-/** Nagłówek z kotwicą i treścią w wybranym kontenerze (domyślnie `<section>`); bez treści sam nagłówek w `<header>`. */
+/**
+ * Nagłówek z kotwicą i treścią w wybranym kontenerze (domyślnie `<section>`).
+ * Bez `children` sama grupa nagłówka (bez kontenera, `<header>` i stopki). Z `collapsible` miejsce `<header>` zajmuje `<summary>`.
+ */
 export function Section( props: SectionProps ): VNode {
 	const {
 		children,
+		footer,
 		as: Tag = "section",
-		class: containerClass,
-		contentClass,
 		collapsible = false,
 		collapsed = false,
-		...headingProps
+		collapseNotFooter = false,
+		railGuide = false,
+		railColor,
+		stickyDisabled = false,
+		classContainer,
+		classFooter,
+		class: contentClass,
+		...headerProps
 	} = props;
 
-	if ( children === undefined ) {
-		return (
-			<header>
-				<Heading {...headingProps} />
-			</header>
-		);
-	}
+	if ( !hasContent( children ) ) return <Header {...headerProps} />;
 
-	const content = (
-		<div class={cx( "title-content", `title-${Tag}`, contentClass )}>
-			{children}
-		</div>
-	);
+	/** kolor kreski railGuide wprost na treści i stopce: nie dziedziczy się do sekcji zagnieżdżonych */
+	const railStyle = railGuide && railColor ? `border-inline-start-color: ${railColor}` : undefined;
+	/** ten sam kolor dla odgałęzienia przy nagłówku (::before grupy); <header>/<summary> nie zawierają sekcji zagnieżdżonych */
+	const railHeaderStyle = railGuide && railColor ? `--section-rail-color: ${railColor}` : undefined;
+	/** nagłówek przyklejany przy przewijaniu (gdy StickyHeadings włączone na <html>); skrypt core/page/sticky-headings.ts liczy jego odstęp od góry */
+	const sticky = stickyDisabled ? {} : { [STICKY_HEADING_ATTR]: "" };
+	const content = <div class={cx( "el-section-content", contentClass )} style={railStyle}>{children}</div>;
+	const footerNode = hasContent( footer ) ? <footer class={cx( "el-section-footer", classFooter )} style={railStyle}>{footer}</footer> : null;
 
 	if ( !collapsible ) {
 		return (
-			<Tag class={containerClass}>
-				<header>
-					<Heading {...headingProps} />
+			<Tag class={cx( "el-section", classContainer )} data-as={Tag} data-rail-guide={railGuide ? "" : undefined}>
+				<header style={railHeaderStyle} {...sticky}>
+					<Header {...headerProps} />
 				</header>
 				{content}
+				{footerNode}
 			</Tag>
 		);
 	}
 	return (
-		<Tag class={containerClass}>
-			<details class="title-zwijana" open={!collapsed}>
-				<summary>
-					<Heading {...headingProps} />
+		<Tag class={cx( "el-section", classContainer )} data-as={Tag} data-rail-guide={railGuide ? "" : undefined}>
+			<details class="el-section-details" open={!collapsed}>
+				<summary class="el-section-toggle" style={railHeaderStyle} {...sticky}>
+					<Header {...headerProps} />
 				</summary>
 				{content}
+				{!collapseNotFooter && footerNode}
 			</details>
+			{collapseNotFooter && footerNode}
 		</Tag>
 	);
 }
 
 
-===== FILE: ./elements/Table.element.css =====
+===== FILE: ./elements/universal/Table.element.css =====
 /*
  * @project-metadata
- * Path: elements/Table.element.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./elements/universal/Table.element.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Table (siatka CSS grid w oknie przewijania).
  */
 
 /* Table.element.tsx — siatka (CSS grid) w oknie przewijania */
-.tabela {
+.el-table {
 	/* okno: szerokość strony; przewija, gdy siatka jest szersza (width > 100%) albo wyższa niż height */
 	overflow: auto;
 	max-width: 100%;
 }
-.tabela-siatka {
+.el-table-grid {
 	display: grid;
 	/* ścieżki od początku — wiersze "auto" nie rozciągają się, gdy okno (height) jest wyższe niż treść */
 	justify-content: start;
 	align-content: start;
 }
-.tabela-box {
+.el-table-box {
 	/* nagłówek + treść; kierunek zależy od strony nagłówka */
 	display: flex;
 	flex-direction: column;
 }
-.tabela-box-N {
+.el-table-box-N {
 	flex-direction: column;
 }
-.tabela-box-S {
+.el-table-box-S {
 	flex-direction: column-reverse;
 }
-.tabela-box-W {
+.el-table-box-W {
 	flex-direction: row;
 }
-.tabela-box-E {
+.el-table-box-E {
 	flex-direction: row-reverse;
 }
-.tabela-naglowek {
+.el-table-header {
 	display: flex;
 	flex: none;
 	padding: 0.25rem 0.5rem;
 	font-weight: 600;
-	background-color: rgb(255 255 255 / 0.04);
+	background-color: var(--theme-surface);
 }
-.tabela-box-W > .tabela-naglowek,
-.tabela-box-E > .tabela-naglowek {
+.el-table-box-W > .el-table-header,
+.el-table-box-E > .el-table-header {
 	/* nagłówek z boku: start/center/end działa w pionie */
 	flex-direction: column;
 }
-.tabela-naglowek-start {
+.el-table-header-start {
 	justify-content: flex-start;
 	text-align: start;
 }
-.tabela-naglowek-center {
+.el-table-header-center {
 	justify-content: center;
 	text-align: center;
 }
-.tabela-naglowek-end {
+.el-table-header-end {
 	justify-content: flex-end;
 	text-align: end;
 }
-.tabela-obrot-prawo {
+.el-table-rotate-right {
 	/* o 90° w prawo: czytamy z góry na dół */
 	writing-mode: vertical-rl;
 }
-.tabela-obrot-lewo {
+.el-table-rotate-left {
 	/* o 90° w lewo: czytamy z dołu do góry */
 	writing-mode: vertical-rl;
 	transform: rotate(180deg);
 }
-.tabela-tresc {
+.el-table-content {
 	/* treść większa niż obszar (np. stała wysokość wiersza) przewija się w obszarze */
 	flex: 1 1 auto;
 	min-width: 0;
@@ -1030,12 +1825,16 @@ export function Section( props: SectionProps ): VNode {
 }
 
 
-===== FILE: ./elements/Table.element.tsx =====
-// @project-metadata
-// Path: elements/Table.element.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+===== FILE: ./elements/universal/Table.element.tsx =====
+/**
+ * @project-metadata
+ * @path ./elements/universal/Table.element.tsx
+ * @module elements/universal/Table.element
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element Table: siatka CSS Grid (Table, Box, Row, Col, repeat) w oknie przewijania.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -1045,7 +1844,7 @@ export function Section( props: SectionProps ): VNode {
  * Element Table: siatka CSS do układania części strony, z obszarami `Box`, `Row` i `Col`.
  *
  * ```tsx
- * import { Box, repeat, Table } from "@cis/tsx-web/elements/table";
+ * import { Box, repeat, Table } from "@cis/tsx-web/elements/universal/table";
  *
  * <Table cols={repeat( 2, "max" )} rows={[ "auto" ]}>
  * 	<Box>lewa</Box>
@@ -1057,9 +1856,9 @@ export function Section( props: SectionProps ): VNode {
  *
  * @module
  */
-import { cx } from "../core/page/class-names.ts";
-import { h } from "../core/preact/bridge.ts";
-import type { ComponentChildren, VNode } from "../core/preact/types.ts";
+import { cx } from "../../core/page/class-names.ts";
+import { h } from "../../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../../core/preact/types.ts";
 
 /**
  * Siatka (CSS grid) z oknem przewijania. Najpierw deklarujesz kolumny i wiersze (ich liczbę i rozmiary),
@@ -1138,7 +1937,7 @@ export interface TableProps {
 	gapX?: CssLength;
 	/** odstęp pionowy (między wierszami) */
 	gapY?: CssLength;
-	/** dodatkowe klasy okna (.tabela) */
+	/** dodatkowe klasy okna (.el-table) */
 	class?: string;
 	/** obszary siatki: Box, Row, Col */
 	children?: ComponentChildren;
@@ -1156,17 +1955,17 @@ export function Table( { cols, rows, width = "100%", height, gapX, gapY, class: 
 		gapY !== undefined && `row-gap: ${gapY}`,
 	].filter( Boolean ).join( "; " );
 	return (
-		<div class={cx( "tabela", className )} style={height === undefined ? undefined : `height: ${height}`}>
-			<div class="tabela-siatka" style={grid}>{children}</div>
+		<div class={cx( "el-table", className )} style={height === undefined ? undefined : `height: ${height}`}>
+			<div class="el-table-grid" style={grid}>{children}</div>
 		</div>
 	);
 }
 
 /**
- * Wysokość ekranu między listwami: --listwa-gora i --listwa-dol ustawia core/page/sticky-bars.ts
- * (wysokości elementów [data-listwa]); bez listew (albo bez JS) to cała wysokość okna.
+ * Wysokość ekranu między listwami: --sticky-bar-top i --sticky-bar-bottom ustawia core/page/sticky-bars.ts
+ * (wysokości elementów [data-sticky-bar]); bez listew (albo bez JS) to cała wysokość okna.
  */
-const SCREEN_HEIGHT = "(100dvh - var(--listwa-gora, 0px) - var(--listwa-dol, 0px))";
+const SCREEN_HEIGHT = "(100dvh - var(--sticky-bar-top, 0px) - var(--sticky-bar-bottom, 0px))";
 
 /** Rozmiar → ścieżka grid-template-*. */
 function path( r: ColumnSize | RowSize ): string {
@@ -1210,7 +2009,7 @@ export type TableHeader =
 
 /** Właściwości wspólne dla Box, Row i Col. */
 export interface CommonProps {
-	/** dodatkowe klasy obszaru (.tabela-box) */
+	/** dodatkowe klasy obszaru (.el-table-box) */
 	class?: string;
 	/** treść obszaru */
 	children?: ComponentChildren;
@@ -1260,74 +2059,15 @@ function lines( z: CellRange ): string {
 function area( { class: className, children, headerShow, headerLabel, headerDisplay = "start", headerClass }: CommonProps & TableHeader, position: string | undefined ) {
 	const [ alignment, rotation ] = typeof headerDisplay === "string" ? [ headerDisplay, 0 ] : headerDisplay;
 	return (
-		<div class={cx( "tabela-box", headerShow && `tabela-box-${headerShow}`, className )} style={position}>
+		<div class={cx( "el-table-box", headerShow && `el-table-box-${headerShow}`, className )} style={position}>
 			{headerShow && (
-				<div class={cx( "tabela-naglowek", `tabela-naglowek-${alignment}`, headerClass )}>
-					<span class={cx( "tabela-naglowek-tekst", rotation === 90 && "tabela-obrot-prawo", rotation === -90 && "tabela-obrot-lewo" )}>{headerLabel}</span>
+				<div class={cx( "el-table-header", `el-table-header-${alignment}`, headerClass )}>
+					<span class={cx( "el-table-header-text", rotation === 90 && "el-table-rotate-right", rotation === -90 && "el-table-rotate-left" )}>{headerLabel}</span>
 				</div>
 			)}
-			<div class="tabela-tresc">{children}</div>
+			<div class="el-table-content">{children}</div>
 		</div>
 	);
 }
-
-
-===== FILE: ./elements/parts.ts =====
-// @project-metadata
-// Path: elements/parts.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
-
-/** Elementy paczki dla silnika: adres importu → CSS, moduł i plik (znaczenie pól: core/page/parts.ts). */
-import type { Part, PartAddress } from "../core/page/parts.ts";
-import tableCss from "./Table.element.css" with { type: "text" };
-import sectionCss from "./Section.elements.css" with { type: "text" };
-import paragraphCss from "./Paragraph.elements.css" with { type: "text" };
-import hrefListCss from "./HrefList.elements.css" with { type: "text" };
-import cockpitCss from "./Cockpit.elements.css" with { type: "text" };
-
-export const ELEMENTS: readonly (readonly [ PartAddress, Part ])[] = [
-	[
-		"@cis/tsx-web/elements/table",
-		[
-			[ tableCss ],
-			() => import( "./Table.element.tsx" ),
-			"elements/Table.element.tsx",
-		],
-	],
-	[
-		"@cis/tsx-web/elements/section",
-		[
-			[ sectionCss ],
-			() => import( "./Section.elements.tsx" ),
-			"elements/Section.elements.tsx",
-		],
-	],
-	[
-		"@cis/tsx-web/elements/p",
-		[
-			[ paragraphCss ],
-			() => import( "./Paragraph.elements.tsx" ),
-			"elements/Paragraph.elements.tsx",
-		],
-	],
-	[
-		"@cis/tsx-web/elements/href-list",
-		[
-			[ hrefListCss ],
-			() => import( "./HrefList.elements.tsx" ),
-			"elements/HrefList.elements.tsx",
-		],
-	],
-	[
-		"@cis/tsx-web/elements/cockpit",
-		[
-			[ cockpitCss ],
-			() => import( "./Cockpit.elements.tsx" ),
-			"elements/Cockpit.elements.tsx",
-		],
-	],
-];
 
 

@@ -1,53 +1,53 @@
-# source: local (0588fd1)
+# source: local (a3329b0)
 # pattern: ./*, ./**/* (pełne drzewo z elementami ukrytymi)
-# generated: 2026-12-22 11:01:41 +0100
+# generated: 2026-12-23 14:18:16 +0100
 
 ==============================================================================
 1. PODSUMOWANIE OGÓLNE (./* ORAZ ./**/*, BEZ KROPKI STARTOWEJ .)
 ==============================================================================
-  Wszystkie wpisy (pliki + foldery):                   1876  (bez .git/: 276)
-  Wszystkie pliki łącznie:                           1540  (bez .git/: 213)
-    - bezpośrednio w ./ (./*, głębokość 1):         13  (bez .git/: 13)
-    - w podkatalogach (./**/*, głębokość >= 2):     1527  (bez .git/: 200)
-  Wszystkie foldery łącznie (bez .):                  336  (bez .git/: 63)
+  Wszystkie wpisy (pliki + foldery):                   2408  (bez .git/: 293)
+  Wszystkie pliki łącznie:                           2067  (bez .git/: 228)
+    - bezpośrednio w ./ (./*, głębokość 1):         12  (bez .git/: 12)
+    - w podkatalogach (./**/*, głębokość >= 2):     2055  (bez .git/: 216)
+  Wszystkie foldery łącznie (bez .):                  341  (bez .git/: 65)
     - bezpośrednio w ./ (./*, głębokość 1):         14
-    - w podkatalogach (./**/*, głębokość >= 2):      322  (bez .git/: 50)
+    - w podkatalogach (./**/*, głębokość >= 2):      327  (bez .git/: 52)
   Maksymalna głębokość ścieżki:                     6  (bez .git/: 5)
-  Łączny rozmiar plików (całość):            15.85 MiB (16617808 B)
-  Łączny rozmiar plików (bez .git/):            13.47 MiB (14124381 B)
+  Łączny rozmiar plików (całość):            17.16 MiB (17995052 B)
+  Łączny rozmiar plików (bez .git/):            13.63 MiB (14291990 B)
 
 ==============================================================================
 2. ELEMENTY JAWNE VS UKRYTE ("DOTTED")
 ==============================================================================
   [PLIKI]
-  Pliki całkowicie jawne (nazwa i ścieżka jawna):        203
-    - w katalogu głównym (./*):                            11
-    - w podkatalogach (./**/*):                             192
-  Pliki z własną nazwą od kropki (basename .*):            4  (bez .git/: 4)
-    - w jawnych folderach (np. ./.gitignore):                 4
+  Pliki całkowicie jawne (nazwa i ścieżka jawna):        219
+    - w katalogu głównym (./*):                            10
+    - w podkatalogach (./**/*):                             209
+  Pliki z własną nazwą od kropki (basename .*):            5  (bez .git/: 5)
+    - w jawnych folderach (np. ./.gitignore):                 5
     - wewnątrz ukrytych folderów:                           0
-  Pliki o jawnej nazwie w ukrytym folderze:                1333  (bez .git/: 6)
-  RAZEM pliki w strefie ukrytej (nazwa lub ścieżka .*):     1337  (bez .git/: 10)
+  Pliki o jawnej nazwie w ukrytym folderze:                1843  (bez .git/: 4)
+  RAZEM pliki w strefie ukrytej (nazwa lub ścieżka .*):     1848  (bez .git/: 9)
 
   [FOLDERY (bez .)]
-  Foldery całkowicie jawne (nazwa i ścieżka jawna):       59
+  Foldery całkowicie jawne (nazwa i ścieżka jawna):       61
     - w katalogu głównym (./*):                            10
-    - w podkatalogach (./**/*):                              49
+    - w podkatalogach (./**/*):                              51
   Foldery z własną nazwą od kropki (basename .*):          4  (bez .git/: 3)
     - w katalogu głównym (./.*):                            4
     - w podkatalogach (./**/.*):                              0
-  Podfoldery o jawnej nazwie w ukrytym folderze:            273  (bez .git/: 1)
-  RAZEM foldery w strefie ukrytej (nazwa lub ścieżka .*):      277  (bez .git/: 4)
+  Podfoldery o jawnej nazwie w ukrytym folderze:            276  (bez .git/: 1)
+  RAZEM foldery w strefie ukrytej (nazwa lub ścieżka .*):      280  (bez .git/: 4)
 
 ==============================================================================
 3. RODZAJE WPISÓW SYSTEMOWYCH I CECHY SZCZEGÓLNE PLIKÓW
 ==============================================================================
-  Zwykłe pliki (regular files):                       1540  (bez .git/: 213)
-  Katalogi (directories):                               336  (bez .git/: 63)
+  Zwykłe pliki (regular files):                       2067  (bez .git/: 228)
+  Katalogi (directories):                               341  (bez .git/: 65)
   Dowiązania symboliczne (symlinks):                     0  (bez .git/: 0)
   Inne obiekty ( potoki / gniazda / urządzenia ):        0  (bez .git/: 0)
-  Pliki puste (0 B):                                      5  (bez .git/: 2)
-  Pliki z bitem wykonywalności (+x):                    20  (bez .git/: 6)
+  Pliki puste (0 B):                                      6  (bez .git/: 3)
+  Pliki z bitem wykonywalności (+x):                    21  (bez .git/: 7)
   Pliki kopii zapasowych (*_backup*, *.bak, *~):          2  (bez .git/: 2)
 
 ==============================================================================
@@ -55,23 +55,23 @@
 ==============================================================================
   LOKALIZACJA                   PLIKI    JAWNE  UKRYTE*   FOLDERY   F.JAWNE      ROZMIAR
   -------------------------- -------- -------- -------- --------- --------- ------------
-  . (pliki główne ./)            13       11        2         0         0    76.54 KiB
-  ./.git/                        1327        0     1327       273         0     2.38 MiB
-  ./.githooks/                      1        0        1         1         0        622 B
-  ./.github/                        4        0        4         2         0     9.79 KiB
-  ./.vscode/                        1        0        1         1         0        314 B
-  ./core/                          38       38        0         9         9   118.53 KiB
-  ./elements/                      11       11        0         1         1    41.42 KiB
+  . (pliki główne ./)            12       10        2         0         0    92.71 KiB
+  ./.git/                        1839        0     1839       276         0     3.53 MiB
+  ./.githooks/                      1        0        1         1         0        963 B
+  ./.github/                        2        0        2         2         0     9.20 KiB
+  ./.vscode/                        1        0        1         1         0     2.72 KiB
+  ./core/                          45       45        0         9         9   175.69 KiB
+  ./elements/                      14       13        1         3         3    74.61 KiB
   ./examples/                       0        0        0         1         1          0 B
-  ./infra/                         40       38        2        19        19   159.01 KiB
-  ./mapping/                        7        7        0         4         4    12.52 KiB
-  ./scripts/                        4        4        0         1         1    29.97 KiB
-  ./templates/                     21       21        0         3         3     1.60 MiB
+  ./infra/                         41       39        2        19        19   174.51 KiB
+  ./mapping/                        7        7        0         4         4    13.52 KiB
+  ./scripts/                        8        8        0         1         1    50.21 KiB
+  ./templates/                     23       23        0         3         3     1.61 MiB
   ./tests/                          0        0        0         1         1          0 B
-  ./trash/                         68       68        0        19        19    10.60 MiB
+  ./trash/                         69       69        0        19        19    10.60 MiB
   ./types/                          5        5        0         1         1   857.91 KiB
   -------------------------- -------- -------- -------- --------- --------- ------------
-  RAZEM                          1540      203     1337       336        59    15.85 MiB
+  RAZEM                          2067      219     1848       341        61    17.16 MiB
   (* UKRYTE = pliki z nazwą .* oraz pliki wewnątrz ukrytych katalogów; FOLDERY obejmują sam katalog 1. poziomu i jego podkatalogi)
 
 ==============================================================================
@@ -79,10 +79,10 @@
 ==============================================================================
   GŁĘBOKOŚĆ PLIKI (CAŁOŚĆ) FOLDERY (CAŁ.)   PLIKI (BEZ .git) FOLDERY (BEZ .git)
   ------------ -------------- -------------- ------------------ ------------------
-  1 (./*)                  13             14                 13                 13
-  2 (./**/*)               75             28                 64                 22
-  3 (./**/*)               83            271                 67                 11
-  4 (./**/*)             1324             22                 33                 17
+  1 (./*)                  12             14                 12                 13
+  2 (./**/*)               72             30                 61                 24
+  3 (./**/*)              101            274                 85                 11
+  4 (./**/*)             1837             22                 34                 17
   5 (./**/*)               42              1                 36                  0
   6 (./**/*)                3              0                  0                  0
 
@@ -91,88 +91,94 @@
 ==============================================================================
   ROZSZERZENIE                  SZTUK  UDZIAŁ        BAJTÓW    CZYTELNIE
   -------------------------- -------- -------- -------------- ------------
-  .ts                             110   51.64%        1225498     1.17 MiB
-  .tar                             27   12.68%       10731520    10.23 MiB
-  .txt                             21    9.86%        1945573     1.86 MiB
-  .tsx                             13    6.10%          83319    81.37 KiB
-  .css                             11    5.16%          16002    15.63 KiB
-  .md                               7    3.29%          51422    50.22 KiB
-  .sh                               6    2.82%          31959    31.21 KiB
-  .yml                              4    1.88%          10027     9.79 KiB
-  <dotfile bez rozsz.>              4    1.88%           1138     1.11 KiB
-  .jsonc                            3    1.41%           4947     4.83 KiB
-  .json                             2    0.94%            889        889 B
-  <brak rozszerzenia>               2    0.94%          17347    16.94 KiB
-  .lock                             1    0.47%           1229     1.20 KiB
-  .ps1                              1    0.47%            913        913 B
-  .toml                             1    0.47%           2598     2.54 KiB
+  .ts                             116   50.88%        1265275     1.21 MiB
+  .tar                             27   11.84%       10731520    10.23 MiB
+  .txt                             22    9.65%        1956463     1.87 MiB
+  .css                             15    6.58%          62494    61.03 KiB
+  .tsx                             13    5.70%         100292    97.94 KiB
+  .md                               8    3.51%          76985    75.18 KiB
+  .sh                               7    3.07%          41947    40.96 KiB
+  <dotfile bez rozsz.>              5    2.19%           1316     1.29 KiB
+  .jsonc                            4    1.75%           8165     7.97 KiB
+  .json                             3    1.32%           6587     6.43 KiB
+  .ps1                              2    0.88%           9550     9.33 KiB
+  .yml                              2    0.88%           9420     9.20 KiB
+  <brak rozszerzenia>               2    0.88%          17688    17.27 KiB
+  .lock                             1    0.44%           1441     1.41 KiB
+  .toml                             1    0.44%           2847     2.78 KiB
   -------------------------- -------- -------- -------------- ------------
-  RAZEM (bez .git/)               213  100.00%       14124381    13.47 MiB
+  RAZEM (bez .git/)               228  100.00%       14291990    13.63 MiB
 
 ==============================================================================
 6B. TYPY PLIKÓW — ROZSZERZENIA ZŁOŻONE / PEŁNE KOŃCÓWKI (BEZ .git/)
 ==============================================================================
   KOŃCÓWKA OD 1. KROPKI       SZTUK  UDZIAŁ        BAJTÓW    CZYTELNIE
   -------------------------- -------- -------- -------------- ------------
-  .ts                              98   46.01%         333316   325.50 KiB
-  .tar                             27   12.68%       10731520    10.23 MiB
-  .map-entry-points.ts              8    3.76%          15154    14.80 KiB
-  .txt                              8    3.76%         274447   268.01 KiB
-  .d.ts.txt                         6    2.82%        1668617     1.59 MiB
-  .sh                               6    2.82%          31959    31.21 KiB
-  .tsx                              6    2.82%          41497    40.52 KiB
-  .tsx.txt                          6    2.82%           2203     2.15 KiB
-  .css                              4    1.88%           4701     4.59 KiB
-  .d.ts                             4    1.88%         877028   856.47 KiB
-  .elements.css                     4    1.88%           6487     6.33 KiB
-  .elements.tsx                     4    1.88%          21574    21.07 KiB
-  .md                               4    1.88%          48649    47.51 KiB
-  .yml                              4    1.88%          10027     9.79 KiB
-  <dotfile bez rozsz.>              4    1.88%           1138     1.11 KiB
-  .jsonc                            3    1.41%           4947     4.83 KiB
-  .json                             2    0.94%            889        889 B
-  .pipe.css                         2    0.94%           2844     2.78 KiB
-  .pipe.tsx                         2    0.94%           9406     9.19 KiB
-  <brak rozszerzenia>               2    0.94%          17347    16.94 KiB
-  .1.0.md                           1    0.47%           1127     1.10 KiB
-  .1.1.md                           1    0.47%            762        762 B
-  .1.2.md                           1    0.47%            884        884 B
-  .element.css                      1    0.47%           1970     1.92 KiB
-  .element.tsx                      1    0.47%          10842    10.59 KiB
-  .lock                             1    0.47%           1229     1.20 KiB
-  .ps1                              1    0.47%            913        913 B
-  .toml                             1    0.47%           2598     2.54 KiB
-  .ts.txt                           1    0.47%            306        306 B
+  .ts                             104   45.61%         372429   363.70 KiB
+  .tar                             27   11.84%       10731520    10.23 MiB
+  .txt                              9    3.95%         275276   268.82 KiB
+  .map-entry-points.ts              8    3.51%          15818    15.45 KiB
+  .css                              7    3.07%          31379    30.64 KiB
+  .sh                               7    3.07%          41947    40.96 KiB
+  .d.ts.txt                         6    2.63%        1678697     1.60 MiB
+  .tsx                              6    2.63%          52369    51.14 KiB
+  .tsx.txt                          6    2.63%           2184     2.13 KiB
+  .md                               5    2.19%          74212    72.47 KiB
+  <dotfile bez rozsz.>              5    2.19%           1316     1.29 KiB
+  .d.ts                             4    1.75%         877028   856.47 KiB
+  .elements.css                     4    1.75%          12980    12.68 KiB
+  .elements.tsx                     4    1.75%          27186    26.55 KiB
+  .jsonc                            4    1.75%           8165     7.97 KiB
+  .json                             2    0.88%           3404     3.32 KiB
+  .pipe.css                         2    0.88%           2673     2.61 KiB
+  .pipe.tsx                         2    0.88%           9679     9.45 KiB
+  .ps1                              2    0.88%           9550     9.33 KiB
+  .yml                              2    0.88%           9420     9.20 KiB
+  <brak rozszerzenia>               2    0.88%          17688    17.27 KiB
+  .1.0.md                           1    0.44%           1127     1.10 KiB
+  .1.1.md                           1    0.44%            762        762 B
+  .1.2.md                           1    0.44%            884        884 B
+  .children-preset.elements.css        1    0.44%          13390    13.08 KiB
+  .element.css                      1    0.44%           2072     2.02 KiB
+  .element.tsx                      1    0.44%          11058    10.80 KiB
+  .lock                             1    0.44%           1441     1.41 KiB
+  .schema.json                      1    0.44%           3183     3.11 KiB
+  .toml                             1    0.44%           2847     2.78 KiB
+  .ts.txt                           1    0.44%            306        306 B
 
 ==============================================================================
 6C. TYPY PLIKÓW — ROZSZERZENIA PROSTE (CAŁE DRZEWO ŁĄCZNIE Z .git/)
 ==============================================================================
   ROZSZERZENIE                  SZTUK  UDZIAŁ        BAJTÓW    CZYTELNIE
   -------------------------- -------- -------- -------------- ------------
-  <brak rozszerzenia>            1304   84.68%        2411084     2.30 MiB
-  .ts                             110    7.14%        1225498     1.17 MiB
-  .tar                             27    1.75%       10731520    10.23 MiB
-  .txt                             21    1.36%        1945573     1.86 MiB
-  .sample                          14    0.91%          25827    25.22 KiB
-  .tsx                             13    0.84%          83319    81.37 KiB
-  .css                             11    0.71%          16002    15.63 KiB
-  .md                               7    0.45%          51422    50.22 KiB
-  .sh                               6    0.39%          31959    31.21 KiB
-  .yml                              4    0.26%          10027     9.79 KiB
-  <dotfile bez rozsz.>              4    0.26%           1138     1.11 KiB
-  .jsonc                            3    0.19%           4947     4.83 KiB
-  .1                                2    0.13%             82         82 B
-  .2                                2    0.13%             82         82 B
-  .idx                              2    0.13%           6484     6.33 KiB
-  .json                             2    0.13%            889        889 B
-  .pack                             2    0.13%          66450    64.89 KiB
-  .rev                              2    0.13%            724        724 B
-  .0                                1    0.06%             41         41 B
-  .lock                             1    0.06%           1229     1.20 KiB
-  .ps1                              1    0.06%            913        913 B
-  .toml                             1    0.06%           2598     2.54 KiB
+  <brak rozszerzenia>            1812   87.66%        3620896     3.45 MiB
+  .ts                             116    5.61%        1265275     1.21 MiB
+  .tar                             27    1.31%       10731520    10.23 MiB
+  .txt                             22    1.06%        1956463     1.87 MiB
+  .css                             15    0.73%          62494    61.03 KiB
+  .sample                          14    0.68%          25827    25.22 KiB
+  .tsx                             13    0.63%         100292    97.94 KiB
+  .md                               8    0.39%          76985    75.18 KiB
+  .sh                               7    0.34%          41947    40.96 KiB
+  <dotfile bez rozsz.>              5    0.24%           1316     1.29 KiB
+  .jsonc                            4    0.19%           8165     7.97 KiB
+  .json                             3    0.15%           6587     6.43 KiB
+  .1                                2    0.10%             82         82 B
+  .2                                2    0.10%             82         82 B
+  .idx                              2    0.10%           6484     6.33 KiB
+  .pack                             2    0.10%          66450    64.89 KiB
+  .ps1                              2    0.10%           9550     9.33 KiB
+  .rev                              2    0.10%            724        724 B
+  .yml                              2    0.10%           9420     9.20 KiB
+  .0                                1    0.05%             41         41 B
+  .3                                1    0.05%             41         41 B
+  .4                                1    0.05%             41         41 B
+  .5                                1    0.05%             41         41 B
+  .6                                1    0.05%             41         41 B
+  .lock                             1    0.05%           1441     1.41 KiB
+  .toml                             1    0.05%           2847     2.78 KiB
   -------------------------- -------- -------- -------------- ------------
-  RAZEM (całość)              1540  100.00%       16617808    15.85 MiB
+  RAZEM (całość)              2067  100.00%       17995052    17.16 MiB
 
 ==============================================================================
 7. WYKAZ ELEMENTÓW SZCZEGÓLNYCH POZA .git/ (MAX 100 NA GRUPĘ)
@@ -183,15 +189,14 @@
     ./.github/workflows/
     ./.vscode/
 
-  Ukryte pliki (nazwa .* lub w ukrytym folderze) poza .git/ (10):
+  Ukryte pliki (nazwa .* lub w ukrytym folderze) poza .git/ (9):
     ./.gitattributes
     ./.githooks/pre-commit
-    ./.github/workflows/bundle4prompt_cli_deno-new.yml
-    ./.github/workflows/bundle4prompt_cli_deno-old.yml
     ./.github/workflows/dist.yml
     ./.github/workflows/publish.yml
     ./.gitignore
     ./.vscode/settings.json
+    ./elements/hydration/.gitkeep
     ./infra/ende/.gitkeep
     ./infra/rust/.gitkeep
 

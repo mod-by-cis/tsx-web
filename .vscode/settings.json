@@ -1,0 +1,32 @@
+{
+	// formatowanie: deno fmt (styl z deno.jsonc: szerokość 180, tabulatory); TOML — Even Better TOML, HTML — deno-html-tools
+	"editor.defaultFormatter": "denoland.vscode-deno",
+	"editor.formatOnSave": true,
+	"[typescript]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[typescriptreact]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[javascript]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[json]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[jsonc]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[markdown]": {
+		"editor.defaultFormatter": "denoland.vscode-deno",
+		"editor.wordWrap": "off"
+	},
+	"[css]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[html]": { "editor.defaultFormatter": "dayan.vscode-deno-html-tools" },
+	"[toml]": { "editor.defaultFormatter": "tamasfe.even-better-toml" },
+	// TOML ze schematem: podpowiedzi i sprawdzanie ConfigTSXWEB.toml (linia #:schema na górze pliku)
+	"evenBetterToml.schema.enabled": true,
+	// TypeScript 7 (silnik w Go) w edytorze
+	"js/ts.experimental.useTsgo": true,
+	// przyklejone nagłówki bloków przy przewijaniu
+	"editor.stickyScroll.enabled": true,
+	// końce wierszy: nowe pliki jak system, istniejące bez zmian (deno fmt: newLineKind auto); skrypty powłoki zawsze LF
+	"files.eol": "auto",
+	"files.associations": { "**/.githooks/*": "shellscript" },
+	"[shellscript]": { "files.eol": "\n" },
+	"terminal.integrated.defaultProfile.windows": "PowerShell 7",
+	// Deno: tylko formatowanie (deno fmt) plików tego folderu
+	"deno.enable": true,
+	// podpowiedzi importów z deno.land wyłączone (pytanie o nie kończy się błędem w dzienniku Deno)
+	"deno.suggest.imports.hosts": { "https://deno.land": false }
+}

@@ -1,11 +1,11 @@
-# source: local (0588fd1)
+# source: local (a3329b0)
 # pattern: ./mod.ts, ./mod-new.ts, ./deno.json(c), ./core/**/*
 
 ===== FILE: ./mod.ts =====
 /**
  * @project-metadata
- * @path ./mod-new.ts
- * @module mod-new
+ * @path ./mod.ts
+ * @module mod
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
@@ -113,7 +113,7 @@ if ( import.meta.main ) {
 ===== FILE: ./deno.jsonc =====
 {
 	"name": "@cis/tsx-web",
-	"version": "0.1.3-beta.2",
+	"version": "0.1.3-beta.6",
 	"license": "MPL-2.0",
 	"exports": {
 		".": "./mod.ts",
@@ -124,11 +124,11 @@ if ( import.meta.main ) {
 		"./routes/guidebar": "./core/routes/guidebar.tsx",
 		"./pipes/tec": "./core/pipes/Tec.pipe.tsx",
 		"./pipes/tex": "./core/pipes/Tex.pipe.tsx",
-		"./elements/table": "./elements/Table.element.tsx",
-		"./elements/section": "./elements/Section.elements.tsx",
-		"./elements/p": "./elements/Paragraph.elements.tsx",
-		"./elements/href-list": "./elements/HrefList.elements.tsx",
-		"./elements/cockpit": "./elements/Cockpit.elements.tsx"
+		"./elements/universal/table": "./elements/universal/Table.element.tsx",
+		"./elements/universal/section": "./elements/universal/Section.elements.tsx",
+		"./elements/universal/p": "./elements/universal/Paragraph.elements.tsx",
+		"./elements/universal/href-list": "./elements/universal/HrefList.elements.tsx",
+		"./elements/universal/cockpit": "./elements/universal/Cockpit.elements.tsx"
 	},
 	"lock": {
 		"path": "./deno.lock"
@@ -137,9 +137,13 @@ if ( import.meta.main ) {
 	"publish": {
 		"exclude": [
 			"!templates/types/",
-			"!types/",
 			"This.toml",
 			"CLAUDE.md",
+			"roadmap.md",
+			"todo.md",
+			"next.txt",
+			"elements/TODO.md",
+			".vscode/",
 			".github/",
 			".gitattributes",
 			".githooks/",
@@ -205,12 +209,111 @@ if ( import.meta.main ) {
 }
 
 
+===== FILE: ./core/config/config-schema.ts =====
+/**
+ * @project-metadata
+ * @path ./core/config/config-schema.ts
+ * @module core/config/config-schema
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description JSON Schema pliku ConfigTSXWEB.toml dla edytora (podpowiedzi kluczy, opisy, sprawdzanie), budowany z definicji w project.ts.
+ */
+
+/**
+ * Schemat dla edytora: rozszerzenia TOML w VS Code (Even Better TOML / Taplo, Tombi) czytają JSON Schema
+ * wskazany pierwszą linią pliku: `#:schema ./types/ConfigTSXWEB.schema.json`.
+ *
+ * Wartości domyślne i dozwolone wartości pochodzą z kodu silnika (DEFAULT_CONFIG, WARN_ONLY, LOADER_NAMES),
+ * a opis każdego klucza wymusza typ `KeyDocs`: nowy klucz w `Config` bez opisu tutaj to błąd kompilacji.
+ * Kopia w paczce (templates/types/ConfigTSXWEB.schema.json) musi być równa wynikowi `configSchemaText()`;
+ * pilnuje tego scripts/config-schema.ts w strażniku commitów.
+ */
+import { LOADER_NAMES } from "../../infra/deno/syntax/select.ts";
+import { type Config, CONFIG_FILE, DEFAULT_CONFIG, GUIDE_BAR_AXES, WARN_ONLY } from "./project.ts";
+
+/** Nazwa pliku schematu w types/ projektu i w templates/types/ paczki. */
+export const CONFIG_SCHEMA_FILE = "ConfigTSXWEB.schema.json";
+
+/** Opis każdego klucza ConfigTSXWEB.toml (i kluczy sekcji [dev]) — tekst podpowiedzi w edytorze. */
+type KeyDocs = { readonly [K in keyof Config]: string } & { readonly dev_keys: { readonly [K in keyof Config["dev"]]-?: string } };
+
+const DOCS: KeyDocs = {
+	lang: 'Język strony: <html lang="…">, np. "pl", "en-GB".',
+	title: "Tytuł (<title>) strony, która nie eksportuje własnego `title`.",
+	"browser-imports": "Biblioteki z deno.json(c) dostępne w przeglądarce, czyli w ożywianych komponentach (*.hydration.tsx).",
+	loader: 'Transpilator TS/TSX → JS dla przeglądarki. "loader without node": natywny TypeScript >= 7.1.0, bez Node (Deno i Ende).',
+	CssDisabledNormalize: "true wyłącza core/page/normalize.css (warstwa reset): ujednolicenie różnic między przeglądarkami.",
+	CssDisabledHardReset: "true wyłącza core/page/reset.css (warstwa reset): pełne zerowanie stylów przeglądarki.",
+	GuideBarAxis: 'Układ nawigacji: "Row" — belki u góry strony; "Col" — kolumna z lewej, otwierana przyciskiem w prawym górnym rogu (obok przełącznika motywu).',
+	GuideBarColPinned:
+		'Przy GuideBarAxis = "Col": true — kolumna przypięta na starcie (widoczna stale, obok treści). Pinezka w kolumnie przełącza to w przeglądarce i zapamiętuje wybór.',
+	StickyHeadings: "true: nagłówki Section zostają u góry przy przewijaniu, dopóki trwa ich sekcja; pojedynczą sekcję wyłącza atrybut stickyDisabled.",
+	dev: "Ustawienia działające tylko w `deno task dev`.",
+	dev_keys: {
+		"warn-only": "Sprawdzenia, które w dev dają ostrzeżenie zamiast zatrzymać serwer (start, ghpages i doctor dalej się na nich zatrzymują).",
+		loader: 'Tymczasowy loader tylko dla dev, do testów; "@deno/loader with node:fs" używa modułów node:* wbudowanych w Deno i nie działa w Ende.',
+	},
+};
+
+/** JSON Schema (draft-07) pliku ConfigTSXWEB.toml. Nieznany klucz jest błędem — tak samo jak przy starcie serwera. */
+export function configSchema(): Readonly<Record<string, unknown>> {
+	const loader = { type: "string", enum: LOADER_NAMES };
+	return {
+		$schema: "http://json-schema.org/draft-07/schema#",
+		title: CONFIG_FILE,
+		description: "Ustawienia silnika tsx-web w katalogu projektu. Plik i każdy jego klucz są opcjonalne.",
+		type: "object",
+		additionalProperties: false,
+		properties: {
+			lang: { type: "string", description: DOCS.lang, default: DEFAULT_CONFIG.lang, examples: [ "pl", "en-GB" ] },
+			title: { type: "string", description: DOCS.title, default: DEFAULT_CONFIG.title },
+			"browser-imports": {
+				type: "array",
+				description: DOCS["browser-imports"],
+				items: { type: "string" },
+				uniqueItems: true,
+				default: DEFAULT_CONFIG["browser-imports"],
+			},
+			loader: { ...loader, description: DOCS.loader, default: DEFAULT_CONFIG.loader },
+			CssDisabledNormalize: { type: "boolean", description: DOCS.CssDisabledNormalize, default: DEFAULT_CONFIG.CssDisabledNormalize },
+			CssDisabledHardReset: { type: "boolean", description: DOCS.CssDisabledHardReset, default: DEFAULT_CONFIG.CssDisabledHardReset },
+			GuideBarAxis: { type: "string", enum: GUIDE_BAR_AXES, description: DOCS.GuideBarAxis, default: DEFAULT_CONFIG.GuideBarAxis },
+			GuideBarColPinned: { type: "boolean", description: DOCS.GuideBarColPinned, default: DEFAULT_CONFIG.GuideBarColPinned },
+			StickyHeadings: { type: "boolean", description: DOCS.StickyHeadings, default: DEFAULT_CONFIG.StickyHeadings },
+			dev: {
+				type: "object",
+				description: DOCS.dev,
+				additionalProperties: false,
+				properties: {
+					"warn-only": {
+						type: "array",
+						description: DOCS.dev_keys["warn-only"],
+						items: { type: "string", enum: WARN_ONLY },
+						uniqueItems: true,
+						default: DEFAULT_CONFIG.dev["warn-only"],
+					},
+					loader: { ...loader, description: DOCS.dev_keys.loader },
+				},
+			},
+		},
+	};
+}
+
+/** Treść pliku schematu: JSON z tabulatorami i nową linią na końcu. */
+export const configSchemaText = (): string => `${JSON.stringify( configSchema(), null, "\t" )}\n`;
+
+
 ===== FILE: ./core/config/importmap.ts =====
-// @project-metadata
-// Path: core/config/importmap.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/config/importmap.ts
+ * @module core/config/importmap
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Import map dla przeglądarki z konfiguracji projektu (deno.json / deno.jsonc), bez npm; adres CSS KaTeX.
+ */
 
 /**
  * Import map dla przeglądarki — bez npm. Adresy bierzemy z deno.json projektu („imports”),
@@ -282,11 +385,15 @@ export const katexStylesheet = ( denoImports: DenoConfig[1] ): string => new URL
 
 
 ===== FILE: ./core/config/library-versions.ts =====
-// @project-metadata
-// Path: core/config/library-versions.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/config/library-versions.ts
+ * @module core/config/library-versions
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Porównuje imports w deno.json(c) projektu z kartami spisu bibliotek (mapping/).
+ */
 
 /**
  * Porównuje `imports` w deno.json projektu z kartami spisu (mapping/). Wersje bibliotek ustala tsx-web:
@@ -326,11 +433,15 @@ export function checkLibraries( [ file, denoImports ]: DenoConfig ): void {
 
 
 ===== FILE: ./core/config/project.ts =====
-// @project-metadata
-// Path: core/config/project.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/config/project.ts
+ * @module core/config/project
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Ustawienia silnika z ConfigTSXWEB.toml w katalogu projektu: odczyt, wartości domyślne i sprawdzenie kluczy.
+ */
 
 /**
  * ConfigTSXWEB.toml — ustawienia silnika w katalogu projektu. Plik i każdy jego klucz są opcjonalne.
@@ -338,7 +449,12 @@ export function checkLibraries( [ file, denoImports ]: DenoConfig ): void {
  *   lang = "pl"                               ← <html lang="…">
  *   title = "LEKTURA"                         ← <title> strony, która nie eksportuje własnego `title`
  *   browser-imports = [ "preact", "preact/" ] ← biblioteki z deno.json dostępne w ożywianych komponentach
- *   loader = "@deno/loader with node:fs"      ← albo "loader without node": całkowicie bez Node (infra/deno/sytax/select.ts)
+ *   loader = "@deno/loader with node:fs"      ← albo "loader without node": całkowicie bez Node (infra/deno/syntax/select.ts)
+ *   CssDisabledNormalize = false              ← true wyłącza core/page/normalize.css (ujednolicenie przeglądarek)
+ *   CssDisabledHardReset = false              ← true wyłącza core/page/reset.css (pełne zerowanie stylów przeglądarki)
+ *   GuideBarAxis = "Row"                      ← nawigacja: "Row" — belki u góry, "Col" — kolumna z lewej otwierana przyciskiem
+ *   GuideBarColPinned = false                 ← przy "Col": kolumna przypięta na starcie (stoi obok treści); pinezka w kolumnie to zmienia
+ *   StickyHeadings = true                     ← nagłówki Section zostają u góry przy przewijaniu (wyłączenie w sekcji: stickyDisabled)
  *
  *   [dev]                                     ← tylko w deno task dev (core/server/mode.ts)
  *   warn-only = [ "guide" ]                   ← sprawdzenia, które zamiast zatrzymać start dają ostrzeżenie
@@ -361,6 +477,13 @@ export const WARN_ONLY = [ "guide", "state-scope", "libraries" ] as const;
 
 export type WarnOnly = (typeof WARN_ONLY)[number];
 
+/** Układ nawigacji (guidebar): "Row" — belki u góry strony, "Col" — kolumna z lewej, otwierana przyciskiem w prawym górnym rogu. */
+export const GUIDE_BAR_AXES = [ "Row", "Col" ] as const;
+
+export type GuideBarAxis = (typeof GUIDE_BAR_AXES)[number];
+
+const isGuideBarAxis = ( value: unknown ): value is GuideBarAxis => GUIDE_BAR_AXES.some( ( a ) => a === value );
+
 const isWarnOnly = ( value: unknown ): value is WarnOnly => WARN_ONLY.some( ( w ) => w === value );
 
 export interface Config {
@@ -368,6 +491,16 @@ export interface Config {
 	readonly title: string;
 	readonly "browser-imports": readonly string[];
 	readonly loader: LoaderName;
+	/** `true` wyłącza core/page/normalize.css (warstwa `reset`). Domyślnie `false`. */
+	readonly CssDisabledNormalize: boolean;
+	/** `true` wyłącza core/page/reset.css (warstwa `reset`). Domyślnie `false`. */
+	readonly CssDisabledHardReset: boolean;
+	/** Układ nawigacji: "Row" (belki u góry) albo "Col" (kolumna z lewej). Domyślnie "Row". */
+	readonly GuideBarAxis: GuideBarAxis;
+	/** Przy "Col": kolumna przypięta na starcie — widoczna stale, obok treści. Pinezka w kolumnie zmienia to w przeglądarce. Domyślnie `false`. */
+	readonly GuideBarColPinned: boolean;
+	/** `true`: nagłówki `Section` zostają u góry przy przewijaniu, dopóki trwa ich sekcja. Domyślnie `true`. */
+	readonly StickyHeadings: boolean;
 	/** sekcja [dev]: działa tylko w deno task dev */
 	readonly dev: {
 		readonly "warn-only": readonly WarnOnly[];
@@ -375,11 +508,17 @@ export interface Config {
 	};
 }
 
-const DEFAULT_CONFIG: Config = {
+/** Wartości domyślne; z nich także schemat dla edytora (core/config/config-schema.ts). */
+export const DEFAULT_CONFIG: Config = {
 	lang: "pl",
 	title: "tsx-web",
 	"browser-imports": [ "preact", "preact/" ],
 	loader: "loader without node",
+	CssDisabledNormalize: false,
+	CssDisabledHardReset: false,
+	GuideBarAxis: "Row",
+	GuideBarColPinned: false,
+	StickyHeadings: true,
 	dev: { "warn-only": [] },
 };
 
@@ -395,6 +534,11 @@ const VALIDATORS = {
 		isLoaderName,
 		`jednym z: ${LOADER_NAMES.map( ( n ) => `"${n}"` ).join( ", " )}`,
 	],
+	CssDisabledNormalize: [ ( w ) => typeof w === "boolean", "true albo false" ],
+	CssDisabledHardReset: [ ( w ) => typeof w === "boolean", "true albo false" ],
+	GuideBarAxis: [ isGuideBarAxis, `jednym z: ${GUIDE_BAR_AXES.map( ( n ) => `"${n}"` ).join( ", " )}` ],
+	StickyHeadings: [ ( w ) => typeof w === "boolean", "true albo false" ],
+	GuideBarColPinned: [ ( w ) => typeof w === "boolean", "true albo false" ],
 	dev: [
 		( w ) =>
 			typeof w === "object"
@@ -416,7 +560,6 @@ const VALIDATORS = {
 const isConfigKey = ( key: string ): key is keyof Config => Object.hasOwn( DEFAULT_CONFIG, key );
 
 /** Ustawienia projektu. Nieznany klucz (np. literówka) i zły typ wartości zatrzymują start. */
-/** Ustawienia projektu. Nieznany klucz (np. literówka) i zły typ wartości zatrzymują start. */
 export async function readConfig(): Promise<Config> {
 	const text = await hostFs().readTextFile( inProject( CONFIG_FILE ) );
 	if ( text === null ) return DEFAULT_CONFIG;
@@ -436,22 +579,30 @@ export async function readConfig(): Promise<Config> {
 
 
 ===== FILE: ./core/page/class-names.ts =====
-// @project-metadata
-// Path: core/page/class-names.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/class-names.ts
+ * @module core/page/class-names
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description cx: łączy nazwy klas CSS, pomija puste i niepodane.
+ */
 
 /** Łączy nazwy klas CSS; puste i niepodane pomija. */
 export const cx = ( ...names: (string | false | null | undefined)[] ): string => names.filter( Boolean ).join( " " );
 
 
 ===== FILE: ./core/page/code-text.ts =====
-// @project-metadata
-// Path: core/page/code-text.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/code-text.ts
+ * @module core/page/code-text
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Tekst modułu bez komentarzy i treści szablonów, do wyszukiwania importów i eksportów.
+ */
 
 /**
  * Tekst modułu bez komentarzy i bez treści szablonów `…` (template literals): w ich miejscu spacje,
@@ -524,11 +675,15 @@ export function codeText( source: string ): string {
 
 
 ===== FILE: ./core/page/dev-notices.ts =====
-// @project-metadata
-// Path: core/page/dev-notices.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/dev-notices.ts
+ * @module core/page/dev-notices
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Komunikaty trybu dev wyświetlane na samej stronie.
+ */
 
 import { h } from "../preact/bridge.ts";
 import type { VNode } from "../preact/types.ts";
@@ -599,11 +754,15 @@ export function showBrowserError( src: string, error: unknown ): void {
 
 
 ===== FILE: ./core/page/error-boundary.ts =====
-// @project-metadata
-// Path: core/page/error-boundary.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/error-boundary.ts
+ * @module core/page/error-boundary
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Osłona błędów: hydrationBoundary wokół ożywianych komponentów i ErrorBoundary dla stron.
+ */
 
 /**
  * Osłona błędów: `ErrorBoundary` zamyka błąd wybranego miejsca strony, a reszta strony się rysuje.
@@ -727,11 +886,15 @@ export function ErrorBoundary( props: ErrorBoundaryProps ): VNode {
 
 
 ===== FILE: ./core/page/error-page.ts =====
-// @project-metadata
-// Path: core/page/error-page.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/error-page.ts
+ * @module core/page/error-page
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Strona błędu trybu dev (start serwera, rysowanie strony).
+ */
 
 import { shellCss } from "./styles.ts";
 
@@ -774,11 +937,15 @@ ${headScript === undefined ? "" : `<script>${headScript}</script>`}
 
 
 ===== FILE: ./core/page/hydration.ts =====
-// @project-metadata
-// Path: core/page/hydration.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/hydration.ts
+ * @module core/page/hydration
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description hydrate: oznacza komponent, który ma ożyć w przeglądarce (ożywianie, hydration).
+ */
 
 /**
  * Ożywianie (hydration): komponent narysowany na serwerze, który ożywa w przeglądarce i reaguje na użytkownika.
@@ -873,12 +1040,290 @@ export function hydrate<W extends object, P extends object>(
 }
 
 
+===== FILE: ./core/page/normalize.css =====
+/*
+ * @project-metadata
+ * @path ./core/page/normalize.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Ujednolicenie: usuwa różnice domyślnych stylów między przeglądarkami (Chromium, Firefox, Safari), sensowne ustawienia zostawia.
+ */
+
+/*
+ * Warstwa `reset` (najsłabsza, przed `shell`): każda reguła z powłoki, elementów, fragmentów, ram i stron wygrywa z tym plikiem.
+ * Wyłączenie: `CssDisabledNormalize = true` w ConfigTSXWEB.toml.
+ * Selektory w :where( … ) mają zerową siłę, żeby nie przeszkadzać nawet regułom z tej samej warstwy.
+ */
+
+/* ── model pudełka ─────────────────────────────────────────────────────────── */
+
+/*
+ * szerokość i wysokość obejmują ramkę i wypełnienie we wszystkich przeglądarkach;
+ * pseudoelementy stoją poza :where(), bo w jego środku przeglądarka je pomija (lista wybaczająca)
+ */
+:where(*),
+:where(*)::before,
+:where(*)::after,
+:where(*)::backdrop,
+:where(*)::file-selector-button {
+	box-sizing: border-box;
+}
+
+/* ── dokument ──────────────────────────────────────────────────────────────── */
+
+:where(html) {
+	/* iOS i Android nie powiększają same tekstu po obróceniu ekranu */
+	-webkit-text-size-adjust: 100%;
+	-moz-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	/* tabulator ma tę samą szerokość wszędzie (Firefox i Chromium: 8, pozostałe różnie) */
+	-moz-tab-size: 4;
+	tab-size: 4;
+	/* „normal” różni się między przeglądarkami i krojami pisma */
+	line-height: 1.15;
+}
+
+:where(body) {
+	/* Chromium, Firefox i Safari dają 8px */
+	margin: 0;
+	/* przeglądarki biorą różne kroje bezszeryfowe; bierzemy krój z motywu */
+	font-family: var(--font-sans);
+}
+
+/* ── sekcje i nagłówki ─────────────────────────────────────────────────────── */
+
+/*
+ * <h1> w <article>/<aside>/<nav>/<section> przeglądarki zmniejszały (dawny „algorytm konspektu”),
+ * a nie wszystkie tę zasadę już usunęły; tu ten sam rozmiar wszędzie
+ */
+:where(h1) {
+	font-size: 2em;
+	margin-block: 0.67em;
+}
+
+/* ── grupowanie treści ─────────────────────────────────────────────────────── */
+
+:where(hr) {
+	/* Firefox liczy wysokość inaczej niż reszta */
+	height: 0;
+	/* kolor linii z tekstu, a nie stała szarość przeglądarki */
+	color: inherit;
+	border-top-width: 1px;
+	/* Firefox ukrywa część ramki */
+	overflow: visible;
+	box-sizing: content-box;
+}
+
+:where(pre) {
+	/* czcionka kodu z motywu i bez dziwnego zmniejszania w Chromium i Safari („monospace” = 13px) */
+	font-family: var(--font-mono);
+	font-size: 1em;
+}
+
+/* ── tekst w linii ─────────────────────────────────────────────────────────── */
+
+:where(abbr[title]) {
+	/* Chromium i Safari: kropkowane podkreślenie jak w Firefoksie */
+	text-decoration: underline dotted;
+}
+
+:where(b, strong) {
+	/* Chromium i Safari: „bolder” zamiast stałego „bold” */
+	font-weight: bolder;
+}
+
+:where(code, kbd, samp) {
+	font-family: var(--font-mono);
+	/* „monospace” zmniejsza tekst do 13px w Chromium i Safari */
+	font-size: 1em;
+}
+
+:where(small) {
+	font-size: 80%;
+}
+
+/* indeks górny i dolny nie rozpychają wysokości wiersza */
+:where(sub, sup) {
+	position: relative;
+	font-size: 75%;
+	line-height: 0;
+	vertical-align: baseline;
+}
+:where(sub) {
+	bottom: -0.25em;
+}
+:where(sup) {
+	top: -0.5em;
+}
+
+/* ── tabele ────────────────────────────────────────────────────────────────── */
+
+:where(table) {
+	/* Chromium i Safari dziedziczą wcięcie tekstu do tabeli */
+	text-indent: 0;
+	/* Chromium i Safari biorą szarość zamiast koloru tekstu */
+	border-color: inherit;
+}
+
+/* ── formularze ────────────────────────────────────────────────────────────── */
+
+/* kontrolki biorą krój, rozmiar i interlinię z dokumentu; Safari i Firefox dodają margines */
+:where(button, input, optgroup, select, textarea),
+::file-selector-button {
+	font-family: inherit;
+	font-size: 100%;
+	line-height: 1.15;
+	margin: 0;
+}
+
+/* Edge i Firefox dziedziczą zmianę wielkości liter */
+:where(button, select) {
+	text-transform: none;
+}
+
+/* iOS i Safari: przyciski dają się stylować */
+:where(button, [type="button"], [type="reset"], [type="submit"]) {
+	-webkit-appearance: button;
+	appearance: button;
+}
+
+/* Firefox: wewnętrzna ramka i wypełnienie przycisku */
+:where(button, [type="button"], [type="reset"], [type="submit"])::-moz-focus-inner {
+	border-style: none;
+	padding: 0;
+}
+
+/* Firefox: obwódka fokusu, którą zabrała reguła wyżej */
+:where(button, [type="button"], [type="reset"], [type="submit"]):-moz-focusring {
+	outline: 1px dotted ButtonText;
+}
+
+/* Firefox: czerwona poświata pól z błędem przed jakąkolwiek interakcją */
+:where(:-moz-ui-invalid) {
+	box-shadow: none;
+}
+
+:where(fieldset) {
+	padding: 0.35em 0.75em 0.625em;
+	/* Chromium i Firefox: fieldset nie rozpycha się do szerokości zawartości */
+	min-inline-size: 0;
+}
+
+:where(legend) {
+	/* Firefox i Safari: zawijanie i wypełnienie legendy */
+	padding: 0;
+	white-space: normal;
+	max-width: 100%;
+}
+
+:where(progress) {
+	/* Chromium, Firefox i Safari: to samo wyrównanie */
+	vertical-align: baseline;
+}
+
+:where(textarea) {
+	/* Firefox: brak domyślnego paska przewijania, gdy treść się mieści */
+	overflow: auto;
+}
+
+:where(optgroup) {
+	font-weight: bold;
+}
+
+/* Chromium i Safari: strzałki pola liczbowego nie zmieniają wysokości kursora */
+::-webkit-inner-spin-button,
+::-webkit-outer-spin-button {
+	height: auto;
+}
+
+:where([type="search"]) {
+	/* Chromium i Safari: wygląd jak zwykłe pole tekstowe */
+	-webkit-appearance: textfield;
+	appearance: textfield;
+	/* Safari: obwódka fokusu wewnątrz pola */
+	outline-offset: -2px;
+}
+
+/* Chromium i Safari (macOS): wewnętrzne wypełnienie pola wyszukiwania */
+::-webkit-search-decoration {
+	-webkit-appearance: none;
+}
+
+/* iOS i Safari: przycisk wyboru pliku daje się stylować i bierze czcionkę */
+::-webkit-file-upload-button {
+	-webkit-appearance: button;
+	font: inherit;
+}
+
+/* Firefox: podpowiedź w polu z obniżoną przezroczystością */
+::placeholder {
+	opacity: 1;
+}
+
+/* ── elementy interaktywne ─────────────────────────────────────────────────── */
+
+:where(details) {
+	display: block;
+}
+
+:where(summary) {
+	/* wszędzie ten sam znacznik ▸ przez ::marker (Safari miał własny) */
+	display: list-item;
+}
+
+/* ── osadzone treści ───────────────────────────────────────────────────────── */
+
+:where(audio, video, canvas) {
+	display: inline-block;
+}
+
+/* Safari i iOS: audio bez kontrolek zajmuje miejsce */
+:where(audio:not([controls])) {
+	display: none;
+	height: 0;
+}
+
+:where(img) {
+	/* ramka obrazka w linku (starsze przeglądarki) */
+	border-style: none;
+}
+
+:where(svg:not([fill])) {
+	/* ikony SVG w kolorze tekstu */
+	fill: currentColor;
+}
+
+:where(iframe) {
+	/* Chromium, Firefox i Safari mają różne ramki ramki pływającej */
+	border-style: none;
+}
+
+/* ── ukrywanie ─────────────────────────────────────────────────────────────── */
+
+/*
+ * [hidden] zawsze ukrywa, nawet gdy nasza reguła da elementowi display: flex/grid;
+ * !important w najsłabszej warstwie wygrywa ze zwykłymi regułami wszystkich warstw
+ */
+:where([hidden]:not([hidden="until-found"])) {
+	display: none !important;
+}
+
+:where(template) {
+	display: none;
+}
+
+
 ===== FILE: ./core/page/partial-hydration-runtime.ts =====
-// @project-metadata
-// Path: core/page/partial-hydration-runtime.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/partial-hydration-runtime.ts
+ * @module core/page/partial-hydration-runtime
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Skrypt przeglądarki: ożywia oznaczone fragmenty strony, a nie całą stronę.
+ */
 
 import { hydrationBoundary } from "./error-boundary.ts";
 import { showBrowserError } from "./dev-notices.ts";
@@ -943,11 +1388,15 @@ function ownSlot( el: HTMLElement ): HTMLElement | null {
 
 
 ===== FILE: ./core/page/parts.ts =====
-// @project-metadata
-// Path: core/page/parts.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/parts.ts
+ * @module core/page/parts
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Rejestr części paczki (page/*, pipes/*, elementy): CSS, moduł i plik dla przeglądarki.
+ */
 
 /**
  * Części paczki, które strona importuje wprost: rozszerzenia składni (pipes), Title, ożywianie, stan, osłona błędów i elementy.
@@ -958,8 +1407,32 @@ function ownSlot( el: HTMLElement ): HTMLElement | null {
 import tecCss from "../pipes/Tec.pipe.css" with { type: "text" };
 import texCss from "../pipes/Tex.pipe.css" with { type: "text" };
 
-/** Adres importu części, np. "@cis/tsx-web/pipes/tec". */
-export type PartAddress = `@cis/tsx-web/${string}`;
+/**
+ * Krótkie przedrostki grup części w `imports` projektu: [przedrostek, początek adresu w `exports` paczki].
+ * `init` wpisuje je do deno.json(c) projektu jako `"@u/": "jsr:/@cis/tsx-web@^…/elements/universal/"`,
+ * więc `@u/section` to ten sam plik co `@cis/tsx-web/elements/universal/section`, a `@p/tec` — co `@cis/tsx-web/pipes/tec`.
+ */
+export const PART_ALIASES = [
+	[ "@u/", "elements/universal/" ], // elementy, które działają wszędzie
+	[ "@h/", "elements/hydration/" ], // elementy, które wymagają ożywiania
+	[ "@p/", "pipes/" ], // rury (rozszerzenia składni): tec, tex
+] as const;
+
+/** Grupa części: [przedrostek, początek adresu w `exports`]. */
+export type PartGroup = (typeof PART_ALIASES)[number];
+
+/** Przedrostek grupy części: "@u/", "@h/" albo "@p/". */
+export type PartAlias = PartGroup[0];
+
+/** Adres importu części, np. "@cis/tsx-web/pipes/tec" albo jej skrót, np. "@p/tec". */
+export type PartAddress = `@cis/tsx-web/${string}` | `${PartAlias}${string}`;
+
+/** Oba adresy części: pełny i skrót grupy. */
+export function aliased( [ alias, prefix ]: PartGroup, name: string, part: Part ): (readonly [ PartAddress, Part ])[] {
+	return [ [ `@cis/tsx-web/${prefix}${name}`, part ], [ `${alias}${name}`, part ] ];
+}
+
+const [ , , PIPES ] = PART_ALIASES; // [ "@p/", "pipes/" ]
 
 /**
  * [CSS, moduł, plik]. Moduł jest potrzebny, by poznać nazwy w reeksporcie `_ANY.ts`.
@@ -972,14 +1445,17 @@ const PARTS = new Map<PartAddress, Part>( [
 	[ "@cis/tsx-web/page/state", [ [], () => import( "./state.ts" ), "core/page/state.ts" ] ],
 	[ "@cis/tsx-web/page/error-boundary", [ [], () => import( "./error-boundary.ts" ), "core/page/error-boundary.ts" ] ],
 	[ "@cis/tsx-web/page/class-names", [ [], () => import( "./class-names.ts" ), "core/page/class-names.ts" ] ],
-	[ "@cis/tsx-web/pipes/tec", [ [ tecCss ], () => import( "../pipes/Tec.pipe.tsx" ), "core/pipes/Tec.pipe.tsx" ] ],
-	[ "@cis/tsx-web/pipes/tex", [ [ texCss ], () => import( "../pipes/Tex.pipe.tsx" ), null ] ],
+	...aliased( PIPES, "tec", [ [ tecCss ], () => import( "../pipes/Tec.pipe.tsx" ), "core/pipes/Tec.pipe.tsx" ] ),
+	...aliased( PIPES, "tex", [ [ texCss ], () => import( "../pipes/Tex.pipe.tsx" ), null ] ),
 ] );
 
 /** Dodaje części spoza silnika, np. elementy. */
 export function registerParts( parts: Iterable<readonly [ PartAddress, Part ]> ): void {
 	for ( const [ address, part ] of parts ) PARTS.set( address, part );
 }
+
+/** Czy wśród użytych adresów jest ta część, pod pełnym adresem albo pod skrótem. */
+export const usesPart = ( used: readonly PartAddress[], address: PartAddress ): boolean => used.some( ( a ) => PARTS.get( a ) === PARTS.get( address ) );
 
 export const isPart = ( address: string ): address is PartAddress => PARTS.has( address as PartAddress );
 
@@ -997,56 +1473,245 @@ export const browserFiles = (): (readonly [ address: PartAddress, file: string ]
 	[ ...PARTS ].flatMap( ( [ address, [ , , file ] ] ) => file === null ? [] : [ [ address, file ] as const ] );
 
 
+===== FILE: ./core/page/reset.css =====
+/*
+ * @project-metadata
+ * @path ./core/page/reset.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Pełne zerowanie: przeglądarka nie narzuca marginesów, rozmiarów, list ani wyglądu kontrolek; wszystko ustawiają nasze elementy i motyw.
+ */
+
+/*
+ * Warstwa `reset`, po normalize.css (najsłabsza, przed `shell`): każda reguła z powłoki, elementów, fragmentów, ram i stron wygrywa z tym plikiem.
+ * Wyłączenie: `CssDisabledHardReset = true` w ConfigTSXWEB.toml.
+ * Zostaje celowo: wygląd fokusu (:focus-visible), znaczenie <strong>/<em>/<code>/<sub>/<sup>, pola wyboru i opcje (wygląd systemu).
+ */
+
+/* ── marginesy, wypełnienia i ramki ────────────────────────────────────────── */
+
+/*
+ * zero wszędzie; poza <dialog> i [popover]: przeglądarka centruje je przez margin: auto
+ * (zerowanie przykleiłoby je do lewego górnego rogu)
+ */
+:where(*:not(dialog, [popover])),
+:where(*:not(dialog, [popover]))::before,
+:where(*:not(dialog, [popover]))::after {
+	margin: 0;
+	padding: 0;
+}
+
+/* ramka zero, ale styl „solid”: wystarczy podać szerokość, żeby ją zobaczyć */
+:where(*, *::before, *::after) {
+	border-width: 0;
+	border-style: solid;
+	border-color: currentColor;
+}
+
+/* ── nagłówki ──────────────────────────────────────────────────────────────── */
+
+/* rozmiar i grubość ustawiają nasze elementy (np. Section) i motyw, nie przeglądarka */
+:where(h1, h2, h3, h4, h5, h6) {
+	font-size: inherit;
+	font-weight: inherit;
+}
+
+/* ── listy ─────────────────────────────────────────────────────────────────── */
+
+/* bez kropek i numerów; uwaga: Safari z VoiceOver nie ogłasza wtedy listy, chyba że ma role="list" */
+:where(ol, ul, menu) {
+	list-style: none;
+}
+
+/* ── tekst ─────────────────────────────────────────────────────────────────── */
+
+:where(a) {
+	color: inherit;
+	text-decoration: inherit;
+}
+
+:where(blockquote, q) {
+	quotes: none;
+}
+:where(blockquote, q)::before,
+:where(blockquote, q)::after {
+	content: none;
+}
+
+:where(address) {
+	font-style: inherit;
+}
+
+/* długie słowa i adresy nie rozsadzają kolumny */
+:where(p, h1, h2, h3, h4, h5, h6, li, dd, dt, figcaption, blockquote) {
+	overflow-wrap: break-word;
+}
+
+:where(hr) {
+	/* po wyzerowaniu ramek linia byłaby niewidoczna; zostaje 1px u góry w kolorze tekstu */
+	border-block-start-width: 1px;
+	color: inherit;
+}
+
+/* ── tabele ────────────────────────────────────────────────────────────────── */
+
+:where(table) {
+	border-collapse: collapse;
+	border-spacing: 0;
+}
+
+:where(th) {
+	/* przeglądarka: pogrubienie i środek */
+	font-weight: inherit;
+	text-align: inherit;
+}
+
+:where(caption) {
+	text-align: inherit;
+}
+
+/* ── formularze ────────────────────────────────────────────────────────────── */
+
+/* kontrolki wyglądają jak otoczenie: krój, kolor, odstępy liter, tło */
+:where(button, input, select, optgroup, textarea),
+::file-selector-button {
+	font: inherit;
+	font-feature-settings: inherit;
+	font-variation-settings: inherit;
+	letter-spacing: inherit;
+	color: inherit;
+	background-color: transparent;
+	border-radius: 0;
+	opacity: 1;
+}
+
+:where(button, [type="button"], [type="reset"], [type="submit"]),
+::file-selector-button {
+	/* bez systemowego wyglądu przycisku */
+	-webkit-appearance: none;
+	appearance: none;
+	cursor: pointer;
+}
+
+:where(button:disabled, [type="button"]:disabled, [type="reset"]:disabled, [type="submit"]:disabled) {
+	cursor: default;
+}
+
+:where(textarea) {
+	/* tylko w pionie: zmiana szerokości psuje układ */
+	resize: vertical;
+}
+
+:where(select) {
+	/* Safari: zaokrąglenia i cień systemowy */
+	border-radius: 0;
+}
+
+:where(fieldset) {
+	/* Chromium i Firefox: minimalna szerokość = zawartość */
+	min-inline-size: 0;
+}
+
+:where(legend) {
+	padding: 0;
+}
+
+/* ── elementy interaktywne ─────────────────────────────────────────────────── */
+
+/* bez trójkąta ▸ przeglądarki; znacznik dodaje nasz element (np. Section) */
+:where(summary) {
+	display: block;
+	list-style: none;
+	cursor: pointer;
+}
+:where(summary)::-webkit-details-marker {
+	display: none;
+}
+
+:where(dialog, [popover]) {
+	/* kolor i tło z motywu, nie systemowe */
+	color: inherit;
+	background-color: inherit;
+}
+
+/* ── osadzone treści ───────────────────────────────────────────────────────── */
+
+/* blokowe i nie szersze niż rodzic: bez odstępu pod obrazkiem (linia bazowa) */
+:where(img, picture, video, canvas, svg, iframe, embed, object) {
+	display: block;
+	max-width: 100%;
+}
+
+:where(img, video) {
+	/* zachowanie proporcji przy max-width */
+	height: auto;
+}
+
+/* ── zaznaczenie i wyróżnienie ─────────────────────────────────────────────── */
+
+:where(mark) {
+	/* żółte tło przeglądarki zastępuje kolor akcentu motywu */
+	color: inherit;
+	background-color: var(--theme-accent-soft);
+}
+
+
 ===== FILE: ./core/page/shell.css =====
 /*
  * @project-metadata
- * Path: core/page/shell.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./core/page/shell.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Bazowe style powłoki strony i mapy stron na stronie 404.
  */
 
 html,
 body {
-	background-color: #101116;
-	color: #cfcfd0;
-	color-scheme: dark;
+	background-color: var(--theme-bg);
+	color: var(--theme-fg);
+	color-scheme: var(--theme-scheme);
 }
 
 body {
 	margin: 0;
-	font-family: system-ui, sans-serif;
+	font-family: var(--font-sans);
 }
 
 .page {
-	max-width: 54rem;
+	max-width: var(--page-max-width);
 	margin: 0 auto;
 	padding: 2rem 1rem;
 }
 /* core/routes/not-found.tsx — mapa stron na stronie 404 */
-.mapa-stron {
+.sitemap {
 	line-height: 1.8;
 	& ul {
 		padding-inline-start: 1.5rem;
 	}
 }
-.mapa-stron-plik,
-.mapa-stron-folder {
-	color: #6b7280;
-	font-family: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+.sitemap-file,
+.sitemap-folder {
+	color: var(--theme-fg-muted);
+	font-family: var(--font-mono);
 	font-size: 0.85em;
 }
-.mapa-stron-plik {
+.sitemap-file {
 	margin-inline-start: 0.5rem;
 }
 
 
 ===== FILE: ./core/page/shell.tsx =====
-// @project-metadata
-// Path: core/page/shell.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/shell.tsx
+ * @module core/page/shell
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description PageShell: szkielet strony HTML (head, CSS w warstwach, import map, skrypty, nawigacja).
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -1056,6 +1721,9 @@ import { GuidebarShell, type SiteGuide } from "../routes/guidebar.tsx";
 import { Anchors } from "../routes/anchors.ts";
 import type { ImportMap } from "../config/importmap.ts";
 import { STICKY_BARS } from "./sticky-bars.ts";
+import { THEME_MODE } from "./theme-mode.ts";
+import { STICKY_HEADINGS, STICKY_HEADINGS_ROOT_ATTR } from "./sticky-headings.ts";
+import type { GuideBarAxis } from "../config/project.ts";
 import { BROWSER_START } from "../paths/package.ts";
 import { h } from "../preact/bridge.ts";
 import { DEV_ATTR, DevWarnings } from "./dev-notices.ts";
@@ -1079,14 +1747,28 @@ export interface PageShellProps {
 	children?: ComponentChildren;
 }
 
+/** Ustawienia szkieletu z ConfigTSXWEB.toml: [GuideBarAxis, StickyHeadings, GuideBarColPinned]. */
+export type ShellOptions = readonly [ guideBarAxis: GuideBarAxis, stickyHeadings: boolean, guideBarColPinned: boolean ];
+
+/** Domyślnie jak w DEFAULT_CONFIG; start.tsx ustawia je z ConfigTSXWEB.toml. */
+let shellOptions: ShellOptions = [ "Row", true, false ];
+
+/** Ustawia układ nawigacji i przyklejone nagłówki dla wszystkich stron (woła start.tsx po wczytaniu ustawień). */
+export function setShellOptions( options: ShellOptions ): void {
+	shellOptions = options;
+}
+
 export function PageShell( { title, language, css, katexCss, importMap, guide, address, headScript, dev = false, warnings = [], children }: PageShellProps ): VNode {
 	const { Provider } = Anchors();
+	const [ guideBarAxis, stickyHeadings, guideBarColPinned ] = shellOptions;
 	return (
-		<html lang={language} {...( dev ? { [DEV_ATTR]: "" } : {} )}>
+		<html lang={language} {...( dev ? { [DEV_ATTR]: "" } : {} )} {...( stickyHeadings ? { [STICKY_HEADINGS_ROOT_ATTR]: "" } : {} )}>
 			<head>
 				<meta charset="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<title>{title}</title>
+				{/* motyw jasny/ciemny przed CSS i treścią: bez mignięcia niewybranego motywu (core/page/theme-mode.ts) */}
+				<script dangerouslySetInnerHTML={{ __html: THEME_MODE }} />
 				<link rel="icon" href="/favicon.ico" />
 				{katexCss !== undefined && <link rel="stylesheet" href={katexCss} />}
 				{/* CSS strony w warstwach shell < element < fragment < layout < route (core/page/styles.ts); /styles.css poza warstwami wygrywa */}
@@ -1098,13 +1780,14 @@ export function PageShell( { title, language, css, katexCss, importMap, guide, a
 				/>
 				<script type="module" src={BROWSER_START} />
 				<script dangerouslySetInnerHTML={{ __html: STICKY_BARS }} />
+				{stickyHeadings && <script dangerouslySetInnerHTML={{ __html: STICKY_HEADINGS }} />}
 				{headScript !== undefined && <script dangerouslySetInnerHTML={{ __html: headScript }} />}
 			</head>
 			{/* świeży zbiór kotwic na każde renderowanie strony: unikalne id nagłówków */}
 			<body>
 				{dev && <DevWarnings warnings={warnings} />}
 				{/* nawigacja z eksportów `guide` stron (core/routes/guidebar.tsx); `address` otwiera gałąź bieżącej strony */}
-				<GuidebarShell guide={guide} address={address} />
+				<GuidebarShell guide={guide} address={address} axis={guideBarAxis} pinned={guideBarColPinned} />
 				<Provider value={new Set()}>{children}</Provider>
 			</body>
 		</html>
@@ -1113,11 +1796,15 @@ export function PageShell( { title, language, css, katexCss, importMap, guide, a
 
 
 ===== FILE: ./core/page/state.ts =====
-// @project-metadata
-// Path: core/page/state.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/state.ts
+ * @module core/page/state
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Stan gałęzi stron: sessionState, sygnał zapisany w sessionStorage.
+ */
 
 /**
  * Stan gałęzi stron: sygnał, którego wartość przetrwa przejście na inną stronę (sessionStorage).
@@ -1171,37 +1858,74 @@ export function sessionState<S extends StoredSignal<Json>>( moduleUrl: string, n
 
 
 ===== FILE: ./core/page/sticky-bars.ts =====
-// @project-metadata
-// Path: core/page/sticky-bars.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/sticky-bars.ts
+ * @module core/page/sticky-bars
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Skrypt przeglądarki: mierzy przyklejone paski [data-sticky-bar] i ustawia --sticky-bar-top, --sticky-bar-bottom.
+ */
 
 /**
  * Skrypt dla przeglądarki: sumy wysokości przyklejonych listew → zmienne CSS na <html>:
- *   [data-listwa="gora"] (np. nawigacja z core/routes/guidebar.tsx) → --listwa-gora
- *   [data-listwa="dol"]  (np. FootBar)  → --listwa-dol
+ *   [data-sticky-bar="top"] (np. nawigacja z core/routes/guidebar.tsx) → --sticky-bar-top
+ *   [data-sticky-bar="bottom"] (np. FootBar)  → --sticky-bar-bottom
  * Z nich Table liczy wiersze "fill…" (wysokość ekranu między listwami). ResizeObserver
  * odświeża wartości, gdy listwa zmieni wysokość (np. pojawi się pasek przewijania).
  */
 export const STICKY_BARS =
-	`(()=>{const r=document.documentElement;const measure=()=>{for(const s of["gora","dol"]){let h=0;for(const e of document.querySelectorAll('[data-listwa="'+s+'"]'))h+=e.getBoundingClientRect().height;r.style.setProperty("--listwa-"+s,h+"px");}};addEventListener("DOMContentLoaded",()=>{const o=new ResizeObserver(measure);for(const e of document.querySelectorAll("[data-listwa]"))o.observe(e,{box:"border-box"});measure();});})();`;
+	`(()=>{const r=document.documentElement;const measure=()=>{for(const s of["top","bottom"]){let h=0;for(const e of document.querySelectorAll('[data-sticky-bar="'+s+'"]'))h+=e.getBoundingClientRect().height;r.style.setProperty("--sticky-bar-"+s,h+"px");}};addEventListener("DOMContentLoaded",()=>{const o=new ResizeObserver(measure);for(const e of document.querySelectorAll("[data-sticky-bar]"))o.observe(e,{box:"border-box"});measure();});})();`;
+
+
+===== FILE: ./core/page/sticky-headings.ts =====
+/**
+ * @project-metadata
+ * @path ./core/page/sticky-headings.ts
+ * @module core/page/sticky-headings
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Skrypt przeglądarki: przyklejone nagłówki sekcji układają się jeden pod drugim (jak Sticky Scroll w edytorze).
+ */
+
+/** Atrybut elementu, który przykleja się u góry przy przewijaniu (nagłówek `Section`: `<header>` albo `<summary>`). */
+export const STICKY_HEADING_ATTR = "data-sticky-heading";
+
+/** Atrybut na <html>: przyklejone nagłówki są włączone (`StickyHeadings` w ConfigTSXWEB.toml). */
+export const STICKY_HEADINGS_ROOT_ATTR = "data-sticky-headings";
+
+/**
+ * Samo CSS (`position: sticky`) trzyma nagłówek, dopóki trwa jego sekcja. Skrypt dodaje tylko odstęp od góry:
+ * wysokość przyklejonych pasków u góry ([data-sticky-bar="top"]) + wysokości przyklejonych nagłówków sekcji nadrzędnych.
+ * Wynik trafia do zmiennej `--section-sticky-offset` na każdym nagłówku; ResizeObserver liczy ją od nowa, gdy coś zmieni wysokość.
+ * Bez JS wszystkie nagłówki kleją się pod paskami (zagnieżdżony zasłania wtedy rodzica).
+ */
+export const STICKY_HEADINGS =
+	`(()=>{const A="[${STICKY_HEADING_ATTR}]";const place=()=>{let top=0;for(const b of document.querySelectorAll('[data-sticky-bar="top"]'))top+=b.getBoundingClientRect().height;const all=[...document.querySelectorAll(A)];for(const h of all){let t=top;for(const a of all)if(a!==h&&a.parentElement.contains(h))t+=a.getBoundingClientRect().height;h.style.setProperty("--section-sticky-offset",t+"px");}};addEventListener("DOMContentLoaded",()=>{const o=new ResizeObserver(place);for(const e of document.querySelectorAll(A+',[data-sticky-bar="top"]'))o.observe(e);place();});})();`;
 
 
 ===== FILE: ./core/page/styles.ts =====
-// @project-metadata
-// Path: core/page/styles.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/page/styles.ts
+ * @module core/page/styles
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Składanie CSS strony z plików-rodzeństwa w warstwach kaskady (@layer) i wykrywanie osieroconych arkuszy.
+ */
 
 /**
  * CSS strony złożony z plików-rodzeństwa, w warstwach kaskady (od najsłabszej):
  *
- *   shell     core/page/shell.css (w paczce) — baza każdej strony
+ *   shell     core/page/theme.css (w paczce) — domyślne zmienne motywu (:root)
+ *             core/page/shell.css (w paczce) — baza każdej strony
  *             core/routes/guidebar.css (w paczce) — nawigacja każdej strony
- *   element   Tec, Tex, Title i elementy z paczki — części, których strona używa (core/page/parts.ts)
+ *   element   Tec, Tex i elementy z paczki — części, których strona używa (core/page/parts.ts)
  *             X.element(s).css, X.hydration.css, X.pipe(s).css — komponenty, których strona używa
+ *             X.<wyróżnik>.element(s).css itd. — dodatkowe arkusze tego samego komponentu (np. X.children-preset.elements.css)
  *   fragment  X.fragment(s).css                  — fragmenty, których strona używa
  *   layout    web/routes/…/_layout.css           — ramy gałęzi, od zewnętrznej do wewnętrznej
  *   route     web/routes/…/index.css             — tylko ta jedna strona
@@ -1216,7 +1940,10 @@ export const STICKY_BARS =
 
 import { codeText } from "./code-text.ts";
 import guidebarCss from "../routes/guidebar.css" with { type: "text" };
+import normalizeCss from "./normalize.css" with { type: "text" };
+import resetCss from "./reset.css" with { type: "text" };
 import pageCss from "./shell.css" with { type: "text" };
+import themeCss from "./theme.css" with { type: "text" };
 import { getPart, isPart, type PartAddress } from "./parts.ts";
 import { hostFs } from "../paths/fs.ts";
 import { inProject, projectRoot } from "../paths/project.ts";
@@ -1232,7 +1959,7 @@ const KINDS = [
 	file: RegExp,
 ])[];
 
-/** Ożywiany komponent: jego kod idzie do przeglądarki (infra/deno/sytax/partial-hydration-modules.ts). */
+/** Ożywiany komponent: jego kod idzie do przeglądarki (infra/deno/syntax/partial-hydration-modules.ts). */
 export const HYDRATION_FILE = /\.hydration\.tsx$/;
 
 /** Folder, którego serwer nie przetwarza, tylko podaje pliki takie, jakie są. */
@@ -1279,13 +2006,13 @@ export async function pageStyles(
 	const modules = used.filter(
 		( url ) => !isPart( url ) && inProjectOutsideAssets( url ),
 	);
-	/** CSS-rodzeństwo modułów strony, które należą do warstwy `w`. */
-	const siblingCss = ( w: "element" | "fragment" ) =>
-		Promise.all(
+	/** CSS-rodzeństwo modułów strony, które należą do warstwy `w`: X.<końcówka>.css i dodatkowe X.<wyróżnik>.<końcówka>.css. */
+	const siblingCss = async ( w: "element" | "fragment" ) =>
+		( await Promise.all(
 			modules
 				.filter( ( url ) => KINDS.some( ( [ layer, file ] ) => layer === w && file.test( url ) ) )
-				.map( ( url ) => readText( new URL( url.replace( /\.tsx$/, ".css" ) ) ) ),
-		);
+				.map( componentCss ),
+		) ).flat();
 	const parts = [
 		shellCss(),
 		layer( "element", [
@@ -1299,18 +2026,60 @@ export async function pageStyles(
 	return [ parts.filter( ( c ) => c !== "" ).join( "\n" ), usedParts ];
 }
 
-/** Kolejność warstw i baza każdej strony; cały CSS strony 404. */
-export const shellCss = (): string => `@layer shell, element, fragment, layout, route;\n${layer( "shell", [ pageCss, guidebarCss ] )}`;
+/** Wyłączone części warstwy `reset`: [CssDisabledNormalize, CssDisabledHardReset] z ConfigTSXWEB.toml. */
+export type ResetSwitches = readonly [ disabledNormalize: boolean, disabledHardReset: boolean ];
+
+/** Domyślnie oba pliki warstwy `reset` są włączone; start.tsx ustawia je z ConfigTSXWEB.toml. */
+let resetSwitches: ResetSwitches = [ false, false ];
+
+/** Ustawia, które pliki warstwy `reset` trafiają na strony (woła start.tsx po wczytaniu ustawień). */
+export function setResetSwitches( switches: ResetSwitches ): void {
+	resetSwitches = switches;
+}
+
+/**
+ * Kolejność warstw i baza każdej strony; cały CSS strony 404.
+ * Warstwa `reset` jest najsłabsza: kładzie podłogę (normalize.css, potem reset.css), na której budują wszystkie dalsze warstwy.
+ */
+export const shellCss = (): string => {
+	const [ disabledNormalize, disabledHardReset ] = resetSwitches;
+	return `@layer reset, shell, element, fragment, layout, route;\n${layer( "reset", [ disabledNormalize ? null : normalizeCss, disabledHardReset ? null : resetCss ] )}\n${
+		layer( "shell", [ themeCss, pageCss, guidebarCss ] )
+	}`;
+};
 
 /** CSS komponentów, fragmentów i ram bez rodzeństwa .tsx — ostrzeżenie przy starcie serwera. */
 export async function orphanCss(): Promise<string[]> {
 	return await orphanCssIn( new URL( projectRoot() ) );
 }
 
-/** CSS, który ma sens tylko obok pliku .tsx o tej samej nazwie. */
+/** CSS, który ma sens tylko obok pliku .tsx o tej samej nazwie (albo, dla X.<wyróżnik>.<końcówka>.css, obok X.<końcówka>.tsx). */
 const COMPONENT_CSS = /(?:\.(?:elements?|hydration|pipes?|fragments?)|^_layout)\.css$/;
 
-/** Pomijamy foldery ukryte i zaczynające się od „_” (np. trash/), dist/ i web/assets/. */
+/** Arkusz dodatkowy: [nazwa komponentu, wyróżnik, końcówka], np. "Section.children-preset.elements.css" → ["Section", "children-preset", "elements"]. */
+const EXTRA_CSS = /^([^.]+)\.([a-z0-9-]+)\.(elements?|hydration|pipes?|fragments?)\.css$/;
+
+/**
+ * Arkusze komponentu `url` (X.<końcówka>.tsx): najpierw X.<końcówka>.css, potem X.<wyróżnik>.<końcówka>.css w kolejności nazw.
+ * Arkusz z wyróżnikiem należy do X.<wyróżnik>.<końcówka>.tsx, jeśli taki plik istnieje — wtedy nie jest dodatkiem do X.
+ */
+async function componentCss( url: string ): Promise<(string | null)[]> {
+	const main = await readText( new URL( url.replace( /\.tsx$/, ".css" ) ) );
+	const fileName = decodeURIComponent( url.slice( url.lastIndexOf( "/" ) + 1 ) );
+	const [ , name = "", kind = "" ] = fileName.match( /^([^.]+)\.(elements?|hydration|pipes?|fragments?)\.tsx$/ ) ?? [];
+	if ( name === "" ) return [ main ];
+	const directory = new URL( "./", url );
+	const extras: string[] = [];
+	for await ( const entry of hostFs().readDir( directory ) ) {
+		const [ , extraName, , extraKind ] = entry.name.match( EXTRA_CSS ) ?? [];
+		if ( entry.isDirectory || extraName !== name || extraKind !== kind ) continue;
+		if ( await exists( new URL( encodeURIComponent( entry.name.replace( /\.css$/, ".tsx" ) ), directory ) ) ) continue;
+		extras.push( entry.name );
+	}
+	return [ main, ...( await Promise.all( extras.toSorted().map( ( n ) => readText( new URL( encodeURIComponent( n ), directory ) ) ) ) ) ];
+}
+
+/** Pomijamy foldery ukryte i zaczynające się od „_”, a także trash/, dist/ i web/assets/. */
 async function orphanCssIn( directory: URL ): Promise<string[]> {
 	const result: string[] = [];
 	for await ( const entry of hostFs().readDir( directory ) ) {
@@ -1318,13 +2087,19 @@ async function orphanCssIn( directory: URL ): Promise<string[]> {
 			const url = new URL( `${encodeURIComponent( entry.name )}/`, directory );
 			if (
 				/^[._]/.test( entry.name )
+				|| url.href === inProject( "trash/" ).href
 				|| url.href === inProject( "dist/" ).href
 				|| url.href === inProject( ASSETS ).href
 			) continue;
 			result.push( ...( await orphanCssIn( url ) ) );
 		} else if ( COMPONENT_CSS.test( entry.name ) ) {
 			const url = new URL( encodeURIComponent( entry.name ), directory );
-			if ( !( await exists( new URL( url.href.replace( /\.css$/, ".tsx" ) ) ) ) ) result.push( path( url.href ) );
+			const [ , extraName, , extraKind ] = entry.name.match( EXTRA_CSS ) ?? [];
+			const owners = [
+				url.href.replace( /\.css$/, ".tsx" ),
+				...( extraName === undefined ? [] : [ new URL( encodeURIComponent( `${extraName}.${extraKind}.tsx` ), directory ).href ] ),
+			];
+			if ( !( await Promise.all( owners.map( ( o ) => exists( new URL( o ) ) ) ) ).some( Boolean ) ) result.push( path( url.href ) );
 		}
 	}
 	return result;
@@ -1449,7 +2224,7 @@ async function exportNames( file: string ): Promise<string[]> {
 /** Ścieżka względem projektu, do komunikatów. */
 const path = ( url: string ) => url.startsWith( projectRoot() ) ? decodeURIComponent( url.slice( projectRoot().length ) ) : url;
 
-/** URL lokalnego modułu .ts/.tsx, część paczki (np. "@cis/tsx-web/elements/table") albo null (import map, https, jsr, json…). */
+/** URL lokalnego modułu .ts/.tsx, część paczki (np. "@cis/tsx-web/elements/universal/table" albo "@u/table") albo null (import map, https, jsr, json…). */
 function localModule( spec: string, importer: string ): string | null {
 	if ( isPart( spec ) ) return spec;
 	const url = spec.startsWith( "@/" ) ? inProject( spec.slice( 2 ) ) : spec.startsWith( "./" ) || spec.startsWith( "../" ) ? new URL( spec, importer ) : null;
@@ -1474,7 +2249,183 @@ function layer( name: string, parts: readonly (string | null)[] ): string {
 }
 
 
+===== FILE: ./core/page/theme-mode.ts =====
+/**
+ * @project-metadata
+ * @path ./core/page/theme-mode.ts
+ * @module core/page/theme-mode
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Skrypt dla przeglądarki: motyw jasny albo ciemny wybrany przełącznikiem w nawigacji, zapamiętany w localStorage.
+ */
+
+/** Klucz w localStorage z wyborem użytkownika: "light" albo "dark"; brak — jak system. */
+export const THEME_STORAGE_KEY = "tsx-web-theme";
+
+/** Atrybut przycisku, który przełącza motyw (przycisk rysuje core/routes/guidebar.tsx). */
+export const THEME_TOGGLE_ATTR = "data-theme-toggle";
+
+/**
+ * Skrypt w <head>, przed treścią strony, więc strona od razu ma zapamiętany motyw (bez mignięcia drugiego).
+ *
+ * - Wybór z localStorage → `data-theme` na <html>; zmienne motywu reagują na niego w core/page/theme.css.
+ * - Klik w `[data-theme-toggle]` ustawia motyw przeciwny do tego, który widać teraz (także gdy dotąd był systemowy).
+ * - localStorage w try/catch: bywa niedostępny (np. tryb prywatny); wtedy wybór działa tylko do przeładowania.
+ */
+export const THEME_MODE = `(()=>{const r=document.documentElement;const k=${
+	JSON.stringify( THEME_STORAGE_KEY )
+};try{const t=localStorage.getItem(k);if(t==="light"||t==="dark")r.dataset.theme=t;}catch{}document.addEventListener("click",e=>{if(!(e.target instanceof Element)||!e.target.closest("[${THEME_TOGGLE_ATTR}]"))return;const now=r.dataset.theme??(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");const next=now==="dark"?"light":"dark";r.dataset.theme=next;try{localStorage.setItem(k,next);}catch{}});})();`;
+
+
+===== FILE: ./core/page/theme.css =====
+/*
+ * @project-metadata
+ * @path ./core/page/theme.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Domyślne zmienne motywu (kolory, typografia, układ, kod) dziedziczone przez komponenty.
+ */
+
+:root {
+	/*
+	 * motyw jasny i ciemny: light-dark(jasny, ciemny) wybiera wartość według color-scheme strony.
+	 * --theme-scheme: "light dark" — jak system; [data-theme="light"|"dark"] na <html> ustawia przełącznik w nawigacji (core/page/theme-mode.ts)
+	 */
+	--theme-scheme: light dark;
+
+	/* baza motywu — wystarczy zmienić te wartości, żeby przestawić całą stronę */
+	--theme-bg: light-dark(#f7f8fa, #0f1117);
+	--theme-fg: light-dark(#2b2f36, #c9cbd1);
+	--theme-fg-strong: light-dark(#15181d, #e6e7ea);
+	--theme-fg-bright: light-dark(#000000, #ffffff);
+	--theme-fg-nav: light-dark(#5b6170, #9a9ba3);
+	--theme-fg-muted: light-dark(#6b7280, #6b7280);
+	--theme-accent: light-dark(#2f6fdb, #5b8def);
+	--theme-scrollbar: light-dark(#c5c9d2, #3a3d4a);
+	/* zmiany w tekście: dodane (<ins>) i usunięte (<del>, falista linia <u>) */
+	--theme-added: light-dark(#1a7f37, #3fb950);
+	--theme-removed: light-dark(#cf222e, #f85149);
+
+	/* kolory pochodne — wyliczane automatycznie z bazy */
+	--theme-glass: color-mix(in srgb, var(--theme-bg) 75%, transparent);
+	--theme-surface: color-mix(in srgb, var(--theme-fg-strong) 4%, transparent);
+	--theme-surface-hover: color-mix(in srgb, var(--theme-fg-strong) 6%, transparent);
+	--theme-border: color-mix(in srgb, var(--theme-fg-strong) 8%, transparent);
+	--theme-accent-soft: color-mix(in srgb, var(--theme-accent) 14%, transparent);
+	--theme-accent-bg: color-mix(in srgb, var(--theme-accent) 22%, transparent);
+	--theme-accent-border: color-mix(in srgb, var(--theme-accent) 45%, transparent);
+	--theme-resize: color-mix(in srgb, var(--theme-fg) 20%, transparent);
+	--theme-resize-hover: color-mix(in srgb, var(--theme-fg) 45%, transparent);
+
+	/* typografia, układ i detale */
+	--font-sans: system-ui, sans-serif;
+	--font-mono: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+	--page-max-width: 54rem;
+	--blur-glass: blur(12px) saturate(1.4);
+	--radius-sm: 0.25rem;
+	--radius-md: 0.3rem;
+	--radius-lg: 0.5rem;
+	--radius-pill: 999px;
+	--transition-fast: 0.15s;
+
+	/* nagłówki (Section): domyślny rozmiar grupy nagłówka dla poziomów 1–6 (7+ jak 6) */
+	--heading-size-1: 2em;
+	--heading-size-2: 1.5em;
+	--heading-size-3: 1.17em;
+	--heading-size-4: 1em;
+	--heading-size-5: 0.83em;
+	--heading-size-6: 0.67em;
+	/* nagłówki (Section): części nagłówka względem tytułu (tytuł = 1) */
+	--heading-tag-scale: 0.6;
+	--heading-subtitle-scale: 0.65;
+	--heading-note-scale: 0.45;
+	/* nagłówki (Section): odstęp nad i pod grupą nagłówka w em, czyli względem jej rozmiaru (większy nagłówek → większy odstęp); nad > pod */
+	--heading-space-before: 1.2em;
+	--heading-space-after: 0.4em;
+	/* nagłówki (Section): wcięcie wszystkich tytułów — miejsce na kotwicę „#”, także gdy jej nie ma; w rem, żeby tytuły każdego poziomu zaczynały się w tej samej linii */
+	--heading-anchor-gutter: 1.5rem;
+	/* przyklejone nagłówki sekcji (StickyHeadings): tło pod nagłówkiem, żeby treść pod nim nie prześwitywała */
+	--section-sticky-bg: var(--theme-glass);
+	/* nawigacja w układzie "Col" (GuideBarAxis): szerokość kolumny, wcięcie poziomów drzewa, odstęp przycisków od rogu okna */
+	--guidebar-column-width: 18rem;
+	--guidebar-tree-indent: 0.9rem;
+	--guidebar-float-inset: 0.6rem;
+	/* sekcje (Section z railGuide): pionowa kreska przy treści i stopce — grubość i kolor domyślny (railColor nadpisuje kolor) */
+	--section-rail-width: 4px;
+	--section-rail-color: var(--theme-border);
+	/* odstęp między kreską sekcji a kreską sekcji zagnieżdżonej (= wcięcie treści i stopki przy railGuide) */
+	--section-rail-gap: 0.75rem;
+	/* odstęp treści i stopki od kreski przy railGuide (od lewej krawędzi kreski); sekcje zagnieżdżone z kreską i tak trzymają --section-rail-gap */
+	--section-rail-padding: 1.35rem;
+	/* akapity w treści i stopce sekcji (Section): interlinia, odstęp nad i pod akapitem, wcięcie pierwszej linii */
+	--section-paragraph-line-height: 1.8;
+	--section-paragraph-space: 6px;
+	--section-paragraph-indent: 2em;
+	/* treść sekcji (Section.children-preset.elements.css): odstęp nad i pod blokami (cytat, ramka, tabela, kod, linia) */
+	--section-block-space: 1em;
+	/* treść sekcji: wcięcie list (<ul>, <ol>, <menu>) */
+	--section-list-indent: 1.6em;
+	/* treść sekcji: wcięcie opisu w słowniku (<dd>) pod terminem (<dt>); w em, więc rośnie z czcionką (2.5em = 40px przy 16px, jak domyślnie w przeglądarkach) */
+	--section-definition-indent: 2.5em;
+	/* treść sekcji: cytat blokowy — odsunięcie tekstu od kreski i grubość kreski */
+	--section-quote-indent: 1em;
+	--section-quote-border-width: 3px;
+	/* treść sekcji: cudzysłowy <q> — zewnętrzne, potem wewnętrzne (cytat w cytacie); polskie „…” i »…« */
+	--section-quotes: "„" "”" "»" "«";
+	/* treść sekcji: podpis <figcaption> i <caption> względem tekstu (tekst = 1) */
+	--section-caption-scale: 0.9;
+	/* treść sekcji: odstęp w komórkach <th>/<td> */
+	--section-cell-padding: 0.4em 0.75em;
+	/* treść sekcji: okno <dialog> — cień i przyciemnienie tła pod oknem modalnym */
+	--section-dialog-shadow: 0 0.5rem 2rem color-mix(in srgb, #000000 30%, transparent);
+	--section-dialog-backdrop: color-mix(in srgb, #000000 45%, transparent);
+
+	/* kod (Tec) i kolorowanie składni (highlight.js): light-dark(jasny, ciemny) */
+	--code-bg: light-dark(#eceef2, #21232c);
+	--code-fg: light-dark(#1f2328, #e4e4e6);
+	--code-fg-hover: light-dark(#0a7c5a, #a2f2d8);
+	--code-keyword: light-dark(#cf222e, #569cd6);
+	--code-type: light-dark(#953800, #4ec9b0);
+	--code-function: light-dark(#8250df, #dcdcaa);
+	--code-attr: light-dark(#0550ae, #9cdcfe);
+	--code-string: light-dark(#0a3069, #ce9178);
+	--code-number: light-dark(#0550ae, #b5cea8);
+	--code-regexp: light-dark(#116329, #d16969);
+	--code-meta: light-dark(#8250df, #c586c0);
+	--code-selector: light-dark(#6639ba, #d7ba7d);
+	--code-comment: light-dark(#6e7781, #6a9955);
+	/* kod (Tec): blok przycięty (widthTrim) — odstęp między blokami w rzędzie, wliczony w podaną szerokość */
+	--code-block-trim-gap: 0.5rem;
+}
+
+/* wybór z przełącznika w nawigacji (core/page/theme-mode.ts); bez wyboru — jak system */
+:root[data-theme="light"] {
+	--theme-scheme: light;
+}
+:root[data-theme="dark"] {
+	--theme-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--transition-fast: 0s;
+	}
+}
+
+
 ===== FILE: ./core/paths/fs.ts =====
+/**
+ * @project-metadata
+ * @path ./core/paths/fs.ts
+ * @module core/paths/fs
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description HostFs: interfejs dostępu do plików, niezależny od środowiska (Deno, przeglądarka).
+ */
+
 export interface DirEntry {
 	readonly name: string;
 	readonly isFile: boolean;
@@ -1507,11 +2458,15 @@ export function hostFs(): HostFs {
 
 
 ===== FILE: ./core/paths/import-file.ts =====
-// @project-metadata
-// Path: core/paths/import-file.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/paths/import-file.ts
+ * @module core/paths/import-file
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Wczytuje moduł projektu (strony, ramy, części) spod adresu file://.
+ */
 
 /**
  * Wczytuje moduł projektu (strony, ramy, części) spod adresu file://…
@@ -1529,11 +2484,15 @@ export function importFile<T>( file: URL ): Promise<T> {
 
 
 ===== FILE: ./core/paths/package.ts =====
-// @project-metadata
-// Path: core/paths/package.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/paths/package.ts
+ * @module core/paths/package
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Położenie paczki na dysku albo w sieci i adres skryptu startowego dla przeglądarki.
+ */
 
 /**
  * Położenie paczki na dysku albo w sieci i na stronie.
@@ -1567,11 +2526,15 @@ export const isLocal = ( file: string ): boolean => file.startsWith( projectRoot
 
 
 ===== FILE: ./core/paths/project.ts =====
-// @project-metadata
-// Path: core/paths/project.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/paths/project.ts
+ * @module core/paths/project
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Katalog projektu (adres file:///…/) i adresy względem niego.
+ */
 
 /**
  * Katalog projektu (adres file:///…/ z ukośnikiem na końcu). Silnik leży w paczce, a nie obok strony,
@@ -1597,57 +2560,49 @@ export const inProject = ( path: string ): URL => new URL( path, projectRoot() )
 ===== FILE: ./core/pipes/Tec.pipe.css =====
 /*
  * @project-metadata
- * Path: core/pipes/Tec.pipe.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./core/pipes/Tec.pipe.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style rury i komponentu Tec oraz kolorowania składni highlight.js.
  */
 
 /* Tec.pipe.tsx — kod wyświetlany dosłownie */
 .tec {
-	/* tło kodu: odrobinę jaśniejsze od tła strony (#101116), żeby kod się wyróżniał */
-	--tec-tlo: #21232c;
-	--tec-tekst: #e4e4e6;
-	--tec-tekst-hover-actio: #a2f2d8;
-	font-family: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+	font-family: var(--font-mono);
 	font-size: 0.9em;
 	tab-size: 2;
-	color: var(--tec-tekst);
-	background-color: var(--tec-tlo);
+	color: var(--code-fg);
+	background-color: var(--code-bg);
 	&:hover,
 	&:active {
-		color: var(--tec-tekst-hover-actio);
+		color: var(--code-fg-hover);
 	}
 }
 code.tec {
 	/* w linii: zachowane spacje, łamanie długich fragmentów */
 	padding: 0.1em 0.6em;
-	border-radius: 0.3rem;
-	white-space: pre-wrap;
-	/* po złamaniu wiersza każdy kawałek ma własne tło, zaokrąglenie i margines */
-	-webkit-box-decoration-break: clone;
-	box-decoration-break: clone;
+	border-radius: var(--radius-md);
 }
-pre.tec-blok {
+pre.tec-block {
 	/* blok: dokładne odstępy i znaki nowej linii, przewijanie w poziomie zamiast łamania */
 	margin-block: 0.75rem;
 	padding: 0.85rem 1.1rem;
-	border-radius: 0.5rem;
+	border-radius: var(--radius-lg);
 	line-height: 1.5;
 	overflow-x: auto;
 }
-pre.tec-blok code {
+pre.tec-block code {
 	font: inherit;
 }
-pre.tec-blok.tec-przyciety {
+pre.tec-block.tec-trimmed {
 	/* widthTrim="50%": blok staje w rzędzie obok sąsiednich; odstęp jest wliczony w podaną szerokość,
 	   więc 2 × 50% (albo 60% + 40%) mieści się w jednym rzędzie, a kolejne bloki przechodzą do następnego */
-	--tec-odstep: 0.5rem;
 	display: inline-block;
 	vertical-align: top;
 	box-sizing: border-box;
-	width: calc(var(--tec-szerokosc) - var(--tec-odstep));
-	margin-inline: calc(var(--tec-odstep) / 2);
+	width: calc(var(--tec-width) - var(--code-block-trim-gap));
+	margin-inline: calc(var(--code-block-trim-gap) / 2);
 }
 
 /* kolorowanie składni (Tec z lang="…"; klasy nadaje highlight.js) */
@@ -1657,60 +2612,64 @@ pre.tec-blok.tec-przyciety {
 .tec .hljs-variable.language_,
 .tec .hljs-tag,
 .tec .hljs-name {
-	color: #569cd6;
+	color: var(--code-keyword);
 }
 .tec .hljs-built_in,
 .tec .hljs-type,
 .tec .hljs-title.class_,
 .tec .hljs-title.class_.inherited__ {
-	color: #4ec9b0;
+	color: var(--code-type);
 }
 .tec .hljs-title,
 .tec .hljs-title.function_ {
-	color: #dcdcaa;
+	color: var(--code-function);
 }
 .tec .hljs-attr,
 .tec .hljs-attribute,
 .tec .hljs-property,
 .tec .hljs-variable,
 .tec .hljs-params {
-	color: #9cdcfe;
+	color: var(--code-attr);
 }
 .tec .hljs-string {
-	color: #ce9178;
+	color: var(--code-string);
 }
 .tec .hljs-subst {
 	/* ${…} w szablonie: zwykły kolor kodu */
-	color: var(--tec-tekst);
+	color: var(--code-fg);
 }
 .tec .hljs-number {
-	color: #b5cea8;
+	color: var(--code-number);
 }
 .tec .hljs-regexp {
-	color: #d16969;
+	color: var(--code-regexp);
 }
 .tec .hljs-meta,
 .tec .hljs-keyword.control_ {
-	color: #c586c0;
+	color: var(--code-meta);
 }
 .tec .hljs-selector-class,
 .tec .hljs-selector-id,
 .tec .hljs-selector-tag {
-	color: #d7ba7d;
+	color: var(--code-selector);
 }
 .tec .hljs-comment,
 .tec .hljs-quote {
-	color: #6a9955;
+	color: var(--code-comment);
 	font-style: italic;
 }
 
 
 ===== FILE: ./core/pipes/Tec.pipe.tsx =====
-// @project-metadata
-// Path: core/pipes/Tec.pipe.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/pipes/Tec.pipe.tsx
+ * @module core/pipes/Tec.pipe
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Rura Tec: kod w linii i bloki kodu z kolorowaniem składni (highlight.js), na serwerze i w przeglądarce.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -1818,8 +2777,8 @@ export function Tec( { children, block = false, lang, widthTrim }: TecProps ): V
 			? <code class={className}>{children}</code>
 			: <code class={cx( className, language )} dangerouslySetInnerHTML={{ __html: providedHljs().highlight( children, { language: lang, ignoreIllegals: true } ).value }} />;
 	if ( !block ) return code( "tec" );
-	if ( widthTrim === undefined ) return <pre class="tec tec-blok">{code(undefined)}</pre>;
-	return <pre class="tec tec-blok tec-przyciety" style={`--tec-szerokosc: ${widthTrim}`}>{code(undefined)}</pre>;
+	if ( widthTrim === undefined ) return <pre class="tec tec-block">{code(undefined)}</pre>;
+	return <pre class="tec tec-block tec-trimmed" style={`--tec-width: ${widthTrim}`}>{code(undefined)}</pre>;
 }
 
 /** Funkcja-tag szablonu: `` tag`…` `` daje węzeł JSX. */
@@ -1882,19 +2841,24 @@ export function dedent( text: string ): string {
 ===== FILE: ./core/pipes/Tex.pipe.css =====
 /*
  * @project-metadata
- * Path: core/pipes/Tex.pipe.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./core/pipes/Tex.pipe.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Arkusz stylów rury i komponentu Tex.
  */
 
 
 ===== FILE: ./core/pipes/Tex.pipe.tsx =====
-// @project-metadata
-// Path: core/pipes/Tex.pipe.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/pipes/Tex.pipe.tsx
+ * @module core/pipes/Tex.pipe
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Rura Tex: wzory matematyczne w linii i w bloku (KaTeX), tylko na serwerze.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -1947,11 +2911,15 @@ export const texBlock = ( s: TemplateStringsArray, ...w: unknown[] ): VNode => <
 
 
 ===== FILE: ./core/pipes/libraries.ts =====
-// @project-metadata
-// Path: core/pipes/libraries.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/pipes/libraries.ts
+ * @module core/pipes/libraries
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Biblioteki podane przez projekt silnikowi (highlight.js, KaTeX): provide* i provided*.
+ */
 
 /**
  * Biblioteki podane przez projekt: highlight.js dla Tec i KaTeX dla Tex.
@@ -1993,11 +2961,15 @@ export function providedKatex(): ProvidedKatex {
 
 
 ===== FILE: ./core/preact/bridge.ts =====
-// @project-metadata
-// Path: core/preact/bridge.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/preact/bridge.ts
+ * @module core/preact/bridge
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Most do Preact: h, Fragment i funkcje Preact używane przez silnik.
+ */
 
 /**
  * Preact podany przez projekt — jedyne miejsce, przez które silnik, pipes i elementy go używają.
@@ -2048,13 +3020,13 @@ type Attributes = Readonly<Record<string, unknown>>;
 export function h( component: unknown, props: object | null, ...children: ComponentChildren[] ): VNode {
 	return preact().h( component, props, ...children );
 }
-// Przestrzeń JSX dla plików .tsx paczki: nazwy znaczników są sprawdzane, ich atrybuty nie.
+// Przestrzeń JSX dla plików .tsx paczki: nazwy znaczników HTML i SVG są sprawdzane, ich atrybuty nie.
 export declare namespace h {
 	namespace JSX {
 		type Element = VNode;
 		// deno-lint-ignore no-explicit-any
-		type ElementType = keyof HTMLElementTagNameMap | FunctionComponent<any>;
-		type IntrinsicElements = { [Z in keyof HTMLElementTagNameMap]: Attributes };
+		type ElementType = keyof HTMLElementTagNameMap | keyof SVGElementTagNameMap | FunctionComponent<any>;
+		type IntrinsicElements = { [Z in keyof HTMLElementTagNameMap | keyof SVGElementTagNameMap]: Attributes };
 		interface ElementChildrenAttribute {
 			children: unknown;
 		}
@@ -2077,11 +3049,15 @@ export function lazyContext<T>( defaultValue: T ): () => Context<T> {
 
 
 ===== FILE: ./core/preact/types.ts =====
-// @project-metadata
-// Path: core/preact/types.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/preact/types.ts
+ * @module core/preact/types
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Własne typy silnika zgodne strukturalnie z typami Preact 11.
+ */
 
 /**
  * Własne typy silnika zgodne strukturalnie z typami Preact 11.
@@ -2125,11 +3101,15 @@ export interface Context<T> {
 
 
 ===== FILE: ./core/routes/anchors.ts =====
-// @project-metadata
-// Path: core/routes/anchors.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/anchors.ts
+ * @module core/routes/anchors
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Kotwice (#id) nagłówków jednej strony: unikalne id.
+ */
 
 import { lazyContext } from "../preact/bridge.ts";
 import type { ComponentChildren, Context } from "../preact/types.ts";
@@ -2181,11 +3161,15 @@ export function textOf( children: ComponentChildren ): string {
 
 
 ===== FILE: ./core/routes/branch-files.ts =====
-// @project-metadata
-// Path: core/routes/branch-files.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/branch-files.ts
+ * @module core/routes/branch-files
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Pliki o danej nazwie w folderze strony i w folderach nad nim, aż do web/routes/.
+ */
 
 import { hostFs } from "../paths/fs.ts";
 import { inProject } from "../paths/project.ts";
@@ -2210,13 +3194,46 @@ export async function branchFiles( pageFile: URL, name: string ): Promise<URL[]>
 }
 
 
+===== FILE: ./core/routes/clusters.ts =====
+/**
+ * @project-metadata
+ * @path ./core/routes/clusters.ts
+ * @module core/routes/clusters
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Pliki _cluster.ts w web/routes/: nazwy grup nawigacji, które nie są stronami.
+ */
+
+/**
+ * Plik z nazwą grupy bez własnej strony. Może leżeć w dowolnym folderze web/routes/ (zwykle w folderze grupy);
+ * o tym, którą grupę nazywa, decyduje jego `pos`, a nie folder:
+ *
+ *   // web/routes/elements/_cluster.ts
+ *   import { RoutesCluster } from "@cis/tsx-web/routes/guidebar";
+ *   export const cluster = RoutesCluster( { pos: "B", name: "Elementy", tag: "2" } );
+ */
+import { hostFs } from "../paths/fs.ts";
+
+export const CLUSTER_FILE = "_cluster.ts";
+
+/** Wszystkie pliki _cluster.ts pod `directory`; foldery zaczynające się od „_” są pomijane (jak przy szukaniu stron). */
+export async function* findClusters( directory: URL ): AsyncGenerator<URL> {
+	for await ( const entry of hostFs().readDir( directory ) ) {
+		if ( entry.isFile && entry.name === CLUSTER_FILE ) yield new URL( CLUSTER_FILE, directory );
+		else if ( entry.isDirectory && !entry.name.startsWith( "_" ) ) yield* findClusters( new URL( `${encodeURIComponent( entry.name )}/`, directory ) );
+	}
+}
+
+
 ===== FILE: ./core/routes/guidebar.css =====
 /*
  * @project-metadata
- * Path: core/routes/guidebar.css
- * Author: Jan Roman Cisowski
- * ORCID: https://orcid.org/0009-0009-2907-3792
- * Repository: https://github.com/mod-by-cis/tsx-web
+ * @path ./core/routes/guidebar.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style dyspozytora (guidebar): belka główna i belki otwartej gałęzi.
  */
 
 /* core/routes/guidebar.tsx — nawigacja: belka główna i belki otwartej gałęzi pod nią */
@@ -2224,16 +3241,17 @@ export async function branchFiles( pageFile: URL, name: string ): Promise<URL[]>
 	position: sticky;
 	top: 0;
 	z-index: 100;
-	/* szerokość treści strony (.page: 54rem i po 1rem odstępu na wąskim ekranie) */
-	width: min(54rem, 100% - 2rem);
+	/* szerokość treści strony (.page: --page-max-width i po 1rem odstępu na wąskim ekranie) */
+	width: min(var(--page-max-width), 100% - 2rem);
 	margin-inline: auto;
 	/* półprzezroczyste tło strony + rozmycie treści przewijanej pod nawigacją */
-	background-color: rgb(16 17 22 / 0.75);
-	backdrop-filter: blur(12px) saturate(1.4);
-	border-bottom: 1px solid rgb(255 255 255 / 0.08);
+	background-color: var(--theme-glass);
+	-webkit-backdrop-filter: var(--blur-glass);
+	backdrop-filter: var(--blur-glass);
+	border-bottom: 1px solid var(--theme-border);
 }
 
-.guidebar-belka {
+.guidebar-bar {
 	display: flex;
 	flex-direction: row;
 	gap: 0.25rem;
@@ -2241,10 +3259,10 @@ export async function branchFiles( pageFile: URL, name: string ): Promise<URL[]>
 	white-space: nowrap;
 	padding: 0.5rem 1rem;
 	/* każdy poziom niżej trochę jaśniejszy; otwarta zakładka ma kolor belki pod nią */
-	background-color: rgb(255 255 255 / calc(var(--glebokosc, 0) * 0.04));
+	background-color: color-mix(in srgb, var(--theme-fg-strong) calc(var(--guidebar-depth, 0) * 4%), transparent);
 	/* cienki ciemny pasek przewijania; dojechanie do końca belki nie przewija strony */
 	scrollbar-width: thin;
-	scrollbar-color: #3a3d4a transparent;
+	scrollbar-color: var(--theme-scrollbar) transparent;
 	overscroll-behavior-x: contain;
 	/* przy przewijaniu belka zatrzymuje się na początku elementu */
 	scroll-snap-type: x proximity;
@@ -2260,59 +3278,271 @@ export async function branchFiles( pageFile: URL, name: string ): Promise<URL[]>
 		scroll-snap-align: start;
 		padding: 0.35rem 0.8rem;
 		border: 0;
-		border-radius: 999px;
+		border-radius: var(--radius-pill);
 		background: none;
-		color: #9a9ba3;
+		color: var(--theme-fg-nav);
 		font: inherit;
 		font-size: 0.9rem;
 		font-weight: 500;
 		text-decoration: none;
 		cursor: pointer;
-		transition: color 0.15s, background-color 0.15s;
+		transition: color var(--transition-fast), background-color var(--transition-fast);
 	}
 	& a:hover,
 	& button:hover {
-		color: #e4e4e6;
-		background-color: rgb(255 255 255 / 0.06);
+		color: var(--theme-fg-strong);
+		background-color: var(--theme-surface-hover);
 	}
 	& a:focus-visible,
 	& button:focus-visible {
-		outline: 2px solid #4f85d8;
+		outline: 2px solid var(--theme-accent);
 		outline-offset: -2px;
 	}
 	/* bieżąca strona */
 	& [aria-current="page"] {
-		color: #fff;
-		background-color: rgb(79 133 216 / 0.22);
-		box-shadow: inset 0 0 0 1px rgb(79 133 216 / 0.45);
+		color: var(--theme-fg-bright);
+		background-color: var(--theme-accent-bg);
+		box-shadow: inset 0 0 0 1px var(--theme-accent-border);
 	}
 	/* otwarta grupa: zakładka zlana z belką pod nią (sięga do dolnej krawędzi swojej belki) */
-	& .guidebar-otwarty,
-	& .guidebar-otwarty:hover {
+	& .guidebar-open,
+	& .guidebar-open:hover {
 		margin-bottom: -0.5rem;
 		padding-bottom: calc(0.35rem + 0.5rem);
-		border-radius: 0.5rem 0.5rem 0 0;
-		color: #e4e4e6;
-		background-color: rgb(255 255 255 / 0.04);
+		border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+		color: var(--theme-fg-strong);
+		background-color: var(--theme-surface);
 	}
-	& .guidebar-otwarty[aria-current="page"] {
-		color: #fff;
+	& .guidebar-open[aria-current="page"] {
+		color: var(--theme-fg-bright);
 	}
 }
+/* przełącznik motywu (core/routes/guidebar.tsx → ThemeToggle): na końcu belki głównej; ikona to motyw, na który przełączy */
+.guidebar-bar > .guidebar-theme {
+	display: inline-flex;
+	align-items: center;
+	margin-inline-start: auto;
+	padding-inline: 0.6rem;
+}
+.guidebar-theme > svg {
+	inline-size: 1.1rem;
+	block-size: 1.1rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+/* motyw jasny (wybrany albo systemowy): księżyc */
+.guidebar-theme-sun {
+	display: none;
+}
+/* motyw ciemny wybrany przełącznikiem: słońce */
+:root[data-theme="dark"] .guidebar-theme-sun {
+	display: block;
+}
+:root[data-theme="dark"] .guidebar-theme-moon {
+	display: none;
+}
+/* motyw ciemny z systemu, gdy nic nie wybrano: słońce */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) .guidebar-theme-sun {
+		display: block;
+	}
+	:root:not([data-theme]) .guidebar-theme-moon {
+		display: none;
+	}
+}
+
+/*
+ * układ "Col" (GuideBarAxis w ConfigTSXWEB.toml): przyciski menu i motywu pływają w prawym górnym rogu,
+ * a kolumna z drzewem stron wysuwa się z lewej nad treścią (nie przesuwa jej)
+ */
+.guidebar-float {
+	position: fixed;
+	z-index: 120;
+	inset-block-start: var(--guidebar-float-inset);
+	inset-inline-end: var(--guidebar-float-inset);
+	display: flex;
+	gap: 0.25rem;
+	padding: 0.25rem;
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-pill);
+	background-color: var(--theme-glass);
+	-webkit-backdrop-filter: var(--blur-glass);
+	backdrop-filter: var(--blur-glass);
+
+	& > button {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.4rem 0.55rem;
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: none;
+		color: var(--theme-fg-nav);
+		cursor: pointer;
+		transition: color var(--transition-fast), background-color var(--transition-fast);
+	}
+	& > button:hover,
+	& > .guidebar-menu[aria-expanded="true"] {
+		color: var(--theme-fg-strong);
+		background-color: var(--theme-surface-hover);
+	}
+	& > button:focus-visible {
+		outline: 2px solid var(--theme-accent);
+		outline-offset: -2px;
+	}
+	& > .guidebar-menu > svg {
+		inline-size: 1.1rem;
+		block-size: 1.1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+	}
+}
+
+.guidebar-column {
+	position: fixed;
+	z-index: 110;
+	inset-block: 0;
+	inset-inline-start: 0;
+	inline-size: min(var(--guidebar-column-width), 100vw - 4rem);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 1rem 0.75rem;
+	border-inline-end: 1px solid var(--theme-border);
+	background-color: var(--theme-glass);
+	-webkit-backdrop-filter: var(--blur-glass);
+	backdrop-filter: var(--blur-glass);
+	scrollbar-width: thin;
+	scrollbar-color: var(--theme-scrollbar) transparent;
+	font-size: 0.9rem;
+
+	&[hidden] {
+		display: none;
+	}
+
+	& a,
+	& .guidebar-tree-group {
+		display: block;
+		padding: 0.3rem 0.6rem;
+		border-radius: var(--radius-md);
+		color: var(--theme-fg-nav);
+		font-weight: 500;
+		text-decoration: none;
+		transition: color var(--transition-fast), background-color var(--transition-fast);
+	}
+	& a:hover {
+		color: var(--theme-fg-strong);
+		background-color: var(--theme-surface-hover);
+	}
+	& a:focus-visible,
+	& summary:focus-visible {
+		outline: 2px solid var(--theme-accent);
+		outline-offset: -2px;
+	}
+	/* bieżąca strona */
+	& [aria-current="page"] {
+		color: var(--theme-fg-bright);
+		background-color: var(--theme-accent-bg);
+		box-shadow: inset 0 0 0 1px var(--theme-accent-border);
+	}
+	& .guidebar-sitemap {
+		flex: 1;
+	}
+}
+/* głowa kolumny: mapa stron, a w prawym górnym rogu pinezka */
+.guidebar-column-head {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-block-end: 0.5rem;
+}
+.guidebar-pin {
+	display: inline-flex;
+	padding: 0.35rem;
+	border: 0;
+	border-radius: var(--radius-pill);
+	background: none;
+	color: var(--theme-fg-muted);
+	cursor: pointer;
+	transition: color var(--transition-fast), background-color var(--transition-fast);
+
+	&:hover {
+		color: var(--theme-fg-strong);
+		background-color: var(--theme-surface-hover);
+	}
+	&:focus-visible {
+		outline: 2px solid var(--theme-accent);
+		outline-offset: -2px;
+	}
+	/* przypięta: pinezka w kolorze akcentu i wypełniona */
+	&[aria-pressed="true"] {
+		color: var(--theme-accent);
+	}
+	& > svg {
+		inline-size: 1.1rem;
+		block-size: 1.1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linejoin: round;
+		stroke-linecap: round;
+	}
+	&[aria-pressed="true"] > svg > path:first-child {
+		fill: currentColor;
+	}
+}
+/* przypięta kolumna: przycisk menu zbędny, a na szerokim ekranie treść odsuwa się w prawo o szerokość kolumny */
+:root:has(.guidebar-column[data-pinned]) .guidebar-menu {
+	display: none;
+}
+@media (min-width: 48rem) {
+	:root:has(.guidebar-column[data-pinned]) body {
+		padding-inline-start: var(--guidebar-column-width);
+	}
+}
+/* drzewo: każdy poziom niżej wcięty; grupa (details) ze znacznikiem rozwinięcia */
+.guidebar-tree {
+	list-style: none;
+
+	& .guidebar-tree {
+		padding-inline-start: var(--guidebar-tree-indent);
+	}
+	& summary {
+		display: list-item;
+		list-style: disclosure-closed outside;
+		margin-inline-start: 1em;
+		color: var(--theme-fg-muted);
+		cursor: pointer;
+	}
+	& details[open] > summary {
+		list-style-type: disclosure-open;
+	}
+	& summary > :is(a, .guidebar-tree-group) {
+		display: inline-block;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.guidebar-belka a,
-	.guidebar-belka button {
+	.guidebar-bar a,
+	.guidebar-bar button {
 		transition: none;
 	}
 }
 
 
 ===== FILE: ./core/routes/guidebar.tsx =====
-// @project-metadata
-// Path: core/routes/guidebar.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/guidebar.tsx
+ * @module core/routes/guidebar
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Nawigacja (guidebar): RoutesGuide, drzewo stron, belki nawigacji i przełącznik motywu.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -2335,6 +3565,8 @@ export async function branchFiles( pageFile: URL, name: string ): Promise<URL[]>
  */
 import { Fragment, h } from "../preact/bridge.ts";
 import type { VNode } from "../preact/types.ts";
+import { THEME_TOGGLE_ATTR } from "../page/theme-mode.ts";
+import type { GuideBarAxis } from "../config/project.ts";
 
 /**
  * Nawigacja (guidebar) każdej strony, budowana automatycznie z eksportów `guide` w plikach web/routes/…/index.tsx.
@@ -2345,7 +3577,8 @@ import type { VNode } from "../preact/types.ts";
  *          potem na zmianę cyfry i małe litery: "A1a2a3" → A › 1 › a › 2 › a › 3, "A12" → A › 12.
  *          Wspólny początek grupuje: "B1" i "B2" leżą w grupie "B".
  *   name — wyświetlana nazwa; bez niej adres strony.
- *   tag  — numer rozdziału przed nazwą: "1.5:. O LOCI".
+ *   tag  — kod rozdziału przed nazwą, dowolny napis: "1.5" → "1.5:. O LOCI", "A-sub" → "A-sub:. O LOCI";
+ *          kod zakończony kropką sam oddziela nazwę: "0." → "0. Start".
  *
  * Strona bez `guide` działa, ale w nawigacji jej nie ma. Grupa bez własnej strony (są "B1", nie ma "B")
  * nie ma linku; jej napis to pozycja. Każdy poziom to osobna belka pod spodem; serwer otwiera
@@ -2400,30 +3633,41 @@ export type Position<S extends string> = S extends `${Upper}${infer R}` ? Positi
 /** Komunikat błędu `pos`, który kompilator pokazuje zamiast typu. */
 export type PositionError = "❌ pos: wielkie litery, potem na zmianę cyfry i małe litery, np. A, B1, A1a2a3";
 
-/** Reszta numeru; `T` — K (po kropce albo na początku: musi być cyfra), D (po cyfrze). */
-export type TagNumberRest<S extends string, T extends "K" | "D"> = S extends "" ? T extends "D" ? true : false
-	: S extends `${infer Z}${infer R}` ? Z extends Digit ? TagNumberRest<R, "D"> : Z extends "." ? T extends "D" ? TagNumberRest<R, "K"> : false : false
-	: false;
-
-/** `S`, jeśli to poprawny numer rozdziału (cyfry rozdzielone kropkami); inaczej opis błędu. */
-export type TagNumber<S extends string> = TagNumberRest<S, "K"> extends true ? S : "❌ tag: cyfry rozdzielone kropkami, np. 1, 1.5, 2.0.1";
-
 /** Miejsce strony w nawigacji (to, co eksportuje index.tsx jako `guide`). */
 export interface RoutesGuide {
 	/** miejsce w nawigacji: wielkie litery, potem na zmianę cyfry i małe litery, np. "A", "B1", "A1a2" */
 	readonly pos: string;
 	/** napis w nawigacji; domyślnie adres strony */
 	readonly name?: string;
-	/** numer rozdziału przed napisem, np. "1.5" */
+	/** kod rozdziału przed napisem, dowolny napis, np. "1.5", "0.", "A-sub" */
 	readonly tag?: string;
 }
 
 /**
- * Miejsce strony w nawigacji, ze sprawdzeniem `pos` i `tag` przez kompilator:
+ * Miejsce strony w nawigacji, ze sprawdzeniem `pos` przez kompilator (`tag` to dowolny kod rozdziału):
  *   export const guide = RoutesGuide( { pos: "A", name: "Wzory", tag: "1.0" } );
  */
-export function RoutesGuide<const P extends string, const T extends string = never>( guide: { pos: Position<P>; name?: string; tag?: TagNumber<T> } ): RoutesGuide {
+export function RoutesGuide<const P extends string>( guide: { pos: Position<P>; name?: string; tag?: string } ): RoutesGuide {
 	return guide;
+}
+
+/** Nazwa grupy, która nie jest stroną (to, co eksportuje _cluster.ts jako `cluster`). */
+export interface RoutesCluster {
+	/** pozycja grupy w nawigacji, np. "B" — ta sama, od której zaczynają się `pos` jej stron ("B1", "B2") */
+	readonly pos: string;
+	/** napis grupy w nawigacji zamiast samej pozycji */
+	readonly name: string;
+	/** kod rozdziału przed napisem, dowolny napis, np. "2", "B.", "A-sub" */
+	readonly tag?: string;
+}
+
+/**
+ * Nazwa grupy bez własnej strony, ze sprawdzeniem `pos` przez kompilator (`tag` to dowolny kod rozdziału). Plik `_cluster.ts` w dowolnym folderze web/routes/:
+ *   export const cluster = RoutesCluster( { pos: "B", name: "Elementy", tag: "2" } );
+ * Grupa zostaje bez linku. Grupa ze stroną na tej pozycji bierze napis z `guide` strony, więc `cluster` dla niej to błąd.
+ */
+export function RoutesCluster<const P extends string>( cluster: { pos: Position<P>; name: string; tag?: string } ): RoutesCluster {
+	return cluster;
 }
 
 // ——— drzewo nawigacji (raz, przy starcie serwera) ———
@@ -2434,6 +3678,8 @@ export interface GuideNode {
 	readonly pos: string;
 	/** strona na tej pozycji: [adres, napis]; grupa bez własnej strony jej nie ma */
 	page?: readonly [ address: string, label: string ];
+	/** napis grupy bez strony z _cluster.ts (z numerem `tag`); bez niego grupa pokazuje pozycję */
+	cluster?: string;
 	/** węzły o jeden poziom głębiej */
 	readonly children: GuideNode[];
 }
@@ -2449,7 +3695,9 @@ export interface SiteGuide {
 }
 
 const POSITION_PATTERN = /^[A-Z]+(?:[0-9]+[a-z]+)*[0-9]*$/;
-const TAG_PATTERN = /^[0-9]+(?:\.[0-9]+)*$/;
+
+/** Napis z kodem rozdziału (dowolnym): "1.5" + "O LOCI" → "1.5:. O LOCI"; kod zakończony kropką sam oddziela napis: "0." + "Start" → "0. Start". */
+const tagged = ( tag: string | undefined, text: string ): string => tag === undefined ? text : tag.endsWith( "." ) ? `${tag} ${text}` : `${tag}:. ${text}`;
 const SEGMENT = /[A-Z]+|[0-9]+|[a-z]+/g;
 
 /** Człony pozycji: "A12b" → ["A", "12", "b"]. */
@@ -2463,13 +3711,16 @@ function compare( a: GuideNode, b: GuideNode ): number {
 
 /**
  * Drzewo nawigacji z wpisów [adres, guide, plik] stron. Błędy zatrzymują serwer przy starcie:
- * zła pozycja albo numer (gdy ktoś ominął `RoutesGuide`) i dwie strony na tej samej pozycji.
+ * zła pozycja (gdy ktoś ominął `RoutesGuide`) i dwie strony na tej samej pozycji.
  * Z `warn` (w dev, gdy `warn-only` ma "guide") błąd nie zatrzymuje startu: trafia do `warn`, a strony nie ma w nawigacji.
+ * `clusters`: [cluster, plik] z plików _cluster.ts — nazwy grup bez stron; błąd to zła pozycja, dwie nazwy jednej
+ * grupy, nazwa grupy, która ma stronę, i nazwa grupy bez żadnej strony pod nią.
  */
 export function buildSiteGuide(
 	entries: readonly (readonly [ address: string, guide: RoutesGuide, file: string ])[],
 	allAddresses: readonly string[],
 	warn?: ( message: string ) => void,
+	clusters: readonly (readonly [ cluster: RoutesCluster, file: string ])[] = [],
 ): SiteGuide {
 	const root: GuideNode = { pos: "", children: [] };
 	const nodes = new Map<string, GuideNode>( [ [ "", root ] ] );
@@ -2489,8 +3740,6 @@ export function buildSiteGuide(
 		const previous = files.get( pos );
 		const problem = !POSITION_PATTERN.test( pos )
 			? `${file}: guide.pos "${pos}" — wielkie litery, potem na zmianę cyfry i małe litery, np. A, B1, A1a2a3`
-			: tag !== undefined && !TAG_PATTERN.test( tag )
-			? `${file}: guide.tag "${tag}" — cyfry rozdzielone kropkami, np. 1.5`
 			: previous !== undefined
 			? `guide.pos "${pos}" jest w dwóch stronach: ${previous} i ${file}`
 			: undefined;
@@ -2502,8 +3751,29 @@ export function buildSiteGuide(
 		files.set( pos, file );
 		const w = nodeAt( pos );
 		const labelText = name ?? address;
-		w.page = [ address, tag === undefined ? labelText : `${tag}:. ${labelText}` ];
+		w.page = [ address, tagged( tag, labelText ) ];
 		byAddress.set( address, w );
+	}
+	const clusterFiles = new Map<string, string>();
+	for ( const [ { pos, name, tag }, file ] of clusters ) {
+		const previous = clusterFiles.get( pos );
+		const node = nodes.get( pos );
+		const problem = !POSITION_PATTERN.test( pos )
+			? `${file}: cluster.pos "${pos}" — wielkie litery, potem na zmianę cyfry i małe litery, np. A, B1, A1a2a3`
+			: previous !== undefined
+			? `cluster.pos "${pos}" jest w dwóch plikach: ${previous} i ${file}`
+			: node?.page !== undefined
+			? `${file}: grupa "${pos}" ma stronę (${node.page[0]}) — napis bierze się z jej guide.name`
+			: node === undefined || node.children.length === 0
+			? `${file}: grupa "${pos}" nie ma żadnej strony pod sobą`
+			: undefined;
+		if ( problem !== undefined ) {
+			if ( warn === undefined ) throw new Error( problem );
+			warn( problem );
+			continue;
+		}
+		clusterFiles.set( pos, file );
+		node!.cluster = tagged( tag, name );
 	}
 	for ( const w of nodes.values() ) w.children.sort( compare );
 	return { root, byAddress, pages: new Set( allAddresses ) };
@@ -2528,10 +3798,19 @@ export interface GuidebarShellProps {
 	guide: SiteGuide;
 	/** adres bieżącego żądania: strona otwiera swoją gałąź; adres spoza stron (404) zaznacza „?” */
 	address: string;
+	/** układ: "Row" — belki u góry (domyślnie), "Col" — kolumna z lewej otwierana przyciskiem (GuideBarAxis w ConfigTSXWEB.toml) */
+	axis?: GuideBarAxis;
+	/** przy "Col": kolumna przypięta na starcie (GuideBarColPinned w ConfigTSXWEB.toml); pinezka w kolumnie zmienia to w przeglądarce */
+	pinned?: boolean;
 }
 
-/** Nawigacja na górze strony: belka główna i belki otwartej gałęzi pod nią (data-listwa="gora" — patrz core/page/sticky-bars.ts). */
-export function GuidebarShell( { guide, address }: GuidebarShellProps ): VNode {
+/** Nawigacja w układzie z ConfigTSXWEB.toml: belki u góry ("Row") albo kolumna z lewej ("Col"). */
+export function GuidebarShell( { guide, address, axis = "Row", pinned = false }: GuidebarShellProps ): VNode {
+	return axis === "Col" ? <GuidebarColumn guide={guide} address={address} pinned={pinned} /> : <GuidebarRow guide={guide} address={address} />;
+}
+
+/** Nawigacja na górze strony: belka główna i belki otwartej gałęzi pod nią (data-sticky-bar="top" — patrz core/page/sticky-bars.ts). */
+function GuidebarRow( { guide, address }: GuidebarShellProps ): VNode {
 	const currentNode = guide.byAddress.get( address );
 	const openPositions = new Set( currentNode ? path( currentNode.pos ) : [] );
 	// belka główna jest zawsze (choćby z samym „?”), pod nią belki grup
@@ -2540,32 +3819,131 @@ export function GuidebarShell( { guide, address }: GuidebarShellProps ): VNode {
 	const isOpen = ( w: GuideNode ) => openPositions.has( w.pos ) && w.children.length > 0;
 	return (
 		<>
-			<nav class="guidebar" aria-label="Nawigacja po stronach" data-listwa="gora">
+			<nav class="guidebar" aria-label="Nawigacja po stronach" data-sticky-bar="top">
 				{bars.map( ( [ bar, depth ] ) => (
-					<div class="guidebar-belka" data-grupa={bar.pos} style={`--glebokosc: ${depth}`} hidden={depth > 0 && !openPositions.has( bar.pos )}>
+					<div class="guidebar-bar" data-group={bar.pos} style={`--guidebar-depth: ${depth}`} hidden={depth > 0 && !openPositions.has( bar.pos )}>
 						{depth === 0 && (
-							<a href="/404" class="guidebar-mapa" title="Mapa stron" aria-current={guide.pages.has( address ) ? undefined : "page"}>
+							<a href="/404" class="guidebar-sitemap" title="Mapa stron" aria-current={guide.pages.has( address ) ? undefined : "page"}>
 								?
 							</a>
 						)}
 						{bar.children.map( ( w ) =>
 							w.page
 								? (
-									<a href={w.page[0]} data-pos={w.pos} class={isOpen( w ) ? "guidebar-otwarty" : undefined} aria-current={w === currentNode ? "page" : undefined}>
+									<a href={w.page[0]} data-pos={w.pos} class={isOpen( w ) ? "guidebar-open" : undefined} aria-current={w === currentNode ? "page" : undefined}>
 										{w.page[1]}
 									</a>
 								)
 								: (
-									<button type="button" data-pos={w.pos} class={isOpen( w ) ? "guidebar-otwarty" : undefined} aria-expanded={isOpen( w ) ? "true" : "false"}>
-										{w.pos}
+									<button type="button" data-pos={w.pos} class={isOpen( w ) ? "guidebar-open" : undefined} aria-expanded={isOpen( w ) ? "true" : "false"}>
+										{w.cluster ?? w.pos}
 									</button>
 								)
 						)}
+						{depth === 0 && <ThemeToggle />}
 					</div>
 				) )}
 			</nav>
 			<script dangerouslySetInnerHTML={{ __html: TOGGLE_SCRIPT }} />
 		</>
+	);
+}
+
+/** Id panelu kolumny: przycisk menu wskazuje go w `aria-controls`. */
+const COLUMN_PANEL_ID = "guidebar-panel";
+
+/**
+ * Nawigacja w kolumnie z lewej. W prawym górnym rogu pływają dwa przyciski: menu (otwiera i zamyka kolumnę) i motyw.
+ * W kolumnie jest drzewo stron: grupy to <details> (otwarte na ścieżce bieżącej strony), strony to linki.
+ * Kolumna leży nad treścią i nie przesuwa jej, więc działa tak samo na szerokim i na wąskim ekranie.
+ * Przypięta (pinezka w prawym górnym rogu kolumny albo GuideBarColPinned) stoi stale i na szerokim ekranie odsuwa treść w prawo;
+ * wybór z pinezki przeglądarka pamięta w localStorage.
+ * Nie ma data-sticky-bar: nie zabiera miejsca u góry, więc wiersze "fill…" w Table i przyklejone nagłówki zaczynają się od górnej krawędzi.
+ */
+function GuidebarColumn( { guide, address, pinned = false }: GuidebarShellProps ): VNode {
+	const currentNode = guide.byAddress.get( address );
+	const openPositions = new Set( currentNode ? path( currentNode.pos ) : [] );
+	/** Gałąź drzewa: dzieci węzła jako lista; grupa z dziećmi to <details>, otwarte na ścieżce bieżącej strony. */
+	const branch = ( node: GuideNode ): VNode => (
+		<ul class="guidebar-tree">
+			{node.children.map( ( w ) => {
+				const label = w.page
+					? (
+						<a href={w.page[0]} aria-current={w === currentNode ? "page" : undefined}>
+							{w.page[1]}
+						</a>
+					)
+					: <span class="guidebar-tree-group">{w.cluster ?? w.pos}</span>;
+				return (
+					<li>
+						{w.children.length === 0 ? label : (
+							<details open={openPositions.has( w.pos )}>
+								<summary>{label}</summary>
+								{branch( w )}
+							</details>
+						)}
+					</li>
+				);
+			} )}
+		</ul>
+	);
+	return (
+		<>
+			<div class="guidebar-float">
+				<button type="button" class="guidebar-menu" aria-controls={COLUMN_PANEL_ID} aria-expanded="false" aria-label="Nawigacja po stronach" title="Nawigacja po stronach">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M4 6.5h16M4 12h16M4 17.5h16" />
+					</svg>
+				</button>
+				<ThemeToggle />
+			</div>
+			<nav id={COLUMN_PANEL_ID} class="guidebar-column" aria-label="Nawigacja po stronach" hidden={!pinned} data-pinned={pinned ? "" : undefined}>
+				<div class="guidebar-column-head">
+					<a href="/404" class="guidebar-sitemap" title="Mapa stron" aria-current={guide.pages.has( address ) ? undefined : "page"}>
+						? Mapa stron
+					</a>
+					<button type="button" class="guidebar-pin" aria-pressed={pinned ? "true" : "false"} aria-label="Przypnij nawigację" title="Przypnij nawigację">
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M9 3.5h6l-1 6.5 3.5 3.5h-11L10 10z" />
+							<path d="M12 13.5V21" />
+						</svg>
+					</button>
+				</div>
+				{branch( guide.root )}
+			</nav>
+			<script dangerouslySetInnerHTML={{ __html: COLUMN_SCRIPT }} />
+		</>
+	);
+}
+
+/** Klucz w localStorage z wyborem pinezki: "1" przypięta, "0" nie; brak — jak GuideBarColPinned. */
+const PINNED_STORAGE_KEY = "tsx-web-guidebar-pinned";
+
+/**
+ * Skrypt dla przeglądarki (bez Preact): przycisk menu otwiera i zamyka kolumnę; Escape zamyka nieprzypiętą.
+ * Pinezka przypina i odpina kolumnę (data-pinned na <nav>) i zapamiętuje wybór; wybór z localStorage stosuje od razu.
+ * Stoi tuż za <nav> kolumny, przed treścią strony; przycisk menu jest w .guidebar-float przed nią.
+ */
+const COLUMN_SCRIPT =
+	`(()=>{const nav=document.currentScript.previousElementSibling;const btn=nav.previousElementSibling.querySelector(".guidebar-menu");const pin=nav.querySelector(".guidebar-pin");const K=${
+		JSON.stringify( PINNED_STORAGE_KEY )
+	};const set=o=>{nav.hidden=!o;btn.setAttribute("aria-expanded",String(o));};const setPin=p=>{if(p)nav.dataset.pinned="";else delete nav.dataset.pinned;pin.setAttribute("aria-pressed",String(p));set(p);};try{const v=localStorage.getItem(K);if(v==="1"||v==="0")setPin(v==="1");}catch{}btn.addEventListener("click",()=>set(nav.hidden));pin.addEventListener("click",()=>{const p=nav.dataset.pinned===undefined;setPin(p);try{localStorage.setItem(K,p?"1":"0");}catch{}});addEventListener("keydown",e=>{if(e.key==="Escape"&&!nav.hidden&&nav.dataset.pinned===undefined){set(false);btn.focus();}});})();`;
+
+/**
+ * Przełącznik motywu na końcu belki głównej: słońce w motywie ciemnym (klik → jasny), księżyc w jasnym (klik → ciemny).
+ * Którą ikonę widać, wybiera CSS (core/routes/guidebar.css); klik obsługuje skrypt z core/page/theme-mode.ts.
+ */
+function ThemeToggle(): VNode {
+	return (
+		<button type="button" class="guidebar-theme" {...{ [THEME_TOGGLE_ATTR]: "" }} aria-label="Motyw jasny albo ciemny" title="Motyw jasny albo ciemny">
+			<svg class="guidebar-theme-sun" viewBox="0 0 24 24" aria-hidden="true">
+				<circle cx="12" cy="12" r="4.5" />
+				<path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
+			</svg>
+			<svg class="guidebar-theme-moon" viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" />
+			</svg>
+		</button>
 	);
 }
 
@@ -2575,15 +3953,19 @@ export function GuidebarShell( { guide, address }: GuidebarShellProps ): VNode {
  * gałąź już na serwerze. Skrypt stoi tuż za <nav>.
  */
 const TOGGLE_SCRIPT =
-	`(()=>{const nav=document.currentScript.previousElementSibling;const segments=p=>p.match(/[A-Z]+|[0-9]+|[a-z]+/g)||[];const openPos=p=>{const c=segments(p);const s=new Set(c.map((_,i)=>c.slice(0,i+1).join("")));for(const b of nav.querySelectorAll(".guidebar-belka"))b.hidden=b.dataset.grupa!==""&&!s.has(b.dataset.grupa);for(const e of nav.querySelectorAll("[data-pos]")){const o=s.has(e.dataset.pos)&&nav.querySelector('.guidebar-belka[data-grupa="'+e.dataset.pos+'"]')!==null;e.classList.toggle("guidebar-otwarty",o);if(e.localName==="button")e.setAttribute("aria-expanded",String(o));}};const current=nav.querySelector('[aria-current="page"][data-pos]')?.dataset.pos??"";nav.addEventListener("click",e=>{const b=e.target.closest("button[data-pos]");if(!b)return;const p=b.dataset.pos;const c=segments(current);const inGroup=c.some((_,i)=>c.slice(0,i+1).join("")===p);openPos(b.classList.contains("guidebar-otwarty")?segments(p).slice(0,-1).join(""):inGroup?current:p);});})();`;
+	`(()=>{const nav=document.currentScript.previousElementSibling;const segments=p=>p.match(/[A-Z]+|[0-9]+|[a-z]+/g)||[];const openPos=p=>{const c=segments(p);const s=new Set(c.map((_,i)=>c.slice(0,i+1).join("")));for(const b of nav.querySelectorAll(".guidebar-bar"))b.hidden=b.dataset.group!==""&&!s.has(b.dataset.group);for(const e of nav.querySelectorAll("[data-pos]")){const o=s.has(e.dataset.pos)&&nav.querySelector('.guidebar-bar[data-group="'+e.dataset.pos+'"]')!==null;e.classList.toggle("guidebar-open",o);if(e.localName==="button")e.setAttribute("aria-expanded",String(o));}};const current=nav.querySelector('[aria-current="page"][data-pos]')?.dataset.pos??"";nav.addEventListener("click",e=>{const b=e.target.closest("button[data-pos]");if(!b)return;const p=b.dataset.pos;const c=segments(current);const inGroup=c.some((_,i)=>c.slice(0,i+1).join("")===p);openPos(b.classList.contains("guidebar-open")?segments(p).slice(0,-1).join(""):inGroup?current:p);});})();`;
 
 
 ===== FILE: ./core/routes/layouts.ts =====
-// @project-metadata
-// Path: core/routes/layouts.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/layouts.ts
+ * @module core/routes/layouts
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Ramy (_layout.tsx) w folderach trasy, od zewnętrznej do wewnętrznej.
+ */
 
 import { branchFiles } from "./branch-files.ts";
 
@@ -2602,11 +3984,15 @@ export function findLayouts( pageFile: URL ): Promise<URL[]> {
 
 
 ===== FILE: ./core/routes/not-found.tsx =====
-// @project-metadata
-// Path: core/routes/not-found.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/not-found.tsx
+ * @module core/routes/not-found
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Strona 404 generowana automatycznie, z mapą wszystkich stron.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -2630,12 +4016,12 @@ export interface Error404PageNotFoundProps {
 export function Error404PageNotFound( { address, pages }: Error404PageNotFoundProps ): VNode {
 	const existing = new Set( pages );
 	return (
-		<main class="page strona-404">
+		<main class="page page-not-found">
 			<h1>404 — nie ma takiej strony</h1>
 			<p>
 				Pod adresem <code>{address}</code> nic nie ma. Dostępne strony:
 			</p>
-			<ul class="mapa-stron">
+			<ul class="sitemap">
 				<li>
 					<PageLink address="/" existing={existing} />
 					<Branch prefix="" pages={pages.filter( ( s ) => s !== "/" )} existing={existing} />
@@ -2670,19 +4056,23 @@ function PageLink( { address, existing }: { address: string; existing: ReadonlyS
 	return existing.has( address )
 		? (
 			<>
-				<a href={encodeURI( address )}>{address}</a> <span class="mapa-stron-plik">{file}</span>
+				<a href={encodeURI( address )}>{address}</a> <span class="sitemap-file">{file}</span>
 			</>
 		)
-		: <span class="mapa-stron-folder">{address}</span>;
+		: <span class="sitemap-folder">{address}</span>;
 }
 
 
 ===== FILE: ./core/routes/parts-overview.tsx =====
-// @project-metadata
-// Path: core/routes/parts-overview.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/parts-overview.tsx
+ * @module core/routes/parts-overview
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Strona /__parts w trybie dev: tabela części i ich podglądy.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -2809,11 +4199,15 @@ const anchor = ( name: string ) => `part-${name.replace( /[^\p{L}\p{N}]+/gu, "-"
 
 
 ===== FILE: ./core/routes/state-scope.ts =====
-// @project-metadata
-// Path: core/routes/state-scope.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/routes/state-scope.ts
+ * @module core/routes/state-scope
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Plik stanu (_state.ts) w folderze trasy i zasięg stanu gałęzi.
+ */
 
 import { projectRoot } from "../paths/project.ts";
 import { branchFiles } from "./branch-files.ts";
@@ -2847,11 +4241,15 @@ const relative = ( url: string ) => decodeURIComponent( url.slice( projectRoot()
 
 
 ===== FILE: ./core/server/assets.ts =====
-// @project-metadata
-// Path: core/server/assets.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/server/assets.ts
+ * @module core/server/assets
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Podaje pliki z katalogu (np. web/assets/) takie, jakie są.
+ */
 
 import type { MiddlewareHandler } from "@hono/hono";
 import { hostFs } from "../paths/fs.ts";
@@ -2905,11 +4303,15 @@ function contentType( path: string ): string {
 
 
 ===== FILE: ./core/server/mode.ts =====
-// @project-metadata
-// Path: core/server/mode.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/server/mode.ts
+ * @module core/server/mode
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Tryb pisania strony (deno task dev): ostrzeżenia zamiast błędów i samoczynne przeładowanie.
+ */
 
 /**
  * Tryb pisania strony (`deno task dev`). Ustawia go mod.ts ze zmiennej RELOAD; silnik nie czyta zmiennych sam.
@@ -2930,11 +4332,15 @@ export const isDevMode = (): boolean => dev;
 
 
 ===== FILE: ./core/server/start.tsx =====
-// @project-metadata
-// Path: core/server/start.tsx
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./core/server/start.tsx
+ * @module core/server/start
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Start serwera: ustawienia, trasy, nawigacja, renderowanie stron i eksport statyczny.
+ */
 
 /** @jsxRuntime classic */
 /** @jsx h */
@@ -2943,23 +4349,25 @@ export const isDevMode = (): boolean => dev;
 import { type Context, Hono } from "@hono/hono";
 import { Error404PageNotFound } from "../routes/not-found.tsx";
 import { type Config, readConfig, type WarnOnly } from "../config/project.ts";
-import { buildSiteGuide, type RoutesGuide, type SiteGuide } from "../routes/guidebar.tsx";
+import { buildSiteGuide, type RoutesCluster, type RoutesGuide, type SiteGuide } from "../routes/guidebar.tsx";
+import { CLUSTER_FILE, findClusters } from "../routes/clusters.ts";
 import { checkLibraries } from "../config/library-versions.ts";
 import { isDevMode } from "./mode.ts";
 import { errorPage } from "../page/error-page.ts";
 import { type DenoConfig, importMap, katexStylesheet, readDenoConfig } from "../config/importmap.ts";
 import { type ProvidedHljs, type ProvidedKatex, provideHljs, provideKatex } from "../pipes/libraries.ts";
-import { PageShell } from "../page/shell.tsx";
+import { PageShell, setShellOptions } from "../page/shell.tsx";
 import { h, type ProvidedPreact, providePreact } from "../preact/bridge.ts";
 import { hostFs } from "../paths/fs.ts";
 import { inProject, setProject } from "../paths/project.ts";
 import { importFile } from "../paths/import-file.ts";
 import { serveAssets } from "./assets.ts";
-import { ASSETS, HYDRATION_FILE, orphanCss, pageStyles, shellCss, usedModules } from "../page/styles.ts";
+import { usesPart } from "../page/parts.ts";
+import { ASSETS, HYDRATION_FILE, orphanCss, pageStyles, setResetSwitches, shellCss, usedModules } from "../page/styles.ts";
 import { findLayouts } from "../routes/layouts.ts";
 import { collectParts, PARTS_PATH, PartsOverview } from "../routes/parts-overview.tsx";
 import { checkStateScope, findStates } from "../routes/state-scope.ts";
-import { prepareBrowserModules } from "../loader/partial-hydration-modules.ts";
+import { prepareBrowserModules } from "../../infra/deno/syntax/partial-hydration-modules.ts";
 import type { ComponentChildren, FunctionComponent, VNode } from "../preact/types.ts";
 
 /** Biblioteki, które projekt podaje silnikowi (powód: core/preact/bridge.ts). */
@@ -3007,6 +4415,11 @@ interface PageModule {
 	readonly guide?: RoutesGuide;
 }
 
+/** Moduł _cluster.ts: nazwa grupy nawigacji, która nie jest stroną. */
+interface ClusterModule {
+	readonly cluster?: RoutesCluster;
+}
+
 /** Moduł ramy (_layout.tsx): domyślny eksport to komponent, który dostaje stronę jako `children`. */
 interface LayoutModule {
 	readonly default: FunctionComponent<{ children?: ComponentChildren }>;
@@ -3035,7 +4448,20 @@ export async function loadPages( startFile: string, { preact, hljs, katex }: Pro
 	// granice błędów (ErrorBoundary) także w renderToString; preact-render-to-string ma je domyślnie wyłączone
 	preact.options.errorBoundaries = true;
 
-	const { lang: language, title: defaultTitle, "browser-imports": browserImports, loader: baseLoader, dev } = await readConfig();
+	const {
+		lang: language,
+		title: defaultTitle,
+		"browser-imports": browserImports,
+		loader: baseLoader,
+		CssDisabledNormalize: disabledNormalize,
+		CssDisabledHardReset: disabledHardReset,
+		GuideBarAxis: guideBarAxis,
+		GuideBarColPinned: guideBarColPinned,
+		StickyHeadings: stickyHeadings,
+		dev,
+	} = await readConfig();
+	setResetSwitches( [ disabledNormalize, disabledHardReset ] );
+	setShellOptions( [ guideBarAxis, stickyHeadings, guideBarColPinned ] );
 	const loader = isDevMode() && dev.loader !== undefined ? dev.loader : baseLoader;
 	if ( isDevMode() && dev.loader !== undefined ) {
 		console.warn( `tsx-web [dev]: aktywny testowy loader „${dev.loader}”` );
@@ -3086,10 +4512,18 @@ export async function loadPages( startFile: string, { preact, hljs, katex }: Pro
 		loadedPages.push( [ address, file, pageModule, layoutModules, used ] );
 	}
 	const pageAddresses = pageFiles.map( ( [ address ] ) => address );
+	// nazwy grup bez stron: pliki _cluster.ts z eksportem `cluster`
+	const clusters: (readonly [ RoutesCluster, string ])[] = [];
+	for await ( const file of findClusters( inProject( "web/routes/" ) ) ) {
+		const { cluster } = await importFile<ClusterModule>( file );
+		if ( cluster === undefined ) throw new Error( `${file.pathname}: brak eksportu \`cluster\` (${CLUSTER_FILE}: export const cluster = RoutesCluster( { pos, name } ))` );
+		clusters.push( [ cluster, file.pathname ] );
+	}
 	const guide = buildSiteGuide(
 		loadedPages.flatMap( ( [ address, file, { guide } ] ) => guide === undefined ? [] : [ [ address, guide, file.pathname ] as const ] ),
 		pageAddresses,
 		softened.includes( "guide" ) ? warn : undefined,
+		clusters,
 	);
 
 	const routes = await Promise.all(
@@ -3149,7 +4583,7 @@ export async function createEngine( startFile: string, provided: Provided, headS
 		const { default: Page, title = defaultTitle } = pageModule;
 		// CSS: baza + komponenty z grafu importów strony i jej ram + _layout.css ram + index.css obok index.tsx (core/page/styles.ts)
 		const [ css, usedParts ] = await pageStyles( used, layouts.map( ( [ layout ] ) => new URL( "_layout.css", layout ) ), new URL( "index.css", file ) );
-		const katexCss = usedParts.includes( "@cis/tsx-web/pipes/tex" ) ? katexStylesheet( denoImports ) : undefined;
+		const katexCss = usesPart( usedParts, "@cis/tsx-web/pipes/tex" ) ? katexStylesheet( denoImports ) : undefined;
 		// strona w ramach: od wewnętrznej do zewnętrznej
 		const content = () => layouts.reduceRight<VNode>( ( child, [ , { default: Layout } ] ) => <Layout>{child}</Layout>, <Page /> );
 		const handler = ( c: Context ) => c.html( page( title, content(), css, address, katexCss ) );
@@ -3162,7 +4596,7 @@ export async function createEngine( startFile: string, provided: Provided, headS
 		const parts = await collectParts( loadedPages.map( ( [ address, , , , used ] ) => [ address, used ] as const ) );
 		const allUsed = [ ...new Set( loadedPages.flatMap( ( [ , , , , used ] ) => used ) ) ].toSorted();
 		const [ partsCss, partsUsed ] = await pageStyles( allUsed, [] );
-		const partsKatex = partsUsed.includes( "@cis/tsx-web/pipes/tex" ) ? katexStylesheet( denoImports ) : undefined;
+		const partsKatex = usesPart( partsUsed, "@cis/tsx-web/pipes/tex" ) ? katexStylesheet( denoImports ) : undefined;
 		app.get( PARTS_PATH, ( c ) => c.html( page( "Części projektu", <PartsOverview rows={parts} />, partsCss, PARTS_PATH, partsKatex ) ) );
 	}
 

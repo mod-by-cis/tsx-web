@@ -1,4 +1,4 @@
-# source: local (0588fd1)
+# source: local (a3329b0)
 # pattern: ./mod.ts, ./mod-new.ts, ./infra/**/*.{ts|tsx}
 # scope: Deno.* + bare Deno (pomija komentarze i stringi)
 
@@ -11,10 +11,11 @@ PLIK: ./infra/deno/mock/deno.ts | LINIE: 23 | POZYCJA: 23:16-23:19
 PLIK: ./infra/deno/jobs/servers/sign-in.ts | LINIE: 17 | POZYCJA: 17:34-17:42
 PLIK: ./infra/deno/runtime.ts | LINIE: 20 | POZYCJA: 20:29-20:37
 
-===== KOMENDA: Deno.Command (5) =====
+===== KOMENDA: Deno.Command (6) =====
 PLIK: ./infra/deno/jobs/doctor/run.ts | LINIE: 109-120 | POZYCJA: 109:29-120:4
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 177-182 | POZYCJA: 177:41-182:5
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 215-220 | POZYCJA: 215:41-220:5
 PLIK: ./infra/deno/jobs/routes/run.ts | LINIE: 36-39 | POZYCJA: 36:29-39:4
+PLIK: ./infra/deno/jobs/version.ts | LINIE: 26 | POZYCJA: 26:41-26:134
 PLIK: ./infra/deno/syntax/typescript.ts | LINIE: 103-107 | POZYCJA: 103:49-107:5
 PLIK: ./infra/deno/syntax/without-node.ts | LINIE: 102-107 | POZYCJA: 102:22-107:5
 
@@ -26,15 +27,15 @@ PLIK: ./infra/deno/jobs/servers/register.ts | LINIE: 29 | POZYCJA: 29:11-29:21
 
 ===== KOMENDA: Deno.args (2) =====
 PLIK: ./infra/deno/runtime.ts | LINIE: 32 | POZYCJA: 32:9-32:17
-PLIK: ./infra/deno/runtime.ts | LINIE: 50 | POZYCJA: 50:28-50:36
+PLIK: ./infra/deno/runtime.ts | LINIE: 51 | POZYCJA: 51:28-51:36
 
 ===== KOMENDA: Deno.build.arch (2) =====
 PLIK: ./infra/deno/syntax/typescript.ts | LINIE: 28 | POZYCJA: 28:41-28:55
 PLIK: ./infra/deno/syntax/typescript.ts | LINIE: 156 | POZYCJA: 156:77-156:91
 
 ===== KOMENDA: Deno.build.os (11) =====
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 64 | POZYCJA: 64:18-64:30
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 339 | POZYCJA: 339:24-339:36
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 68 | POZYCJA: 68:18-68:30
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 383 | POZYCJA: 383:24-383:36
 PLIK: ./infra/deno/jobs/servers/register.ts | LINIE: 77 | POZYCJA: 77:3-77:15
 PLIK: ./infra/deno/jobs/servers/register.ts | LINIE: 80 | POZYCJA: 80:9-80:21
 PLIK: ./infra/deno/jobs/servers/sign-in.ts | LINIE: 43 | POZYCJA: 43:9-43:21
@@ -46,7 +47,7 @@ PLIK: ./infra/deno/syntax/typescript.ts | LINIE: 153 | POZYCJA: 153:26-153:38
 PLIK: ./infra/deno/syntax/typescript.ts | LINIE: 156 | POZYCJA: 156:104-156:116
 
 ===== KOMENDA: Deno.chmod (1) =====
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 340 | POZYCJA: 340:9-340:64
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 384 | POZYCJA: 384:9-384:64
 
 ===== KOMENDA: Deno.consoleSize (1) =====
 PLIK: ./infra/deno/core/cmd-tui.ts | LINIE: 113 | POZYCJA: 113:16-113:35
@@ -58,12 +59,12 @@ PLIK: ./infra/deno/jobs/export.ts | LINIE: 185 | POZYCJA: 185:10-185:69
 PLIK: ./infra/deno/jobs/doctor/run.ts | LINIE: 31 | POZYCJA: 31:17-31:26
 PLIK: ./infra/deno/jobs/doctor/site-checks.ts | LINIE: 84 | POZYCJA: 84:38-84:47
 PLIK: ./infra/deno/jobs/fix-types/run.ts | LINIE: 26 | POZYCJA: 26:43-26:52
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 311 | POZYCJA: 311:34-311:43
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 311 | POZYCJA: 311:61-311:70
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 351 | POZYCJA: 351:34-351:43
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 351 | POZYCJA: 351:61-351:70
 PLIK: ./infra/deno/jobs/new/run.ts | LINIE: 140 | POZYCJA: 140:32-140:41
 PLIK: ./infra/deno/jobs/outdated/run.ts | LINIE: 50 | POZYCJA: 50:43-50:52
 PLIK: ./infra/deno/jobs/remap/check.ts | LINIE: 19 | POZYCJA: 19:43-19:52
-PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 45 | POZYCJA: 45:43-45:52
+PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 341 | POZYCJA: 341:43-341:52
 PLIK: ./infra/deno/jobs/servers/list.ts | LINIE: 40 | POZYCJA: 40:34-40:43
 
 ===== KOMENDA: Deno.env.get (9) =====
@@ -84,16 +85,16 @@ PLIK: ./infra/deno/jobs/dev/port.ts | LINIE: 30 | POZYCJA: 30:3-30:58
 PLIK: ./infra/deno/jobs/dev/port.ts | LINIE: 53 | POZYCJA: 53:21-53:41
 
 ===== KOMENDA: Deno.errors.AlreadyExists (1) =====
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 167 | POZYCJA: 167:25-167:49
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 205 | POZYCJA: 205:25-205:49
 
 ===== KOMENDA: Deno.errors.NotFound (13) =====
-PLIK: ./infra/deno/fs.ts | LINIE: 8 | POZYCJA: 8:26-8:45
-PLIK: ./infra/deno/fs.ts | LINIE: 17 | POZYCJA: 17:26-17:45
-PLIK: ./infra/deno/fs.ts | LINIE: 39 | POZYCJA: 39:26-39:45
+PLIK: ./infra/deno/fs.ts | LINIE: 18 | POZYCJA: 18:26-18:45
+PLIK: ./infra/deno/fs.ts | LINIE: 27 | POZYCJA: 27:26-27:45
+PLIK: ./infra/deno/fs.ts | LINIE: 49 | POZYCJA: 49:26-49:45
 PLIK: ./infra/deno/jobs/export.ts | LINIE: 44 | POZYCJA: 44:28-44:47
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 149 | POZYCJA: 149:29-149:48
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 185 | POZYCJA: 185:25-185:44
-PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 23 | POZYCJA: 23:25-23:44
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 187 | POZYCJA: 187:29-187:48
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 223 | POZYCJA: 223:25-223:44
+PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 319 | POZYCJA: 319:25-319:44
 PLIK: ./infra/deno/jobs/servers/register.ts | LINIE: 70 | POZYCJA: 70:25-70:44
 PLIK: ./infra/deno/syntax/typescript.ts | LINIE: 112 | POZYCJA: 112:25-112:44
 PLIK: ./infra/deno/syntax/typescript.ts | LINIE: 179 | POZYCJA: 179:24-179:43
@@ -108,7 +109,7 @@ PLIK: ./infra/deno/jobs/dev/port.ts | LINIE: 54 | POZYCJA: 54:24-54:51
 PLIK: ./infra/deno/jobs/doctor/run.ts | LINIE: 109 | POZYCJA: 109:43-109:57
 PLIK: ./infra/deno/jobs/routes/run.ts | LINIE: 36 | POZYCJA: 36:43-36:57
 
-===== KOMENDA: Deno.exit (26) =====
+===== KOMENDA: Deno.exit (27) =====
 PLIK: ./infra/deno/core/cmd-tui.ts | LINIE: 292 | POZYCJA: 292:6-292:21
 PLIK: ./infra/deno/jobs/doctor/report.ts | LINIE: 106 | POZYCJA: 106:2-106:47
 PLIK: ./infra/deno/jobs/doctor/run.ts | LINIE: 121 | POZYCJA: 121:20-121:33
@@ -120,21 +121,22 @@ PLIK: ./infra/deno/jobs/new/run.ts | LINIE: 128 | POZYCJA: 128:3-128:16
 PLIK: ./infra/deno/jobs/new/run.ts | LINIE: 137 | POZYCJA: 137:3-137:16
 PLIK: ./infra/deno/jobs/remap/check.ts | LINIE: 32 | POZYCJA: 32:3-32:16
 PLIK: ./infra/deno/jobs/remap/check.ts | LINIE: 61 | POZYCJA: 61:2-61:15
-PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 58 | POZYCJA: 58:3-58:16
-PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 71 | POZYCJA: 71:4-71:17
+PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 354 | POZYCJA: 354:3-354:16
+PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 371 | POZYCJA: 371:4-371:17
 PLIK: ./infra/deno/jobs/routes/run.ts | LINIE: 34 | POZYCJA: 34:3-34:16
 PLIK: ./infra/deno/jobs/routes/run.ts | LINIE: 40 | POZYCJA: 40:20-40:36
 PLIK: ./infra/deno/jobs/servers/stop.ts | LINIE: 57 | POZYCJA: 57:3-57:16
 PLIK: ./infra/deno/jobs/servers/stop.ts | LINIE: 68 | POZYCJA: 68:23-68:36
 PLIK: ./infra/deno/runtime.ts | LINIE: 36 | POZYCJA: 36:2-36:18
-PLIK: ./infra/deno/runtime.ts | LINIE: 355 | POZYCJA: 355:3-355:16
-PLIK: ./infra/deno/runtime.ts | LINIE: 367 | POZYCJA: 367:5-367:18
-PLIK: ./infra/deno/runtime.ts | LINIE: 379 | POZYCJA: 379:5-379:18
-PLIK: ./infra/deno/runtime.ts | LINIE: 393 | POZYCJA: 393:4-393:17
-PLIK: ./infra/deno/runtime.ts | LINIE: 400 | POZYCJA: 400:4-400:17
-PLIK: ./infra/deno/runtime.ts | LINIE: 403 | POZYCJA: 403:3-403:16
-PLIK: ./infra/deno/runtime.ts | LINIE: 414 | POZYCJA: 414:3-414:16
-PLIK: ./infra/deno/runtime.ts | LINIE: 434 | POZYCJA: 434:2-434:15
+PLIK: ./infra/deno/runtime.ts | LINIE: 362 | POZYCJA: 362:3-362:16
+PLIK: ./infra/deno/runtime.ts | LINIE: 369 | POZYCJA: 369:3-369:16
+PLIK: ./infra/deno/runtime.ts | LINIE: 380 | POZYCJA: 380:5-380:18
+PLIK: ./infra/deno/runtime.ts | LINIE: 392 | POZYCJA: 392:5-392:18
+PLIK: ./infra/deno/runtime.ts | LINIE: 406 | POZYCJA: 406:4-406:17
+PLIK: ./infra/deno/runtime.ts | LINIE: 413 | POZYCJA: 413:4-413:17
+PLIK: ./infra/deno/runtime.ts | LINIE: 416 | POZYCJA: 416:3-416:16
+PLIK: ./infra/deno/runtime.ts | LINIE: 427 | POZYCJA: 427:3-427:16
+PLIK: ./infra/deno/runtime.ts | LINIE: 447 | POZYCJA: 447:2-447:15
 
 ===== KOMENDA: Deno.kill (1) =====
 PLIK: ./infra/deno/jobs/servers/stop.ts | LINIE: 59 | POZYCJA: 59:36-59:62
@@ -150,7 +152,7 @@ PLIK: ./infra/deno/jobs/export.ts | LINIE: 169 | POZYCJA: 169:8-169:62
 PLIK: ./infra/deno/jobs/export.ts | LINIE: 175 | POZYCJA: 175:8-175:48
 PLIK: ./infra/deno/jobs/fix-types/run.ts | LINIE: 40 | POZYCJA: 40:8-40:59
 PLIK: ./infra/deno/jobs/fix-types/run.ts | LINIE: 52 | POZYCJA: 52:10-52:67
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 162 | POZYCJA: 162:23-162:77
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 200 | POZYCJA: 200:23-200:77
 PLIK: ./infra/deno/jobs/new/run.ts | LINIE: 171 | POZYCJA: 171:24-171:78
 PLIK: ./infra/deno/syntax/without-node.ts | LINIE: 45-48 | POZYCJA: 45:10-48:4
 
@@ -158,7 +160,7 @@ PLIK: ./infra/deno/syntax/without-node.ts | LINIE: 45-48 | POZYCJA: 45:10-48:4
 PLIK: ./infra/deno/jobs/servers/register.ts | LINIE: 35 | POZYCJA: 35:2-35:46
 
 ===== KOMENDA: Deno.open (1) =====
-PLIK: ./infra/deno/fs.ts | LINIE: 36 | POZYCJA: 36:23-36:54
+PLIK: ./infra/deno/fs.ts | LINIE: 46 | POZYCJA: 46:23-46:54
 
 ===== KOMENDA: Deno.openSync (2) =====
 PLIK: ./infra/deno/jobs/servers/register.ts | LINIE: 36-39 | POZYCJA: 36:9-39:4
@@ -168,17 +170,17 @@ PLIK: ./infra/deno/jobs/servers/register.ts | LINIE: 61 | POZYCJA: 61:17-61:68
 PLIK: ./infra/deno/jobs/servers/sign-in.ts | LINIE: 24 | POZYCJA: 24:9-24:16
 
 ===== KOMENDA: Deno.readDir (4) =====
-PLIK: ./infra/deno/fs.ts | LINIE: 23 | POZYCJA: 23:30-23:54
+PLIK: ./infra/deno/fs.ts | LINIE: 33 | POZYCJA: 33:30-33:54
 PLIK: ./infra/deno/jobs/export.ts | LINIE: 177 | POZYCJA: 177:29-177:45
 PLIK: ./infra/deno/syntax/typescript.ts | LINIE: 135 | POZYCJA: 135:31-135:53
 PLIK: ./infra/deno/syntax/typescript.ts | LINIE: 170 | POZYCJA: 170:30-170:58
 
 ===== KOMENDA: Deno.readTextFile (8) =====
-PLIK: ./infra/deno/fs.ts | LINIE: 6 | POZYCJA: 6:17-6:40
-PLIK: ./infra/deno/jobs/fix-types/type-files.ts | LINIE: 64-66 | POZYCJA: 64:30-66:4
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 145 | POZYCJA: 145:20-145:62
-PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 21 | POZYCJA: 21:15-21:39
-PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 74 | POZYCJA: 74:21-74:45
+PLIK: ./infra/deno/fs.ts | LINIE: 16 | POZYCJA: 16:17-16:40
+PLIK: ./infra/deno/jobs/fix-types/type-files.ts | LINIE: 68-70 | POZYCJA: 68:30-70:4
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 183 | POZYCJA: 183:20-183:62
+PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 317 | POZYCJA: 317:15-317:39
+PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 361 | POZYCJA: 361:21-361:45
 PLIK: ./infra/deno/syntax/with-node.ts | LINIE: 64 | POZYCJA: 64:58-64:92
 PLIK: ./infra/deno/syntax/without-node.ts | LINIE: 65-67 | POZYCJA: 65:12-67:6
 PLIK: ./infra/deno/syntax/without-node.ts | LINIE: 132 | POZYCJA: 132:16-132:50
@@ -187,8 +189,8 @@ PLIK: ./infra/deno/syntax/without-node.ts | LINIE: 132 | POZYCJA: 132:16-132:50
 PLIK: ./infra/deno/jobs/servers/register.ts | LINIE: 53 | POZYCJA: 53:72-53:120
 
 ===== KOMENDA: Deno.realPath (2) =====
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 217 | POZYCJA: 217:29-217:54
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 218 | POZYCJA: 218:45-218:69
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 255 | POZYCJA: 255:29-255:54
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 256 | POZYCJA: 256:45-256:69
 
 ===== KOMENDA: Deno.remove (2) =====
 PLIK: ./infra/deno/jobs/export.ts | LINIE: 43 | POZYCJA: 43:8-43:47
@@ -201,12 +203,12 @@ PLIK: ./infra/deno/jobs/servers/register.ts | LINIE: 54 | POZYCJA: 54:57-54:101
 PLIK: ./infra/deno/jobs/fix-types/run.ts | LINIE: 53 | POZYCJA: 53:10-53:35
 
 ===== KOMENDA: Deno.stat (11) =====
-PLIK: ./infra/deno/fs.ts | LINIE: 15 | POZYCJA: 15:19-15:34
-PLIK: ./infra/deno/fs.ts | LINIE: 35 | POZYCJA: 35:18-35:33
+PLIK: ./infra/deno/fs.ts | LINIE: 25 | POZYCJA: 25:19-25:34
+PLIK: ./infra/deno/fs.ts | LINIE: 45 | POZYCJA: 45:18-45:33
 PLIK: ./infra/deno/jobs/doctor/run.ts | LINIE: 33 | POZYCJA: 33:27-33:49
 PLIK: ./infra/deno/jobs/doctor/run.ts | LINIE: 56 | POZYCJA: 56:29-56:52
 PLIK: ./infra/deno/jobs/fix-types/run.ts | LINIE: 20 | POZYCJA: 20:17-20:33
-PLIK: ./infra/deno/jobs/fix-types/type-files.ts | LINIE: 60 | POZYCJA: 60:16-60:45
+PLIK: ./infra/deno/jobs/fix-types/type-files.ts | LINIE: 64 | POZYCJA: 64:16-64:45
 PLIK: ./infra/deno/jobs/new/run.ts | LINIE: 156 | POZYCJA: 156:10-156:26
 PLIK: ./infra/deno/jobs/routes/run.ts | LINIE: 23 | POZYCJA: 23:28-23:51
 PLIK: ./infra/deno/jobs/routes/run.ts | LINIE: 24 | POZYCJA: 24:14-24:38
@@ -214,7 +216,7 @@ PLIK: ./infra/deno/jobs/routes/run.ts | LINIE: 25 | POZYCJA: 25:27-25:49
 PLIK: ./infra/deno/syntax/typescript.ts | LINIE: 160 | POZYCJA: 160:16-160:32
 
 ===== KOMENDA: Deno.stdin.isTerminal (1) =====
-PLIK: ./infra/deno/runtime.ts | LINIE: 341 | POZYCJA: 341:9-341:31
+PLIK: ./infra/deno/runtime.ts | LINIE: 348 | POZYCJA: 348:9-348:31
 
 ===== KOMENDA: Deno.stdin.read (1) =====
 PLIK: ./infra/deno/core/cmd-tui.ts | LINIE: 286 | POZYCJA: 286:21-286:42
@@ -233,13 +235,13 @@ PLIK: ./infra/deno/core/cmd-tui.ts | LINIE: 311 | POZYCJA: 311:4-311:36
 ===== KOMENDA: Deno.writeTextFile (7) =====
 PLIK: ./infra/deno/jobs/export.ts | LINIE: 170 | POZYCJA: 170:8-170:41
 PLIK: ./infra/deno/jobs/fix-types/run.ts | LINIE: 55 | POZYCJA: 55:9-55:40
-PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 164 | POZYCJA: 164:9-164:64
+PLIK: ./infra/deno/jobs/init/run.ts | LINIE: 202 | POZYCJA: 202:9-202:64
 PLIK: ./infra/deno/jobs/new/run.ts | LINIE: 172 | POZYCJA: 172:9-172:64
-PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 36-39 | POZYCJA: 36:8-39:2
-PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 80-86 | POZYCJA: 80:9-86:3
+PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 332-335 | POZYCJA: 332:8-335:2
+PLIK: ./infra/deno/jobs/remap/fix.ts | LINIE: 374 | POZYCJA: 374:9-374:43
 PLIK: ./infra/deno/syntax/without-node.ts | LINIE: 49 | POZYCJA: 49:10-49:68
 
 ===== KOMENDA: Deno.writeTextFileSync (1) =====
 PLIK: ./infra/deno/jobs/servers/register.ts | LINIE: 41-44 | POZYCJA: 41:2-44:2
 
-# summary: unique_commands=42 total_usages=156 files_with_deno=25
+# summary: unique_commands=42 total_usages=158 files_with_deno=26

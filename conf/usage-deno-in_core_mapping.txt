@@ -1,4 +1,4 @@
-# source: local (0588fd1)
+# source: local (a3329b0)
 # pattern: ./mod.ts, ./core/**/*.{ts|tsx}, ./mapping/**/*.{ts|tsx}
 # scope: Deno.* + bare Deno (pomija komentarze i stringi)
 

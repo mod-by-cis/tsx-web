@@ -1,12 +1,16 @@
-# source: local (0588fd1)
+# source: local (a3329b0)
 # pattern: ./mapping/**/*, ./templates/**/* (bez ./templates/types/**)
 
 ===== FILE: ./mapping/all.ts =====
-// @project-metadata
-// Path: mapping/all.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./mapping/all.ts
+ * @module mapping/all
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Wszystkie karty spisu bibliotek, których tsx-web używa albo które oferuje projektom.
+ */
 
 /** Wszystkie karty spisu: biblioteki, których tsx-web używa albo które oferuje projektom. */
 import type { ImportLine, Library } from "./library.ts";
@@ -19,11 +23,15 @@ export const LIBRARIES: readonly Library<readonly ImportLine[]>[] = [ PREACT, PR
 
 
 ===== FILE: ./mapping/engine-tsx/preact-state.map-entry-points.ts =====
-// @project-metadata
-// Path: mapping/engine-tsx/preact-state.map-entry-points.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./mapping/engine-tsx/preact-state.map-entry-points.ts
+ * @module mapping/engine-tsx/preact-state.map-entry-points
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Karta spisu: @preact/signals (stan), wejścia z pola exports w package.json.
+ */
 
 /*
  * Sygnały: wartości, które same powiadamiają o zmianie.
@@ -56,11 +64,15 @@ export const PREACT_SIGNALS = library( [
 
 
 ===== FILE: ./mapping/engine-tsx/preact.map-entry-points.ts =====
-// @project-metadata
-// Path: mapping/engine-tsx/preact.map-entry-points.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./mapping/engine-tsx/preact.map-entry-points.ts
+ * @module mapping/engine-tsx/preact.map-entry-points
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Karta spisu: Preact i renderowanie na serwerze, wejścia z pola exports w package.json.
+ */
 
 /*
  * Preact i renderowanie na serwerze.
@@ -116,11 +128,15 @@ export const PREACT = library( [
 
 
 ===== FILE: ./mapping/ext-math-notation/katex.map-entry-points.ts =====
-// @project-metadata
-// Path: mapping/ext-math-notation/katex.map-entry-points.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./mapping/ext-math-notation/katex.map-entry-points.ts
+ * @module mapping/ext-math-notation/katex.map-entry-points
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Karta spisu: KaTeX (wzory matematyczne), wejścia z pola exports w package.json.
+ */
 
 /*
  * KaTeX: wzory matematyczne (Tex).
@@ -150,11 +166,15 @@ export const KATEX = library( [
 
 
 ===== FILE: ./mapping/ext-syntax-highlighting/highlight.map-entry-points.ts =====
-// @project-metadata
-// Path: mapping/ext-syntax-highlighting/highlight.map-entry-points.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./mapping/ext-syntax-highlighting/highlight.map-entry-points.ts
+ * @module mapping/ext-syntax-highlighting/highlight.map-entry-points
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Karta spisu: highlight.js (kolorowanie składni), wejścia z pola exports w package.json.
+ */
 
 /*
  * highlight.js: kolorowanie kodu (Tec).
@@ -181,11 +201,15 @@ export const HIGHLIGHT_JS = library( [
 
 
 ===== FILE: ./mapping/import-lines.ts =====
-// @project-metadata
-// Path: mapping/import-lines.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./mapping/import-lines.ts
+ * @module mapping/import-lines
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Wiersze imports dla deno.json projektu i nazwy dla mapy przeglądarki, z kart spisu.
+ */
 
 /**
  * Wiersze `imports` dla deno.json projektu i nazwy dla mapy przeglądarki — z kart spisu (mapping/all.ts).
@@ -215,11 +239,15 @@ export const browserImports = (): readonly string[] => importLines().filter( ( [
 
 
 ===== FILE: ./mapping/library.ts =====
-// @project-metadata
-// Path: mapping/library.ts
-// Author: Jan Roman Cisowski
-// ORCID: https://orcid.org/0009-0009-2907-3792
-// Repository: https://github.com/mod-by-cis/tsx-web
+/**
+ * @project-metadata
+ * @path ./mapping/library.ts
+ * @module mapping/library
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Wspólny kształt spisu bibliotek w mapping/.
+ */
 
 /**
  * Wspólny kształt spisu bibliotek w mapping/.
@@ -334,7 +362,7 @@ Desktop.ini
 
 ===== FILE: ./templates/index.tsx.txt =====
 import { RoutesGuide } from "@cis/tsx-web/routes/guidebar";
-import { Section } from "@cis/tsx-web/elements/section";
+import { Section } from "@u/section";
 
 /** Miejsce strony w nawigacji (guidebar). */
 export const guide = RoutesGuide( { pos: "A", name: "Start" } );
@@ -446,7 +474,8 @@ export const counter = sessionState( import.meta.url, "counter", signal( 0 ) );
 		"noUncheckedIndexedAccess": true,
 		"allowImportingTsExtensions": true
 	},
-	"include": ["**/*.ts", "**/*.tsx", "./types/**/*.d.ts"]
+	"include": ["**/*.ts", "**/*.tsx", "./types/**/*.d.ts"],
+	"exclude": ["trash", "dist", "vendor"]
 }
 
 
@@ -455,8 +484,66 @@ export const counter = sessionState( import.meta.url, "counter", signal( 0 ) );
 	// Rozszerzenia VS Code polecane w tym projekcie / VS Code extensions recommended for this project
 	"recommendations": [
 		// TypeScript 7: edytor i loader "loader without node" / the editor and "loader without node"
-		"TypeScriptTeam.native-preview"
+		"TypeScriptTeam.native-preview",
+		// Deno: formatowanie (deno fmt), lint i sprawdzanie / Deno: formatting (deno fmt), lint and checks
+		"denoland.vscode-deno",
+		// TOML ze schematem: podpowiedzi i sprawdzanie ConfigTSXWEB.toml / TOML with a schema: hints and checks for ConfigTSXWEB.toml
+		"tamasfe.even-better-toml"
 	]
+}
+
+
+===== FILE: ./templates/vscode-settings.jsonc =====
+{
+	// formatowanie: deno fmt (styl z deno.jsonc: szerokość 180, tabulatory); TOML — Even Better TOML, HTML — deno-html-tools
+	"editor.defaultFormatter": "denoland.vscode-deno",
+	"editor.formatOnSave": true,
+	"[typescript]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[typescriptreact]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[javascript]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[json]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[jsonc]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[markdown]": { "editor.defaultFormatter": "denoland.vscode-deno", "editor.wordWrap": "off" },
+	"[css]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[html]": { "editor.defaultFormatter": "dayan.vscode-deno-html-tools" },
+	"[toml]": { "editor.defaultFormatter": "tamasfe.even-better-toml" },
+	// TOML ze schematem: podpowiedzi i sprawdzanie ConfigTSXWEB.toml (linia #:schema na górze pliku)
+	"evenBetterToml.schema.enabled": true,
+	// TypeScript 7 (silnik w Go) w edytorze
+	"js/ts.experimental.useTsgo": true,
+	// przyklejone nagłówki bloków przy przewijaniu
+	"editor.stickyScroll.enabled": true,
+	// końce wierszy: nowe pliki jak system, istniejące bez zmian (deno fmt: newLineKind auto); skrypty powłoki zawsze LF
+	"files.eol": "auto",
+	"files.associations": { "**/.githooks/*": "shellscript" },
+	"[shellscript]": { "files.eol": "\n" },
+	// Deno: sprawdzanie, lint i pobieranie zależności przy zapisie
+	"deno.enable": true,
+	"deno.lint": true,
+	"deno.cacheOnSave": true,
+	// podpowiedzi importów z deno.land wyłączone (pytanie o nie kończy się błędem w dzienniku Deno)
+	"deno.suggest.imports.hosts": { "https://deno.land": false },
+	"deno.config": "./deno.jsonc",
+	// granica deno fmt (lineWidth 180) i wcięcia tabulatorami (useTabs)
+	"editor.rulers": [180],
+	"editor.insertSpaces": false,
+	// zagnieżdżanie w eksploratorze: CSS pod swoim TSX, deno.lock pod deno.jsonc
+	"explorer.fileNesting.enabled": true,
+	"explorer.fileNesting.expand": false,
+	"explorer.fileNesting.patterns": {
+		"*.elements.tsx": "${capture}.elements.css, ${capture}.*.elements.css",
+		"*.element.tsx": "${capture}.element.css, ${capture}.*.element.css",
+		"*.fragments.tsx": "${capture}.fragments.css, ${capture}.*.fragments.css",
+		"*.fragment.tsx": "${capture}.fragment.css, ${capture}.*.fragment.css",
+		"*.hydration.tsx": "${capture}.hydration.css, ${capture}.*.hydration.css",
+		"*.pipe.tsx": "${capture}.pipe.css, ${capture}.*.pipe.css",
+		"index.tsx": "index.css",
+		"_layout.tsx": "_layout.css",
+		"deno.jsonc": "deno.lock, ende.jsonc",
+		"deno.json": "deno.lock, ende.json",
+		"ConfigTSXWEB.toml": "start.ts"
+	},
+	"diffEditor.renderSideBySide": false
 }
 
 

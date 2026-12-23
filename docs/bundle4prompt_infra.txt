@@ -1,11 +1,11 @@
-# source: local (0588fd1)
+# source: local (a3329b0)
 # pattern: ./mod.ts, ./mod-new.ts, ./infra/**/*
 
 ===== FILE: ./mod.ts =====
 /**
  * @project-metadata
- * @path ./mod-new.ts
- * @module mod-new
+ * @path ./mod.ts
+ * @module mod
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
@@ -156,6 +156,7 @@ const enBundle: DialogBundle<Lang> = {
 				flag: "-h, --help",
 				describe: "Help for the given command (or full guide without command)",
 			},
+			{ flag: "-v, --version", describe: "Version of the tsx-web in use, its source (disk with links, or JSR) and, for disk, the commit (short hash, date)" },
 			{ flag: "--lang <en|pl>", describe: "CLI language" },
 		],
 	},
@@ -186,6 +187,7 @@ const plBundle: DialogBundle<Lang> = {
 				flag: "-h, --help",
 				describe: "Pomoc dla podanej komendy (lub pełny poradnik bez komendy)",
 			},
+			{ flag: "-v, --version", describe: "Wersja użytej paczki tsx-web, jej źródło (dysk przy links albo JSR) i dla dysku commit (skrót, data)" },
 			{ flag: "--lang <en|pl>", describe: "Język CLI" },
 		],
 	},
@@ -375,8 +377,8 @@ export const registry = new CommandRegistry( Cmd, [ Lang.En, Lang.Pl ] )
 									defaultValue: true,
 									describe: ( lang ) =>
 										pick( lang, {
-											[Lang.En]: "Do not add `./.vscode/extensions.json`",
-											[Lang.Pl]: "nie dodawaj `./.vscode/extensions.json`",
+											[Lang.En]: "Do not add `./.vscode/extensions.json` and `./.vscode/settings.json`",
+											[Lang.Pl]: "nie dodawaj `./.vscode/extensions.json` i `./.vscode/settings.json`",
 										} ),
 								},
 								[SubInitFlag.NoTypes]: {
@@ -1852,6 +1854,16 @@ export class CommandTui<
 
 
 ===== FILE: ./infra/deno/fs.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/fs.ts
+ * @module infra/deno/fs
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description denoFs: HostFs zrealizowany przez API Deno.
+ */
+
 import type { DirEntry, HostFs } from "../../core/paths/fs.ts";
 
 export const denoFs: HostFs = {
@@ -1905,7 +1917,7 @@ export const denoFs: HostFs = {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Komunikaty CLI w dwóch językach (angielski i polski) i ich wypisywanie.
  */
 
 /** Komunikat w dwóch językach: brytyjski angielski i polski. */
@@ -1984,7 +1996,7 @@ function isFree( port: number ): boolean {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Samoczynne przeładowanie strony po restarcie serwera w deno task dev (RELOAD).
  */
 
 /** Samoczynne przeładowanie strony po restarcie serwera (deno task dev). */
@@ -2024,7 +2036,7 @@ export const RELOAD_SCRIPT = `(()=>{let id;new EventSource("${RELOAD_STREAM_PATH
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Raport polecenia doctor: werdykty kroków, liczniki błędów i uwag, język raportu.
  */
 
 import { Lang } from "../../config/config-msg.ts";
@@ -2134,7 +2146,7 @@ export function finish( exitCodeOnErrors = 1 ): never {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie doctor: sprawdza środowisko i projekt, kroki 1–2, potem uruchamia kroki strony.
  */
 
 import { compareLibraries, formatLines } from "../../../../core/config/library-versions.ts";
@@ -2271,11 +2283,11 @@ export const runDoctorJob: CommandHandler = async ( prepared, ctx ) => {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Kroki 3–6 polecenia doctor wołane z pliku startowego projektu.
  */
 
 import { orphanCss } from "../../../../core/page/styles.ts";
-import { prepareBrowserModules } from "../../../../infra/deno/syntax/partial-hydration-modules.ts";
+import { prepareBrowserModules } from "../../syntax/partial-hydration-modules.ts";
 import { type LoadedSite, loadPages, type Provided } from "../../../../core/server/start.tsx";
 import { compareTypes } from "../fix-types/type-files.ts";
 import { continueCounts, finish, FOUND_ERRORS, note, parseDoctorLang, pickText, report, stopped } from "./report.ts";
@@ -2577,7 +2589,7 @@ async function copyDir( z: URL, target: URL ): Promise<number> {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie fix-types: porównuje types/ projektu z plikami paczki i podmienia różniące się (stare do trash/).
  */
 import type { CommandHandler } from "../../config/config-run.ts";
 import { Lang } from "../../config/config-reg.ts";
@@ -2644,7 +2656,7 @@ export const runFixTypesJob: CommandHandler = async ( prepared ) => {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Pliki dla edytora kopiowane do types/ projektu (deklaracje, licencja, schemat ConfigTSXWEB.toml) i ich porównanie.
  */
 
 import { PACKAGE_ROOT } from "../../runtime.ts";
@@ -2655,7 +2667,11 @@ export const TYPE_FILES = [
 	"preact.d.ts",
 	"preact-signals.d.ts",
 	"remap.d.ts",
+	// typy paczki @cis/tsx-web dla TypeScriptu w edytorze bez Deno (tsconfig.json projektu)
+	"tsx-web.d.ts",
 	"LICENSE-MIT.txt",
+	// schemat ConfigTSXWEB.toml dla edytora (core/config/config-schema.ts); wskazuje go linia `#:schema` w tym pliku
+	"ConfigTSXWEB.schema.json",
 ] as const;
 
 export type TypeFile = (typeof TYPE_FILES)[number];
@@ -2723,7 +2739,7 @@ export async function compareTypes(
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie init: tworzy nowy projekt tsx-web (deno.jsonc, ConfigTSXWEB.toml, start.ts, strona, typy, Git).
  */
 
 import { parse } from "@std/jsonc";
@@ -2732,6 +2748,7 @@ import { browserImports, importLines } from "../../../../mapping/import-lines.ts
 import index from "../../../../templates/index.tsx.txt" with { type: "text" };
 import style from "../../../../templates/styles.css" with { type: "text" };
 import extensions from "../../../../templates/vscode-extensions.jsonc" with { type: "text" };
+import vscodeSettings from "../../../../templates/vscode-settings.jsonc" with { type: "text" };
 import tsconfig from "../../../../templates/tsconfig.json" with { type: "text" };
 import gitattributes from "../../../../templates/gitattributes.txt" with { type: "text" };
 import gitignore from "../../../../templates/gitignore.txt" with { type: "text" };
@@ -2741,10 +2758,12 @@ import type { CommandHandler } from "../../config/config-run.ts";
 import { Lang, SubInitFlag } from "../../config/config-reg.ts";
 import { PACKAGE_ROOT } from "../../runtime.ts";
 import { readTypeFile, TYPE_FILES } from "../fix-types/type-files.ts";
+import { CONFIG_SCHEMA_FILE } from "../../../../core/config/config-schema.ts";
+import { PART_ALIASES } from "../../../../core/page/parts.ts";
 import { cliArgs, pickedFlags, printDryRun, stringOption } from "../shared.ts";
 
 /** Własny deno.jsonc paczki: import jako tekst, bo import `type: "json"` nie przyjmuje komentarzy JSONC. */
-const packageConfig = parse( packageConfigText ) as {
+const packageConfig = parse( packageConfigText ) as unknown as {
 	readonly version: string;
 	readonly fmt: Readonly<Record<string, unknown>>;
 };
@@ -2753,6 +2772,7 @@ export interface DenoJson {
 	readonly links?: readonly string[];
 	readonly nodeModulesDir: "none";
 	readonly vendor?: true;
+	readonly exclude?: readonly string[];
 	readonly tasks: Readonly<Record<string, string>>;
 	readonly imports: Readonly<Record<string, string>>;
 	readonly compilerOptions: Readonly<Record<string, unknown>>;
@@ -2798,19 +2818,28 @@ export function localPackage( directory: string ): string | null {
 	].join( "/" );
 }
 
-export function denoJson( localPath: string | null, vendor: boolean ): DenoJson {
+export function denoJson(
+	localPath: string | null,
+	vendor: boolean,
+	types = true,
+): DenoJson {
 	return {
 		...( localPath === null ? {} : { links: [ localPath ] } ),
 		nodeModulesDir: "none",
 		...( vendor ? { vendor: true as const } : {} ),
+		...( types ? { exclude: [ "types/" ] } : {} ),
 		tasks: {
 			start: "deno serve -A start.ts",
 			dev: "RELOAD=1 deno serve -A --watch=. --watch-exclude=dist/,trash/,.git/ start.ts",
 			ghpages: "deno run -A start.ts ghpages",
+			// CLI tsx-web w projekcie: deno task x doctor, deno task x new page koty, deno task x --ui (z `links` — wersja z dysku)
+			x: `deno run -A jsr:@cis/tsx-web@^${packageConfig.version}`,
 		},
 		imports: {
 			"@/": "./",
 			"@cis/tsx-web": `jsr:@cis/tsx-web@^${packageConfig.version}`,
+			// skróty grup części: @u/section = @cis/tsx-web/elements/universal/section, @p/tec = @cis/tsx-web/pipes/tec
+			...Object.fromEntries( PART_ALIASES.map( ( [ alias, prefix ] ) => [ alias, `jsr:/@cis/tsx-web@^${packageConfig.version}/${prefix}` ] ) ),
 			...Object.fromEntries( importLines().map( ( [ name, url ] ) => [ name, url ] ) ),
 		},
 		compilerOptions: {
@@ -2823,8 +2852,18 @@ export function denoJson( localPath: string | null, vendor: boolean ): DenoJson 
 	};
 }
 
-function configToml( title: string, language: string ): string {
-	return `# Ustawienia tsx-web
+/** Adres kopii schematu w JSR — gdy projekt nie ma types/ (albo ktoś woli adres zamiast kopii); wymaga sieci. */
+const jsrSchemaUrl = (): string => `https://jsr.io/@cis/tsx-web/${packageConfig.version}/templates/types/${CONFIG_SCHEMA_FILE}`;
+
+/**
+ * ConfigTSXWEB.toml nowego projektu. Pierwsza linia `#:schema` wskazuje edytorowi schemat (podpowiedzi kluczy, opisy, sprawdzanie):
+ * kopię w types/ (bez sieci) albo, gdy projekt nie ma types/, adres w JSR.
+ */
+function configToml( title: string, language: string, localSchema: boolean ): string {
+	const schema = localSchema ? `#:schema ./types/${CONFIG_SCHEMA_FILE}\n# zamiast kopii w types/ (wymaga sieci): #:schema ${jsrSchemaUrl()}` : `#:schema ${jsrSchemaUrl()}`;
+	return `${schema}
+
+# Ustawienia tsx-web
 
 # język strony: <html lang="…">
 lang = ${JSON.stringify( language )}
@@ -2842,6 +2881,21 @@ browser-imports = [ ${
 # domyślny transpilator TS/TSX → JS dla przeglądarki: natywny TypeScript >= 7.1.0
 # całkowicie bez Node, działa w Deno i w Ende (TSGO, katalog ts7, rozszerzenie VS Code lub PATH)
 loader = "loader without node"
+
+# podłoga CSS (warstwa reset, najsłabsza): true wyłącza dany plik
+# - CssDisabledNormalize: ujednolicenie różnic między przeglądarkami (core/page/normalize.css)
+# - CssDisabledHardReset: pełne zerowanie stylów przeglądarki (core/page/reset.css)
+CssDisabledNormalize = false
+CssDisabledHardReset = false
+
+# nawigacja (guidebar): "Row" — belki u góry strony, "Col" — kolumna z lewej otwierana przyciskiem w prawym górnym rogu
+GuideBarAxis = "Row"
+
+# przy "Col": true — kolumna przypięta na starcie (stoi obok treści); pinezka w kolumnie zmienia to w przeglądarce
+GuideBarColPinned = false
+
+# nagłówki Section zostają u góry przy przewijaniu, dopóki trwa ich sekcja; pojedynczą sekcję wyłącza atrybut stickyDisabled
+StickyHeadings = true
 
 # tylko w deno task dev:
 # - warn-only: sprawdzenia, które zamiast zatrzymać serwer dają ostrzeżenie
@@ -2861,7 +2915,7 @@ export async function projectDenoJson(
 			return [
 				file,
 				( parse( await Deno.readTextFile( `${directory}/${file}` ) )
-					?? {} ) as Partial<DenoJson>,
+					?? {} ) as unknown as Partial<DenoJson>,
 			];
 		} catch ( error ) {
 			if ( !( error instanceof Deno.errors.NotFound ) ) throw error;
@@ -2964,14 +3018,16 @@ function printMissing(
 		for ( const line of lines ) console.log( `    ${line},` );
 	};
 
-	const links = ( wanted.links ?? [] ).filter(
-		( path ) => !content.links?.includes( path ),
-	);
-	if ( links.length > 0 ) {
-		printAdd(
-			"links",
-			links.map( ( path ) => JSON.stringify( path ) ),
+	for ( const key of [ "links", "exclude" ] as const ) {
+		const missing = ( wanted[key] ?? [] ).filter(
+			( path ) => !content[key]?.includes( path ),
 		);
+		if ( missing.length > 0 ) {
+			printAdd(
+				key,
+				missing.map( ( path ) => JSON.stringify( path ) ),
+			);
+		}
 	}
 	for ( const key of [ "nodeModulesDir", "vendor" ] as const ) {
 		const value = wanted[key];
@@ -3027,17 +3083,21 @@ export const runInitJob: CommandHandler = async ( prepared ) => {
 	}
 
 	const targetDir = repoName ? `${Deno.cwd()}/${repoName}` : Deno.cwd();
-	const wanted = denoJson( localPackage( targetDir ), plan.vendor );
+	const wanted = denoJson( localPackage( targetDir ), plan.vendor, plan.types );
 	const existing = await projectDenoJson( targetDir );
 
 	const files: (readonly [ path: string, content: string ])[] = [
-		[ "ConfigTSXWEB.toml", configToml( pageName, pageLang ) ],
+		[ "ConfigTSXWEB.toml", configToml( pageName, pageLang, plan.types ) ],
 		[ "start.ts", START_TS ],
 		[ "web/routes/index.tsx", index ],
 		[ "web/assets/styles.css", style ],
 	];
 	if ( existing === null ) files.unshift( [ "deno.jsonc", `${JSON.stringify( wanted, null, "\t" )}\n` ] );
-	if ( plan.vscodeExtensions ) files.push( [ ".vscode/extensions.json", extensions ] );
+	if ( plan.vscodeExtensions ) {
+		files.push( [ ".vscode/extensions.json", extensions ] );
+		// deno.config wskazuje plik konfiguracji projektu: istniejący deno.json albo deno.jsonc (nowy tworzy init)
+		files.push( [ ".vscode/settings.json", vscodeSettings.replace( '"deno.config": "./deno.jsonc"', `"deno.config": "./${existing?.[0] ?? "deno.jsonc"}"` ) ] );
+	}
 	if ( plan.types ) {
 		files.push( [ "tsconfig.json", tsconfig ] );
 		for ( const file of TYPE_FILES ) files.push( [ `types/${file}`, await readTypeFile( file ) ] );
@@ -3073,7 +3133,7 @@ export const runInitJob: CommandHandler = async ( prepared ) => {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie libs: wypisuje biblioteki ze spisu tsx-web (mapping/).
  */
 
 import type { CommandHandler } from "../../config/config-run.ts";
@@ -3128,7 +3188,7 @@ export const runLibsJob: CommandHandler = async ( prepared ) => {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie new: tworzy stronę, komponent, element, fragment, ramę albo plik stanu z szablonu.
  */
 
 import PAGE from "../../../../templates/new/page.tsx.txt" with { type: "text" };
@@ -3306,7 +3366,7 @@ export const runNewJob: CommandHandler = async ( prepared ) => {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie outdated: porównuje wersje bibliotek projektu z najnowszymi.
  */
 
 import type { CommandHandler } from "../../config/config-run.ts";
@@ -3403,7 +3463,7 @@ export const runOutdatedJob: CommandHandler = async ( prepared ) => {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie check-remap: sprawdza wiersze @cis/tsx-web/remap/ w deno.json(c) projektu.
  */
 
 import { compareLibraries, formatLines } from "../../../../core/config/library-versions.ts";
@@ -3468,15 +3528,311 @@ export const runCheckRemapJob: CommandHandler = async ( prepared ) => {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie fix-remap: dopisuje i poprawia wiersze @cis/tsx-web/remap/ w deno.json(c) projektu, zachowując komentarze.
  */
 
+import { parse } from "@std/jsonc";
 import { compareLibraries } from "../../../../core/config/library-versions.ts";
 import { browserImports } from "../../../../mapping/import-lines.ts";
+import type { ImportLine } from "../../../../mapping/library.ts";
 import type { CommandHandler } from "../../config/config-run.ts";
 import { Lang } from "../../config/config-reg.ts";
 import { projectDenoJson } from "../init/run.ts";
 import { cliArgs, printDryRun } from "../shared.ts";
+
+type JsoncToken =
+	| {
+		readonly kind: "string";
+		readonly value: string;
+		readonly start: number;
+		readonly end: number;
+	}
+	| {
+		readonly kind: "{" | "}" | "[" | "]" | ":" | "," | "atom";
+		readonly start: number;
+		readonly end: number;
+	};
+
+interface PropSpan {
+	readonly key: string;
+	readonly valStart: number;
+	readonly valEnd: number;
+	readonly valTokenIdx: number;
+}
+
+interface ObjectSpan {
+	readonly openBrace: number;
+	readonly closeBrace: number;
+	readonly props: readonly PropSpan[];
+	readonly hasTrailingComma: boolean;
+}
+
+function tokenizeJsonc( raw: string ): JsoncToken[] | null {
+	const tokens: JsoncToken[] = [];
+	let i = raw.startsWith( "\uFEFF" ) ? 1 : 0;
+	while ( i < raw.length ) {
+		const ch = raw[i];
+		if ( ch === " " || ch === "\t" || ch === "\r" || ch === "\n" ) {
+			i++;
+			continue;
+		}
+		if ( ch === "/" && raw[i + 1] === "/" ) {
+			const nl = raw.indexOf( "\n", i + 2 );
+			i = nl === -1 ? raw.length : nl + 1;
+			continue;
+		}
+		if ( ch === "/" && raw[i + 1] === "*" ) {
+			const end = raw.indexOf( "*/", i + 2 );
+			if ( end === -1 ) return null;
+			i = end + 2;
+			continue;
+		}
+		if ( ch === '"' ) {
+			let j = i + 1;
+			while ( j < raw.length ) {
+				const c = raw[j];
+				if ( c === "\\" ) {
+					j += 2;
+					continue;
+				}
+				if ( c === '"' ) break;
+				j++;
+			}
+			if ( j >= raw.length ) return null;
+			const end = j + 1;
+			try {
+				const value = JSON.parse( raw.slice( i, end ) ) as string;
+				tokens.push( { kind: "string", value, start: i, end } );
+			} catch {
+				return null;
+			}
+			i = end;
+			continue;
+		}
+		if (
+			ch === "{"
+			|| ch === "}"
+			|| ch === "["
+			|| ch === "]"
+			|| ch === ":"
+			|| ch === ","
+		) {
+			tokens.push( { kind: ch, start: i, end: i + 1 } );
+			i++;
+			continue;
+		}
+		let j = i;
+		while ( j < raw.length && !/[ \t\r\n{}[\]:,"/]/.test( raw[j] ?? "" ) ) j++;
+		if ( j === i ) return null;
+		tokens.push( { kind: "atom", start: i, end: j } );
+		i = j;
+	}
+	return tokens;
+}
+
+function patchJsoncImports(
+	raw: string,
+	different: readonly ImportLine[],
+	missing: readonly ImportLine[],
+	eol: string,
+): string | null {
+	const tokens = tokenizeJsonc( raw );
+	if ( !tokens || tokens[0]?.kind !== "{" ) return null;
+
+	const skipValue = (
+		idx: number,
+	): readonly [ start: number, end: number, nextIdx: number ] | null => {
+		const tok = tokens[idx];
+		if ( !tok ) return null;
+		if ( tok.kind === "string" || tok.kind === "atom" ) return [ tok.start, tok.end, idx + 1 ];
+		if ( tok.kind === "{" ) {
+			const obj = parseObject( idx );
+			return obj ? [ tok.start, obj[0].closeBrace + 1, obj[1] ] : null;
+		}
+		if ( tok.kind === "[" ) {
+			let depth = 0;
+			for ( let k = idx; k < tokens.length; k++ ) {
+				const t = tokens[k];
+				if ( !t ) return null;
+				if ( t.kind === "[" ) depth++;
+				else if ( t.kind === "]" ) {
+					depth--;
+					if ( depth === 0 ) return [ tok.start, t.end, k + 1 ];
+				}
+			}
+		}
+		return null;
+	};
+
+	const parseObject = (
+		startIdx: number,
+	): readonly [ span: ObjectSpan, nextIdx: number ] | null => {
+		const openToken = tokens[startIdx];
+		if ( openToken?.kind !== "{" ) return null;
+		const props: PropSpan[] = [];
+		let hasTrailingComma = false;
+		let idx = startIdx + 1;
+		while ( idx < tokens.length ) {
+			const tok = tokens[idx];
+			if ( !tok ) return null;
+			if ( tok.kind === "}" ) {
+				return [
+					{
+						openBrace: openToken.start,
+						closeBrace: tok.start,
+						props,
+						hasTrailingComma,
+					},
+					idx + 1,
+				];
+			}
+			if ( tok.kind !== "string" || tokens[idx + 1]?.kind !== ":" ) return null;
+			const valTokIdx = idx + 2;
+			const valRes = skipValue( valTokIdx );
+			if ( !valRes ) return null;
+			props.push( {
+				key: tok.value,
+				valStart: valRes[0],
+				valEnd: valRes[1],
+				valTokenIdx: valTokIdx,
+			} );
+			hasTrailingComma = false;
+			idx = valRes[2];
+			if ( tokens[idx]?.kind === "," ) {
+				hasTrailingComma = true;
+				idx++;
+			}
+		}
+		return null;
+	};
+
+	const rootRes = parseObject( 0 );
+	if ( !rootRes ) return null;
+	const [ rootSpan ] = rootRes;
+
+	const edits: Array<{
+		readonly start: number;
+		readonly end: number;
+		readonly order: number;
+		readonly text: string;
+	}> = [];
+	const importsProp = rootSpan.props.find( ( p ) => p.key === "imports" );
+
+	if ( importsProp ) {
+		const importsRes = parseObject( importsProp.valTokenIdx );
+		if ( !importsRes ) return null;
+		const [ importsSpan ] = importsRes;
+
+		for ( const [ name, url ] of different ) {
+			const targetProp = importsSpan.props.find( ( p ) => p.key === name );
+			if ( !targetProp ) return null;
+			edits.push( {
+				start: targetProp.valStart,
+				end: targetProp.valEnd,
+				order: 0,
+				text: JSON.stringify( url ),
+			} );
+		}
+
+		if ( missing.length > 0 ) {
+			let wsStart = importsSpan.closeBrace;
+			while (
+				wsStart > importsSpan.openBrace + 1
+				&& ( raw[wsStart - 1] === " " || raw[wsStart - 1] === "\t" )
+			) {
+				wsStart--;
+			}
+			if ( wsStart > 0 && raw[wsStart - 1] === "\n" ) {
+				const closeIndent = raw.slice( wsStart, importsSpan.closeBrace );
+				const itemIndent = closeIndent + ( closeIndent.startsWith( " " ) ? "  " : "\t" );
+				const lines = missing
+					.map(
+						( [ name, url ] ) => `${itemIndent}${JSON.stringify( name )}: ${JSON.stringify( url )}`,
+					)
+					.join( `,${eol}` );
+				edits.push( {
+					start: wsStart,
+					end: wsStart,
+					order: 2,
+					text: `${lines}${eol}`,
+				} );
+			} else {
+				const lines = missing
+					.map(
+						( [ name, url ] ) => `\t\t${JSON.stringify( name )}: ${JSON.stringify( url )}`,
+					)
+					.join( `,${eol}` );
+				edits.push( {
+					start: wsStart,
+					end: importsSpan.closeBrace,
+					order: 2,
+					text: `${eol}${lines}${eol}\t`,
+				} );
+			}
+
+			const lastProp = importsSpan.props.at( -1 );
+			if ( lastProp !== undefined && !importsSpan.hasTrailingComma ) {
+				edits.push( {
+					start: lastProp.valEnd,
+					end: lastProp.valEnd,
+					order: 1,
+					text: ",",
+				} );
+			}
+		}
+	} else {
+		const allChanges = [ ...different, ...missing ];
+		if ( allChanges.length === 0 ) return raw;
+		let wsStart = rootSpan.closeBrace;
+		while (
+			wsStart > rootSpan.openBrace + 1
+			&& ( raw[wsStart - 1] === " " || raw[wsStart - 1] === "\t" )
+		) {
+			wsStart--;
+		}
+		const multiLine = wsStart > 0 && raw[wsStart - 1] === "\n";
+		const closeIndent = multiLine ? raw.slice( wsStart, rootSpan.closeBrace ) : "";
+		const propIndent = closeIndent + ( closeIndent.startsWith( " " ) ? "  " : "\t" );
+		const itemIndent = propIndent + ( propIndent.startsWith( " " ) ? "  " : "\t" );
+		const entriesText = allChanges
+			.map(
+				( [ name, url ] ) => `${itemIndent}${JSON.stringify( name )}: ${JSON.stringify( url )}`,
+			)
+			.join( `,${eol}` );
+		const block = `${propIndent}"imports": {${eol}${entriesText}${eol}${propIndent}}`;
+		if ( multiLine ) {
+			edits.push( {
+				start: wsStart,
+				end: wsStart,
+				order: 2,
+				text: `${block}${eol}`,
+			} );
+		} else {
+			edits.push( {
+				start: wsStart,
+				end: rootSpan.closeBrace,
+				order: 2,
+				text: `${eol}${block}${eol}`,
+			} );
+		}
+		const lastRootProp = rootSpan.props.at( -1 );
+		if ( lastRootProp !== undefined && !rootSpan.hasTrailingComma ) {
+			edits.push( {
+				start: lastRootProp.valEnd,
+				end: lastRootProp.valEnd,
+				order: 1,
+				text: ",",
+			} );
+		}
+	}
+
+	edits.sort( ( a, b ) => b.start - a.start || b.order - a.order );
+	let out = raw;
+	for ( const edit of edits ) {
+		out = out.slice( 0, edit.start ) + edit.text + out.slice( edit.end );
+	}
+	return out;
+}
 
 async function addBrowserImports( path: string ): Promise<readonly string[]> {
 	let raw: string;
@@ -3524,29 +3880,21 @@ export const runFixRemapJob: CommandHandler = async ( prepared ) => {
 	const [ missing, different ] = compareLibraries( content.imports ?? {} );
 	const changes = [ ...different, ...missing ];
 	if ( changes.length > 0 ) {
-		if ( file === "deno.jsonc" ) {
+		const path = `${folder}/${file}`;
+		const raw = await Deno.readTextFile( path );
+		const eol = raw.includes( "\r\n" ) ? "\r\n" : "\n";
+		const patched = patchJsoncImports( raw, different, missing, eol );
+		if ( patched === null ) {
 			console.error(
 				t(
-					"deno.jsonc is not changed (it would lose comments). Use: check-remap",
-					"deno.jsonc nie jest zmieniany (zgubiłby komentarze). Użyj: check-remap",
+					`Failed to update "imports" in ${file}.`,
+					`Nie udało się zaktualizować sekcji „imports” w ${file}.`,
 				),
 			);
 			Deno.exit( 1 );
 		}
-		const path = `${folder}/${file}`;
-		const raw = await Deno.readTextFile( path );
-		const eol = raw.includes( "\r\n" ) ? "\r\n" : "\n";
-		const imports = {
-			...content.imports,
-			...Object.fromEntries( changes.map( ( [ name, url ] ) => [ name, url ] ) ),
-		};
-		await Deno.writeTextFile(
-			path,
-			JSON.stringify( { ...content, imports }, null, "\t" ).replaceAll(
-				"\n",
-				eol,
-			) + eol,
-		);
+		parse( patched );
+		await Deno.writeTextFile( path, patched );
 		for ( const [ name ] of different ) console.log( `~ ${file}  ${name}` );
 		for ( const [ name ] of missing ) console.log( `+ ${file}  ${name}` );
 	}
@@ -3571,7 +3919,7 @@ export const runFixRemapJob: CommandHandler = async ( prepared ) => {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Mapa stron w równych kolumnach, wypisywana przez plik startowy z argumentem routes.
  */
 
 import { inProject } from "../../../core/paths/project.ts";
@@ -3579,7 +3927,7 @@ import type { RouteInfo } from "../../../core/server/start.tsx";
 import { Lang } from "../config/config-msg.ts";
 import { formatBilingual } from "./bilingual.ts";
 
-/** Argument, z którym plik startowy projektu wypisuje mapę stron zamiast otwierać serwer (mod-new.ts). */
+/** Argument, z którym plik startowy projektu wypisuje mapę stron zamiast otwierać serwer (mod.ts). */
 export const ROUTES_ARG = "routes";
 
 /**
@@ -3646,7 +3994,7 @@ export function printRoutes(
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie routes: wypisuje mapę stron projektu.
  */
 
 import type { CommandHandler } from "../../config/config-run.ts";
@@ -3690,7 +4038,7 @@ export const runRoutesJob: CommandHandler = async ( prepared ) => {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie list: wypisuje działające serwery tsx-web.
  */
 
 import type { CommandHandler } from "../../config/config-run.ts";
@@ -3723,7 +4071,7 @@ export const runListServersJob: CommandHandler = ( prepared ) => {
 		`\n${t( "To stop one server (by port) or all:", "Aby zatrzymać jeden serwer (według portu) albo wszystkie:" )}`,
 	);
 	const localPath = localPackage( Deno.cwd() );
-	const target = localPath === null ? "jsr:@cis/tsx-web" : `${localPath}/mod-new.ts`;
+	const target = localPath === null ? "jsr:@cis/tsx-web" : `${localPath}/mod.ts`;
 	for ( const which of [ servers[0]?.port, "all" ] ) {
 		console.log( `    deno run -A ${target} stop ${which}` );
 	}
@@ -3822,7 +4170,7 @@ function registerFolder(): string | null {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Po otwarciu portu: adres strony na ekranie i wpis serwera do spisu.
  */
 
 import { formatBilingual } from "../bilingual.ts";
@@ -3869,7 +4217,7 @@ function path( url: string ): string {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Polecenie stop: zatrzymuje wybrane serwery tsx-web ze spisu.
  */
 
 import type { CommandHandler } from "../../config/config-run.ts";
@@ -3941,7 +4289,7 @@ export const runStopServersJob: CommandHandler = async ( prepared, ctx ) => {
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
- * @description ...
+ * @description Wspólne pomocniki poleceń CLI: flagi, opcje, argumenty, wypis próbny (dry run).
  */
 
 import type { PreparedCommand } from "../core/cmd-prepare.ts";
@@ -3975,6 +4323,71 @@ export function printDryRun(
 	console.log(
 		`[dry-run] ${label}: ${JSON.stringify( { cmd: prepared.cmd, lang: prepared.lang, ...details } )}`,
 	);
+}
+
+
+===== FILE: ./infra/deno/jobs/version.ts =====
+/**
+ * @project-metadata
+ * @path ./infra/deno/jobs/version.ts
+ * @module infra/deno/jobs/version
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Flaga -v / --version: wersja użytej paczki tsx-web, skąd pochodzi (dysk albo JSR) i commit (skrót, data, niezapisane zmiany).
+ */
+
+/**
+ * Przy `links` w deno.jsonc projektu paczka bierze się z dysku, ale tylko wtedy, gdy jej wersja spełnia zakres z `jsr:@cis/tsx-web@^…`;
+ * inaczej Deno cicho sięga do JSR. Dlatego wypis mówi wprost, skąd jest paczka, a dla dysku podaje commit — zmiany przy `links`
+ * przychodzą częściej niż numery wersji.
+ */
+import { parse } from "@std/jsonc";
+import { PACKAGE_ROOT } from "../runtime.ts";
+import { Lang } from "../config/config-reg.ts";
+
+/** [skrót commita, data commita (ISO), liczba plików ze zmianami niezapisanymi w commicie] albo null, gdy to nie repozytorium Git. */
+type CommitInfo = readonly [ shortHash: string, date: string, changedFiles: number ] | null;
+
+/** Wynik polecenia git w katalogu paczki albo null (brak Gita, brak repozytorium, błąd). */
+async function git( directory: string, args: readonly string[] ): Promise<string | null> {
+	try {
+		const { success, stdout } = await new Deno.Command( "git", { args: [ "-C", directory, ...args ], stdout: "piped", stderr: "null" } ).output();
+		return success ? new TextDecoder().decode( stdout ).trim() : null;
+	} catch {
+		return null;
+	}
+}
+
+/** Commit paczki leżącej na dysku: skrót, data i liczba zmienionych plików śledzonych przez Git. */
+async function commitInfo( directory: string ): Promise<CommitInfo> {
+	const last = await git( directory, [ "log", "-1", "--format=%h%x09%cI" ] );
+	if ( last === null || last === "" ) return null;
+	const [ shortHash = "", date = "" ] = last.split( "\t" );
+	const status = await git( directory, [ "status", "--porcelain", "--untracked-files=no" ] );
+	const changedFiles = status === null || status === "" ? 0 : status.split( "\n" ).length;
+	return [ shortHash, date, changedFiles ];
+}
+
+/** Wypisuje wersję paczki, jej źródło i (dla dysku) commit. */
+export async function printVersion( lang: Lang ): Promise<void> {
+	const t = ( en: string, pl: string ): string => lang === Lang.Pl ? pl : en;
+	const config = parse( await ( await fetch( new URL( "deno.jsonc", PACKAGE_ROOT ) ) ).text() ) as { readonly version?: string };
+	console.log( `tsx-web ${config.version ?? "?"}` );
+	if ( PACKAGE_ROOT.protocol !== "file:" ) {
+		console.log( `${t( "source: ", "źródło: " )}JSR ${PACKAGE_ROOT.href}` );
+		return;
+	}
+	const directory = decodeURIComponent( PACKAGE_ROOT.pathname ).replace( /^\/([A-Za-z]:)/, "$1" );
+	console.log( `${t( "source: disk ", "źródło: dysk " )}${directory}` );
+	const commit = await commitInfo( directory );
+	if ( commit === null ) {
+		console.log( t( "commit: unknown (not a Git repository or no git)", "commit: nieznany (to nie repozytorium Git albo brak git)" ) );
+		return;
+	}
+	const [ shortHash, date, changedFiles ] = commit;
+	const changes = changedFiles === 0 ? "" : t( `, uncommitted changes in ${changedFiles} file(s)`, `, niezapisane zmiany w plikach: ${changedFiles}` );
+	console.log( `commit: ${shortHash} (${date})${changes}` );
 }
 
 
@@ -4046,6 +4459,7 @@ export function exit( code = 0 ): never {
 interface ParsedArgs {
 	readonly ui: boolean;
 	readonly help: boolean;
+	readonly version: boolean;
 	readonly dryRun: boolean;
 	readonly altScreen?: boolean;
 	readonly lang?: Lang;
@@ -4077,6 +4491,7 @@ export async function runCli(
 	function parseArgs( rawArgs: readonly string[] ): ParsedArgs {
 		let ui = false;
 		let help = false;
+		let version = false;
 		let dryRun = false;
 		let altScreen: boolean | undefined;
 		let lang: Lang | undefined;
@@ -4091,6 +4506,10 @@ export async function runCli(
 			}
 			if ( token === "-h" || token === "--help" ) {
 				help = true;
+				continue;
+			}
+			if ( token === "-v" || token === "--version" ) {
+				version = true;
 				continue;
 			}
 			if ( token === "--dry-run" ) {
@@ -4131,6 +4550,7 @@ export async function runCli(
 		return {
 			ui,
 			help,
+			version,
 			dryRun,
 			...( altScreen !== undefined ? { altScreen } : {} ),
 			...( lang !== undefined ? { lang } : {} ),
@@ -4361,7 +4781,13 @@ export async function runCli(
 		console.error( error instanceof Error ? error.message : String( error ) );
 		Deno.exit( 1 );
 	}
-	const { ui, help, dryRun, altScreen, lang: argLang, positional } = parsed;
+	const { ui, help, version, dryRun, altScreen, lang: argLang, positional } = parsed;
+	if ( version ) {
+		// wersja, źródło (dysk przy `links` albo JSR) i commit — przed wszystkim innym, bez komendy
+		const { printVersion } = await import( "./jobs/version.ts" );
+		await printVersion( argLang ?? dialogs.getDefaultLang() );
+		Deno.exit( 0 );
+	}
 	if ( altScreen !== undefined ) dialogs.setAltScreen( altScreen );
 
 	const resolvedCmd = positional[0] ? registry.resolve( positional[0] ) : undefined;
@@ -4462,7 +4888,6 @@ import { browserFile } from "../../../core/page/parts.ts";
 import { BROWSER_START, fileFromPath, isLocal, PACKAGE_PATH, PACKAGE_ROOT } from "../../../core/paths/package.ts";
 import { inProject } from "../../../core/paths/project.ts";
 
-// ⚠️TODO: chyba trzeba zmienić adres na nowy , zmiana z core/loader/partial-hydration-modules.ts na infra/deno/syntax/partial-hydration-modules.ts
 const CLIENT_ENTRY = new URL(
 	"core/page/partial-hydration-runtime.ts",
 	PACKAGE_ROOT,
