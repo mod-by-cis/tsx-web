@@ -28,6 +28,7 @@ import { hostFs } from "../paths/fs.ts";
 import { inProject, setProject } from "../paths/project.ts";
 import { importFile } from "../paths/import-file.ts";
 import { serveAssets } from "./assets.ts";
+import { usesPart } from "../page/parts.ts";
 import { ASSETS, HYDRATION_FILE, orphanCss, pageStyles, setResetSwitches, shellCss, usedModules } from "../page/styles.ts";
 import { findLayouts } from "../routes/layouts.ts";
 import { collectParts, PARTS_PATH, PartsOverview } from "../routes/parts-overview.tsx";
@@ -248,7 +249,7 @@ export async function createEngine( startFile: string, provided: Provided, headS
 		const { default: Page, title = defaultTitle } = pageModule;
 		// CSS: baza + komponenty z grafu importów strony i jej ram + _layout.css ram + index.css obok index.tsx (core/page/styles.ts)
 		const [ css, usedParts ] = await pageStyles( used, layouts.map( ( [ layout ] ) => new URL( "_layout.css", layout ) ), new URL( "index.css", file ) );
-		const katexCss = usedParts.includes( "@cis/tsx-web/pipes/tex" ) ? katexStylesheet( denoImports ) : undefined;
+		const katexCss = usesPart( usedParts, "@cis/tsx-web/pipes/tex" ) ? katexStylesheet( denoImports ) : undefined;
 		// strona w ramach: od wewnętrznej do zewnętrznej
 		const content = () => layouts.reduceRight<VNode>( ( child, [ , { default: Layout } ] ) => <Layout>{child}</Layout>, <Page /> );
 		const handler = ( c: Context ) => c.html( page( title, content(), css, address, katexCss ) );
@@ -261,7 +262,7 @@ export async function createEngine( startFile: string, provided: Provided, headS
 		const parts = await collectParts( loadedPages.map( ( [ address, , , , used ] ) => [ address, used ] as const ) );
 		const allUsed = [ ...new Set( loadedPages.flatMap( ( [ , , , , used ] ) => used ) ) ].toSorted();
 		const [ partsCss, partsUsed ] = await pageStyles( allUsed, [] );
-		const partsKatex = partsUsed.includes( "@cis/tsx-web/pipes/tex" ) ? katexStylesheet( denoImports ) : undefined;
+		const partsKatex = usesPart( partsUsed, "@cis/tsx-web/pipes/tex" ) ? katexStylesheet( denoImports ) : undefined;
 		app.get( PARTS_PATH, ( c ) => c.html( page( "Części projektu", <PartsOverview rows={parts} />, partsCss, PARTS_PATH, partsKatex ) ) );
 	}
 

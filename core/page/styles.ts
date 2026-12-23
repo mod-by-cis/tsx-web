@@ -315,7 +315,7 @@ async function exportNames( file: string ): Promise<string[]> {
 /** Ścieżka względem projektu, do komunikatów. */
 const path = ( url: string ) => url.startsWith( projectRoot() ) ? decodeURIComponent( url.slice( projectRoot().length ) ) : url;
 
-/** URL lokalnego modułu .ts/.tsx, część paczki (np. "@cis/tsx-web/elements/table") albo null (import map, https, jsr, json…). */
+/** URL lokalnego modułu .ts/.tsx, część paczki (np. "@cis/tsx-web/elements/universal/table" albo "@u/table") albo null (import map, https, jsr, json…). */
 function localModule( spec: string, importer: string ): string | null {
 	if ( isPart( spec ) ) return spec;
 	const url = spec.startsWith( "@/" ) ? inProject( spec.slice( 2 ) ) : spec.startsWith( "./" ) || spec.startsWith( "../" ) ? new URL( spec, importer ) : null;

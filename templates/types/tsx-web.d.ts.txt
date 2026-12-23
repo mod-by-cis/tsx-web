@@ -412,7 +412,7 @@ declare module "@cis/tsx-web/pipes/tex" {
 }
 
 /** Element Table: siatka CSS do układania części strony, z obszarami `Box`, `Row` i `Col`. */
-declare module "@cis/tsx-web/elements/table" {
+declare module "@cis/tsx-web/elements/universal/table" {
   import type { ComponentChildren, VNode } from "preact";
 
   /** Długość CSS: "12px", "1.5rem", "40%", "60ch" … */
@@ -529,7 +529,7 @@ declare module "@cis/tsx-web/elements/table" {
 }
 
 /** Element Section: nagłówek z kotwicą i opcjonalna treść w kontenerze; styl natywnych tagów w treści. */
-declare module "@cis/tsx-web/elements/section" {
+declare module "@cis/tsx-web/elements/universal/section" {
   import type { ComponentChildren, VNode } from "preact";
 
   /** Dozwolone znaczniki kontenera `Section`. */
@@ -618,7 +618,7 @@ declare module "@cis/tsx-web/elements/section" {
 }
 
 /** Element P: akapit tekstu. */
-declare module "@cis/tsx-web/elements/p" {
+declare module "@cis/tsx-web/elements/universal/p" {
   import type { ComponentChildren, VNode } from "preact";
 
   /** Długość CSS w obsługiwanej jednostce, np. "1.5rem", "24px", "2em". */
@@ -636,7 +636,7 @@ declare module "@cis/tsx-web/elements/p" {
 }
 
 /** Element HrefList: cienka stopka z linkami przyklejona do dołu okna. */
-declare module "@cis/tsx-web/elements/href-list" {
+declare module "@cis/tsx-web/elements/universal/href-list" {
   import type { VNode } from "preact";
 
   export interface HrefListItem {
@@ -661,7 +661,7 @@ declare module "@cis/tsx-web/elements/href-list" {
 }
 
 /** Element Cockpit: ciało i szuflady (lewa, prawa, górna, dolna), zmiana rozmiaru i modale. */
-declare module "@cis/tsx-web/elements/cockpit" {
+declare module "@cis/tsx-web/elements/universal/cockpit" {
   import type { ComponentChildren, VNode } from "preact";
 
   /** Strona, przy której stoi szuflada. */
@@ -786,3 +786,25 @@ declare module "@cis/tsx-web/elements/cockpit" {
   export function Cockpit( props: CockpitProps ): VNode;
 }
 
+/** Skróty grup części z `imports` projektu (wpisuje je `init`): `@u/…` to `@cis/tsx-web/elements/universal/…`, `@p/…` to `@cis/tsx-web/pipes/…`. */
+declare module "@u/table" {
+  export * from "@cis/tsx-web/elements/universal/table";
+}
+declare module "@u/section" {
+  export * from "@cis/tsx-web/elements/universal/section";
+}
+declare module "@u/p" {
+  export * from "@cis/tsx-web/elements/universal/p";
+}
+declare module "@u/href-list" {
+  export * from "@cis/tsx-web/elements/universal/href-list";
+}
+declare module "@u/cockpit" {
+  export * from "@cis/tsx-web/elements/universal/cockpit";
+}
+declare module "@p/tec" {
+  export * from "@cis/tsx-web/pipes/tec";
+}
+declare module "@p/tex" {
+  export * from "@cis/tsx-web/pipes/tex";
+}

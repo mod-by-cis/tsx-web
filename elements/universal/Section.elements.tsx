@@ -1,7 +1,7 @@
 /**
  * @project-metadata
- * @path ./elements/Section.elements.tsx
- * @module elements/Section.elements
+ * @path ./elements/universal/Section.elements.tsx
+ * @module elements/universal/Section.elements
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
@@ -15,7 +15,7 @@
  * Element Section: nagłówek z kotwicą razem z treścią w wybranym kontenerze (`<section>`, `<article>`, `<div>`, …).
  *
  * ```tsx
- * import { Section } from "@cis/tsx-web/elements/section";
+ * import { Section } from "@cis/tsx-web/elements/universal/section";
  *
  * <Section titleTag="1" title="Wzory">…</Section>
  * <Section as="article" title="Notatka" footer="Źródło: …">…</Section>
@@ -26,11 +26,11 @@
  *
  * @module
  */
-import { cx } from "../core/page/class-names.ts";
-import { STICKY_HEADING_ATTR } from "../core/page/sticky-headings.ts";
-import { Fragment, h } from "../core/preact/bridge.ts";
-import type { ComponentChildren, VNode } from "../core/preact/types.ts";
-import { Anchors, slug, textOf, uniqueId } from "../core/routes/anchors.ts";
+import { cx } from "../../core/page/class-names.ts";
+import { STICKY_HEADING_ATTR } from "../../core/page/sticky-headings.ts";
+import { Fragment, h } from "../../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../../core/preact/types.ts";
+import { Anchors, slug, textOf, uniqueId } from "../../core/routes/anchors.ts";
 
 /** Dozwolone znaczniki kontenera `Section`. */
 export type AllowedSectionTag = "section" | "article" | "aside" | "main" | "nav" | "div";

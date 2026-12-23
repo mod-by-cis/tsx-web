@@ -1,5 +1,5 @@
 import { RoutesGuide } from "@cis/tsx-web/routes/guidebar";
-import { Section } from "@cis/tsx-web/elements/section";
+import { Section } from "@u/section";
 
 /** Miejsce strony w nawigacji (guidebar). */
 export const guide = RoutesGuide( { pos: "A", name: "Start" } );

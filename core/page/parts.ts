@@ -17,8 +17,32 @@
 import tecCss from "../pipes/Tec.pipe.css" with { type: "text" };
 import texCss from "../pipes/Tex.pipe.css" with { type: "text" };
 
-/** Adres importu części, np. "@cis/tsx-web/pipes/tec". */
-export type PartAddress = `@cis/tsx-web/${string}`;
+/**
+ * Krótkie przedrostki grup części w `imports` projektu: [przedrostek, początek adresu w `exports` paczki].
+ * `init` wpisuje je do deno.json(c) projektu jako `"@u/": "jsr:/@cis/tsx-web@^…/elements/universal/"`,
+ * więc `@u/section` to ten sam plik co `@cis/tsx-web/elements/universal/section`, a `@p/tec` — co `@cis/tsx-web/pipes/tec`.
+ */
+export const PART_ALIASES = [
+	[ "@u/", "elements/universal/" ], // elementy, które działają wszędzie
+	[ "@h/", "elements/hydration/" ], // elementy, które wymagają ożywiania
+	[ "@p/", "pipes/" ], // rury (rozszerzenia składni): tec, tex
+] as const;
+
+/** Grupa części: [przedrostek, początek adresu w `exports`]. */
+export type PartGroup = (typeof PART_ALIASES)[number];
+
+/** Przedrostek grupy części: "@u/", "@h/" albo "@p/". */
+export type PartAlias = PartGroup[0];
+
+/** Adres importu części, np. "@cis/tsx-web/pipes/tec" albo jej skrót, np. "@p/tec". */
+export type PartAddress = `@cis/tsx-web/${string}` | `${PartAlias}${string}`;
+
+/** Oba adresy części: pełny i skrót grupy. */
+export function aliased( [ alias, prefix ]: PartGroup, name: string, part: Part ): (readonly [ PartAddress, Part ])[] {
+	return [ [ `@cis/tsx-web/${prefix}${name}`, part ], [ `${alias}${name}`, part ] ];
+}
+
+const [ , , PIPES ] = PART_ALIASES; // [ "@p/", "pipes/" ]
 
 /**
  * [CSS, moduł, plik]. Moduł jest potrzebny, by poznać nazwy w reeksporcie `_ANY.ts`.
@@ -31,14 +55,17 @@ const PARTS = new Map<PartAddress, Part>( [
 	[ "@cis/tsx-web/page/state", [ [], () => import( "./state.ts" ), "core/page/state.ts" ] ],
 	[ "@cis/tsx-web/page/error-boundary", [ [], () => import( "./error-boundary.ts" ), "core/page/error-boundary.ts" ] ],
 	[ "@cis/tsx-web/page/class-names", [ [], () => import( "./class-names.ts" ), "core/page/class-names.ts" ] ],
-	[ "@cis/tsx-web/pipes/tec", [ [ tecCss ], () => import( "../pipes/Tec.pipe.tsx" ), "core/pipes/Tec.pipe.tsx" ] ],
-	[ "@cis/tsx-web/pipes/tex", [ [ texCss ], () => import( "../pipes/Tex.pipe.tsx" ), null ] ],
+	...aliased( PIPES, "tec", [ [ tecCss ], () => import( "../pipes/Tec.pipe.tsx" ), "core/pipes/Tec.pipe.tsx" ] ),
+	...aliased( PIPES, "tex", [ [ texCss ], () => import( "../pipes/Tex.pipe.tsx" ), null ] ),
 ] );
 
 /** Dodaje części spoza silnika, np. elementy. */
 export function registerParts( parts: Iterable<readonly [ PartAddress, Part ]> ): void {
 	for ( const [ address, part ] of parts ) PARTS.set( address, part );
 }
+
+/** Czy wśród użytych adresów jest ta część, pod pełnym adresem albo pod skrótem. */
+export const usesPart = ( used: readonly PartAddress[], address: PartAddress ): boolean => used.some( ( a ) => PARTS.get( a ) === PARTS.get( address ) );
 
 export const isPart = ( address: string ): address is PartAddress => PARTS.has( address as PartAddress );
 

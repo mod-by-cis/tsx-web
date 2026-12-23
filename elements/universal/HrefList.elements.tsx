@@ -1,7 +1,7 @@
 /**
  * @project-metadata
- * @path ./elements/HrefList.elements.tsx
- * @module elements/HrefList.elements
+ * @path ./elements/universal/HrefList.elements.tsx
+ * @module elements/universal/HrefList.elements
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
@@ -11,9 +11,9 @@
 /** @jsxRuntime classic */
 /** @jsx h */
 
-import { cx } from "../core/page/class-names.ts";
-import { h } from "../core/preact/bridge.ts";
-import type { VNode } from "../core/preact/types.ts";
+import { cx } from "../../core/page/class-names.ts";
+import { h } from "../../core/preact/bridge.ts";
+import type { VNode } from "../../core/preact/types.ts";
 
 export interface HrefListItem {
 	name: string;

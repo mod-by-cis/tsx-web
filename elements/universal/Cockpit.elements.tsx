@@ -1,7 +1,7 @@
 /**
  * @project-metadata
- * @path ./elements/Cockpit.elements.tsx
- * @module elements/Cockpit.elements
+ * @path ./elements/universal/Cockpit.elements.tsx
+ * @module elements/universal/Cockpit.elements
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
@@ -19,7 +19,7 @@
  * tylko go pokazuje; zmianę szerokości szuflady zgłasza przez `onResize`.
  *
  * ```tsx
- * import { Cockpit } from "@cis/tsx-web/elements/cockpit";
+ * import { Cockpit } from "@cis/tsx-web/elements/universal/cockpit";
  *
  * <Cockpit
  * 	axisMode="RowCol"
@@ -33,9 +33,9 @@
  *
  * @module
  */
-import { cx } from "../core/page/class-names.ts";
-import { h } from "../core/preact/bridge.ts";
-import type { ComponentChildren, VNode } from "../core/preact/types.ts";
+import { cx } from "../../core/page/class-names.ts";
+import { h } from "../../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../../core/preact/types.ts";
 
 /** Strona, przy której stoi szuflada. */
 export type CockpitSide = "top" | "bottom" | "left" | "right";

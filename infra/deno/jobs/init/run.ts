@@ -25,6 +25,7 @@ import { Lang, SubInitFlag } from "../../config/config-reg.ts";
 import { PACKAGE_ROOT } from "../../runtime.ts";
 import { readTypeFile, TYPE_FILES } from "../fix-types/type-files.ts";
 import { CONFIG_SCHEMA_FILE } from "../../../../core/config/config-schema.ts";
+import { PART_ALIASES } from "../../../../core/page/parts.ts";
 import { cliArgs, pickedFlags, printDryRun, stringOption } from "../shared.ts";
 
 /** Własny deno.jsonc paczki: import jako tekst, bo import `type: "json"` nie przyjmuje komentarzy JSONC. */
@@ -103,6 +104,8 @@ export function denoJson(
 		imports: {
 			"@/": "./",
 			"@cis/tsx-web": `jsr:@cis/tsx-web@^${packageConfig.version}`,
+			// skróty grup części: @u/section = @cis/tsx-web/elements/universal/section, @p/tec = @cis/tsx-web/pipes/tec
+			...Object.fromEntries( PART_ALIASES.map( ( [ alias, prefix ] ) => [ alias, `jsr:/@cis/tsx-web@^${packageConfig.version}/${prefix}` ] ) ),
 			...Object.fromEntries( importLines().map( ( [ name, url ] ) => [ name, url ] ) ),
 		},
 		compilerOptions: {

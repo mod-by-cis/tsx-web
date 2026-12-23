@@ -11,11 +11,11 @@
 		"./routes/guidebar": "./core/routes/guidebar.tsx",
 		"./pipes/tec": "./core/pipes/Tec.pipe.tsx",
 		"./pipes/tex": "./core/pipes/Tex.pipe.tsx",
-		"./elements/table": "./elements/Table.element.tsx",
-		"./elements/section": "./elements/Section.elements.tsx",
-		"./elements/p": "./elements/Paragraph.elements.tsx",
-		"./elements/href-list": "./elements/HrefList.elements.tsx",
-		"./elements/cockpit": "./elements/Cockpit.elements.tsx"
+		"./elements/universal/table": "./elements/universal/Table.element.tsx",
+		"./elements/universal/section": "./elements/universal/Section.elements.tsx",
+		"./elements/universal/p": "./elements/universal/Paragraph.elements.tsx",
+		"./elements/universal/href-list": "./elements/universal/HrefList.elements.tsx",
+		"./elements/universal/cockpit": "./elements/universal/Cockpit.elements.tsx"
 	},
 	"lock": {
 		"path": "./deno.lock"

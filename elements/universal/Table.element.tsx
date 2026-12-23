@@ -1,7 +1,7 @@
 /**
  * @project-metadata
- * @path ./elements/Table.element.tsx
- * @module elements/Table.element
+ * @path ./elements/universal/Table.element.tsx
+ * @module elements/universal/Table.element
  * @author Jan Roman Cisowski
  * @see https://orcid.org/0009-0009-2907-3792
  * @see https://github.com/mod-by-cis/tsx-web
@@ -16,7 +16,7 @@
  * Element Table: siatka CSS do układania części strony, z obszarami `Box`, `Row` i `Col`.
  *
  * ```tsx
- * import { Box, repeat, Table } from "@cis/tsx-web/elements/table";
+ * import { Box, repeat, Table } from "@cis/tsx-web/elements/universal/table";
  *
  * <Table cols={repeat( 2, "max" )} rows={[ "auto" ]}>
  * 	<Box>lewa</Box>
@@ -28,9 +28,9 @@
  *
  * @module
  */
-import { cx } from "../core/page/class-names.ts";
-import { h } from "../core/preact/bridge.ts";
-import type { ComponentChildren, VNode } from "../core/preact/types.ts";
+import { cx } from "../../core/page/class-names.ts";
+import { h } from "../../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../../core/preact/types.ts";
 
 /**
  * Siatka (CSS grid) z oknem przewijania. Najpierw deklarujesz kolumny i wiersze (ich liczbę i rozmiary),

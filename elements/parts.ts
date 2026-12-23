@@ -8,54 +8,46 @@
  * @description Elementy paczki dla silnika: adres importu, arkusze CSS, moduł i plik dla przeglądarki.
  */
 
-/** Elementy paczki dla silnika: adres importu → CSS, moduł i plik (znaczenie pól: core/page/parts.ts). */
-import type { Part, PartAddress } from "../core/page/parts.ts";
-import tableCss from "./Table.element.css" with { type: "text" };
-import sectionCss from "./Section.elements.css" with { type: "text" };
-import sectionChildrenPresetCss from "./Section.children-preset.elements.css" with { type: "text" };
-import paragraphCss from "./Paragraph.elements.css" with { type: "text" };
-import hrefListCss from "./HrefList.elements.css" with { type: "text" };
-import cockpitCss from "./Cockpit.elements.css" with { type: "text" };
+/**
+ * Elementy paczki dla silnika: adres importu → CSS, moduł i plik (znaczenie pól: core/page/parts.ts).
+ *
+ * Dwie grupy: `universal/` (działają wszędzie: na serwerze i w ożywianym komponencie) i `hydration/` (wymagają ożywiania).
+ * Każdy element ma dwa adresy: pełny (`@cis/tsx-web/elements/universal/section`) i skrót z `imports` projektu (`@u/section`).
+ */
+import { aliased, type Part, PART_ALIASES, type PartAddress } from "../core/page/parts.ts";
+import tableCss from "./universal/Table.element.css" with { type: "text" };
+import sectionCss from "./universal/Section.elements.css" with { type: "text" };
+import sectionChildrenPresetCss from "./universal/Section.children-preset.elements.css" with { type: "text" };
+import paragraphCss from "./universal/Paragraph.elements.css" with { type: "text" };
+import hrefListCss from "./universal/HrefList.elements.css" with { type: "text" };
+import cockpitCss from "./universal/Cockpit.elements.css" with { type: "text" };
+
+const [ UNIVERSAL ] = PART_ALIASES; // [ "@u/", "elements/universal/" ]
 
 export const ELEMENTS: readonly (readonly [ PartAddress, Part ])[] = [
-	[
-		"@cis/tsx-web/elements/table",
-		[
-			[ tableCss ],
-			() => import( "./Table.element.tsx" ),
-			"elements/Table.element.tsx",
-		],
-	],
-	[
-		"@cis/tsx-web/elements/section",
-		[
-			[ sectionCss, sectionChildrenPresetCss ],
-			() => import( "./Section.elements.tsx" ),
-			"elements/Section.elements.tsx",
-		],
-	],
-	[
-		"@cis/tsx-web/elements/p",
-		[
-			[ paragraphCss ],
-			() => import( "./Paragraph.elements.tsx" ),
-			"elements/Paragraph.elements.tsx",
-		],
-	],
-	[
-		"@cis/tsx-web/elements/href-list",
-		[
-			[ hrefListCss ],
-			() => import( "./HrefList.elements.tsx" ),
-			"elements/HrefList.elements.tsx",
-		],
-	],
-	[
-		"@cis/tsx-web/elements/cockpit",
-		[
-			[ cockpitCss ],
-			() => import( "./Cockpit.elements.tsx" ),
-			"elements/Cockpit.elements.tsx",
-		],
-	],
+	...aliased( UNIVERSAL, "table", [
+		[ tableCss ],
+		() => import( "./universal/Table.element.tsx" ),
+		"elements/universal/Table.element.tsx",
+	] ),
+	...aliased( UNIVERSAL, "section", [
+		[ sectionCss, sectionChildrenPresetCss ],
+		() => import( "./universal/Section.elements.tsx" ),
+		"elements/universal/Section.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "p", [
+		[ paragraphCss ],
+		() => import( "./universal/Paragraph.elements.tsx" ),
+		"elements/universal/Paragraph.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "href-list", [
+		[ hrefListCss ],
+		() => import( "./universal/HrefList.elements.tsx" ),
+		"elements/universal/HrefList.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "cockpit", [
+		[ cockpitCss ],
+		() => import( "./universal/Cockpit.elements.tsx" ),
+		"elements/universal/Cockpit.elements.tsx",
+	] ),
 ];
