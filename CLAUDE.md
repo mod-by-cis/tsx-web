@@ -242,6 +242,9 @@ Skróty to wpisy przedrostków w `imports` projektu, które dopisuje `init`: `"@
 (drugie pole to początek adresu w `exports`, nie folder). Każda część jest zarejestrowana pod oboma adresami (funkcja `aliased()`), żeby silnik znalazł jej CSS i plik dla
 przeglądarki niezależnie od tego, który adres napisał użytkownik. Kod silnika sprawdza użycie części przez `usesPart()`, nie przez porównanie napisów.
 
+Kształt liter skrótów: zajęte `@u`, `@h`, `@p` — litery o podobnym kształcie, łatwe do zapamiętania. Przyszłe skróty bierzemy tylko z liter o tym samym kształcie: wolne `@q`, `@o`,
+`@d`, `@c`, `@b`, `@n`, `@g`, ewentualnie `@s`. Innych liter na skróty nie używamy.
+
 `elements/universal/`:
 
 - `Table.element.{css,tsx}` (`Table`, `Box`, `Row`, `Col`, `repeat`)
