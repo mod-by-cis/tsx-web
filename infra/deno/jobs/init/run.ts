@@ -96,6 +96,8 @@ export function denoJson(
 			start: "deno serve -A start.ts",
 			dev: "RELOAD=1 deno serve -A --watch=. --watch-exclude=dist/,trash/,.git/ start.ts",
 			ghpages: "deno run -A start.ts ghpages",
+			// CLI tsx-web w projekcie: deno task x doctor, deno task x new page koty, deno task x --ui (z `links` — wersja z dysku)
+			x: `deno run -A jsr:@cis/tsx-web@^${packageConfig.version}`,
 		},
 		imports: {
 			"@/": "./",

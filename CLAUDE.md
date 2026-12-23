@@ -39,7 +39,8 @@ z autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 - Jeśli użytkownik czegoś nie importuje, nazwa opisowa nie jest zła, nawet długa: `partial-hydration-runtime.ts`.
 - Identyfikatory w kodzie (zmienne, stałe, funkcje, klasy, typy, przestrzenie nazw) są po angielsku, także te, które wpisuje użytkownik: `title` (dawniej `tytul`), `repeat`
   (`powtorz`), `texBlock` (`texBlok`), `<Tec block>` (`blok`).
-- Zadania projektu: `deno task start` (dawniej `czytaj`), `deno task dev` (`czytaj-pisz`), `deno task ghpages`. Zmienne środowiska: `RELOAD` (dawniej `PRZELADUJ`), `BASE` (`BAZA`).
+- Zadania projektu: `deno task start` (dawniej `czytaj`), `deno task dev` (`czytaj-pisz`), `deno task ghpages`, `deno task x` (CLI tsx-web, np. `deno task x doctor`; z `links` —
+  wersja z dysku). Zmienne środowiska: `RELOAD` (dawniej `PRZELADUJ`), `BASE` (`BAZA`).
 - Wersja paczki: pole `version` w `deno.jsonc` (jedyne miejsce, gdzie się ją wpisuje). `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.jsonc`).
 - Biblioteki z esm.sh ustala tsx-web: karty w `mapping/` (źródło: pole `exports` z package.json każdej paczki). `init` wpisuje z nich `imports` i `browser-imports`; każdy wiersz ma
   bliźniaka z przedrostkiem `@cis/tsx-web/remap/`. Paczka nie może eksportować niczego pod `./remap/`. Przy starcie `core/config/library-versions.ts` porównuje `deno.jsonc`

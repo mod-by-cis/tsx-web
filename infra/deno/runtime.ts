@@ -39,6 +39,7 @@ export function exit( code = 0 ): never {
 interface ParsedArgs {
 	readonly ui: boolean;
 	readonly help: boolean;
+	readonly version: boolean;
 	readonly dryRun: boolean;
 	readonly altScreen?: boolean;
 	readonly lang?: Lang;
@@ -70,6 +71,7 @@ export async function runCli(
 	function parseArgs( rawArgs: readonly string[] ): ParsedArgs {
 		let ui = false;
 		let help = false;
+		let version = false;
 		let dryRun = false;
 		let altScreen: boolean | undefined;
 		let lang: Lang | undefined;
@@ -84,6 +86,10 @@ export async function runCli(
 			}
 			if ( token === "-h" || token === "--help" ) {
 				help = true;
+				continue;
+			}
+			if ( token === "-v" || token === "--version" ) {
+				version = true;
 				continue;
 			}
 			if ( token === "--dry-run" ) {
@@ -124,6 +130,7 @@ export async function runCli(
 		return {
 			ui,
 			help,
+			version,
 			dryRun,
 			...( altScreen !== undefined ? { altScreen } : {} ),
 			...( lang !== undefined ? { lang } : {} ),
@@ -354,7 +361,13 @@ export async function runCli(
 		console.error( error instanceof Error ? error.message : String( error ) );
 		Deno.exit( 1 );
 	}
-	const { ui, help, dryRun, altScreen, lang: argLang, positional } = parsed;
+	const { ui, help, version, dryRun, altScreen, lang: argLang, positional } = parsed;
+	if ( version ) {
+		// wersja, źródło (dysk przy `links` albo JSR) i commit — przed wszystkim innym, bez komendy
+		const { printVersion } = await import( "./jobs/version.ts" );
+		await printVersion( argLang ?? dialogs.getDefaultLang() );
+		Deno.exit( 0 );
+	}
 	if ( altScreen !== undefined ) dialogs.setAltScreen( altScreen );
 
 	const resolvedCmd = positional[0] ? registry.resolve( positional[0] ) : undefined;
