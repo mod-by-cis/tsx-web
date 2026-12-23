@@ -14,6 +14,7 @@ import { browserImports, importLines } from "../../../../mapping/import-lines.ts
 import index from "../../../../templates/index.tsx.txt" with { type: "text" };
 import style from "../../../../templates/styles.css" with { type: "text" };
 import extensions from "../../../../templates/vscode-extensions.jsonc" with { type: "text" };
+import vscodeSettings from "../../../../templates/vscode-settings.jsonc" with { type: "text" };
 import tsconfig from "../../../../templates/tsconfig.json" with { type: "text" };
 import gitattributes from "../../../../templates/gitattributes.txt" with { type: "text" };
 import gitignore from "../../../../templates/gitignore.txt" with { type: "text" };
@@ -355,7 +356,11 @@ export const runInitJob: CommandHandler = async ( prepared ) => {
 		[ "web/assets/styles.css", style ],
 	];
 	if ( existing === null ) files.unshift( [ "deno.jsonc", `${JSON.stringify( wanted, null, "\t" )}\n` ] );
-	if ( plan.vscodeExtensions ) files.push( [ ".vscode/extensions.json", extensions ] );
+	if ( plan.vscodeExtensions ) {
+		files.push( [ ".vscode/extensions.json", extensions ] );
+		// deno.config wskazuje plik konfiguracji projektu: istniejący deno.json albo deno.jsonc (nowy tworzy init)
+		files.push( [ ".vscode/settings.json", vscodeSettings.replace( '"deno.config": "./deno.jsonc"', `"deno.config": "./${existing?.[0] ?? "deno.jsonc"}"` ) ] );
+	}
 	if ( plan.types ) {
 		files.push( [ "tsconfig.json", tsconfig ] );
 		for ( const file of TYPE_FILES ) files.push( [ `types/${file}`, await readTypeFile( file ) ] );

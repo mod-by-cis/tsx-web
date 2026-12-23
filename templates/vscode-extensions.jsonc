@@ -3,6 +3,8 @@
 	"recommendations": [
 		// TypeScript 7: edytor i loader "loader without node" / the editor and "loader without node"
 		"TypeScriptTeam.native-preview",
+		// Deno: formatowanie (deno fmt), lint i sprawdzanie / Deno: formatting (deno fmt), lint and checks
+		"denoland.vscode-deno",
 		// TOML ze schematem: podpowiedzi i sprawdzanie ConfigTSXWEB.toml / TOML with a schema: hints and checks for ConfigTSXWEB.toml
 		"tamasfe.even-better-toml"
 	]

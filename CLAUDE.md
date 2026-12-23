@@ -259,7 +259,7 @@ mapping/
 ### `templates/`
 
 - Pliki startowe projektu: `gitattributes.txt`, `githooks-no-npm.sh`, `githooks-pre-commit.sh`, `gitignore.txt`, `index.tsx.txt`, `styles.css`, `tsconfig.json`,
-  `vscode-extensions.jsonc`.
+  `vscode-extensions.jsonc`, `vscode-settings.jsonc` (`init` zapisuje je jako `.vscode/extensions.json` i `.vscode/settings.json`; flaga `--no-tip-vscode` pomija oba).
 - `templates/new/`: `element.tsx.txt`, `fragment.tsx.txt`, `hydration.tsx.txt`, `layout.tsx.txt`, `page.tsx.txt`, `state.ts.txt`.
 - `templates/types/`: 6 plików `.d.ts.txt`, `LICENSE-MIT.txt` i `ConfigTSXWEB.schema.json`; wszystkie trafiają do projektu jako `types/**` (`TYPE_FILES`: `deno.d.ts` [albo
   `ende.d.ts` przy `"Ende" in globalThis`], `preact.d.ts`, `preact-signals.d.ts`, `remap.d.ts`, `tsx-web.d.ts`, `LICENSE-MIT.txt`, `ConfigTSXWEB.schema.json`).

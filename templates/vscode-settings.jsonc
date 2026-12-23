@@ -1,0 +1,49 @@
+{
+	// formatowanie: deno fmt (styl z deno.jsonc: szerokość 180, tabulatory); TOML — Even Better TOML, HTML — deno-html-tools
+	"editor.defaultFormatter": "denoland.vscode-deno",
+	"editor.formatOnSave": true,
+	"[typescript]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[typescriptreact]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[javascript]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[json]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[jsonc]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[markdown]": { "editor.defaultFormatter": "denoland.vscode-deno", "editor.wordWrap": "off" },
+	"[css]": { "editor.defaultFormatter": "denoland.vscode-deno" },
+	"[html]": { "editor.defaultFormatter": "dayan.vscode-deno-html-tools" },
+	"[toml]": { "editor.defaultFormatter": "tamasfe.even-better-toml" },
+	// TOML ze schematem: podpowiedzi i sprawdzanie ConfigTSXWEB.toml (linia #:schema na górze pliku)
+	"evenBetterToml.schema.enabled": true,
+	// TypeScript 7 (silnik w Go) w edytorze
+	"js/ts.experimental.useTsgo": true,
+	// przyklejone nagłówki bloków przy przewijaniu
+	"editor.stickyScroll.enabled": true,
+	// końce wierszy: nowe pliki jak system, istniejące bez zmian (deno fmt: newLineKind auto); skrypty powłoki zawsze LF
+	"files.eol": "auto",
+	"files.associations": { "**/.githooks/*": "shellscript" },
+	"[shellscript]": { "files.eol": "\n" },
+	// Deno: sprawdzanie, lint i pobieranie zależności przy zapisie
+	"deno.enable": true,
+	"deno.lint": true,
+	"deno.cacheOnSave": true,
+	"deno.config": "./deno.jsonc",
+	// granica deno fmt (lineWidth 180) i wcięcia tabulatorami (useTabs)
+	"editor.rulers": [180],
+	"editor.insertSpaces": false,
+	// zagnieżdżanie w eksploratorze: CSS pod swoim TSX, deno.lock pod deno.jsonc
+	"explorer.fileNesting.enabled": true,
+	"explorer.fileNesting.expand": false,
+	"explorer.fileNesting.patterns": {
+		"*.elements.tsx": "${capture}.elements.css, ${capture}.*.elements.css",
+		"*.element.tsx": "${capture}.element.css, ${capture}.*.element.css",
+		"*.fragments.tsx": "${capture}.fragments.css, ${capture}.*.fragments.css",
+		"*.fragment.tsx": "${capture}.fragment.css, ${capture}.*.fragment.css",
+		"*.hydration.tsx": "${capture}.hydration.css, ${capture}.*.hydration.css",
+		"*.pipe.tsx": "${capture}.pipe.css, ${capture}.*.pipe.css",
+		"index.tsx": "index.css",
+		"_layout.tsx": "_layout.css",
+		"deno.jsonc": "deno.lock, ende.jsonc",
+		"deno.json": "deno.lock, ende.json",
+		"ConfigTSXWEB.toml": "start.ts"
+	},
+	"diffEditor.renderSideBySide": false
+}

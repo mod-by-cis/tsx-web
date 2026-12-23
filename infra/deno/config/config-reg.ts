@@ -172,8 +172,8 @@ export const registry = new CommandRegistry( Cmd, [ Lang.En, Lang.Pl ] )
 									defaultValue: true,
 									describe: ( lang ) =>
 										pick( lang, {
-											[Lang.En]: "Do not add `./.vscode/extensions.json`",
-											[Lang.Pl]: "nie dodawaj `./.vscode/extensions.json`",
+											[Lang.En]: "Do not add `./.vscode/extensions.json` and `./.vscode/settings.json`",
+											[Lang.Pl]: "nie dodawaj `./.vscode/extensions.json` i `./.vscode/settings.json`",
 										} ),
 								},
 								[SubInitFlag.NoTypes]: {
