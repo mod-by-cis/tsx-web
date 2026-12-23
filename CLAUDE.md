@@ -41,7 +41,8 @@ z autorem i zapisz tutaj, dopiero potem zmieniaj kod.
   (`powtorz`), `texBlock` (`texBlok`), `<Tec block>` (`blok`).
 - Zadania projektu: `deno task start` (dawniej `czytaj`), `deno task dev` (`czytaj-pisz`), `deno task ghpages`, `deno task x` (CLI tsx-web, np. `deno task x doctor`; z `links` —
   wersja z dysku). Zmienne środowiska: `RELOAD` (dawniej `PRZELADUJ`), `BASE` (`BAZA`).
-- Wersja paczki: pole `version` w `deno.jsonc` (jedyne miejsce, gdzie się ją wpisuje). `CLAUDE.md` nie trafia do JSR (`publish.exclude` w `deno.jsonc`).
+- Wersja paczki: pole `version` w `deno.jsonc` (jedyne miejsce, gdzie się ją wpisuje). `CLAUDE.md`, `roadmap.md`, `todo.md`, `next.txt`, `elements/TODO.md` i `.vscode/` nie
+  trafiają do JSR (`publish.exclude` w `deno.jsonc`); są tylko w Git.
 - Biblioteki z esm.sh ustala tsx-web: karty w `mapping/` (źródło: pole `exports` z package.json każdej paczki). `init` wpisuje z nich `imports` i `browser-imports`; każdy wiersz ma
   bliźniaka z przedrostkiem `@cis/tsx-web/remap/`. Paczka nie może eksportować niczego pod `./remap/`. Przy starcie `core/config/library-versions.ts` porównuje `deno.jsonc`
   projektu z kartami: inny adres zatrzymuje start, brak wiersza daje ostrzeżenie.

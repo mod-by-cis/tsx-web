@@ -25,6 +25,8 @@
 	"deno.enable": true,
 	"deno.lint": true,
 	"deno.cacheOnSave": true,
+	// podpowiedzi importów z deno.land wyłączone (pytanie o nie kończy się błędem w dzienniku Deno)
+	"deno.suggest.imports.hosts": { "https://deno.land": false },
 	"deno.config": "./deno.jsonc",
 	// granica deno fmt (lineWidth 180) i wcięcia tabulatorami (useTabs)
 	"editor.rulers": [180],
