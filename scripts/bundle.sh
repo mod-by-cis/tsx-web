@@ -8,7 +8,25 @@
 
 set -euo pipefail
 
+# ============================================================================
+# USTAWIENIA — tylko tu dopisujesz nowe adresy
+#
+# Jeden wiersz = jeden plik wynikowy: "nazwa | co wziąć | czego nie brać"
+#   nazwa          → ../branch_dist/docs/bundle4prompt_<nazwa>.txt
+#   co wziąć       → pliki i foldery (foldery w całości, z podfolderami), oddzielone spacją;
+#                    brakujące są pomijane bez błędu
+#   czego nie brać → foldery albo pliki do pominięcia (pole może zostać puste)
+# ============================================================================
+BUNDLES=(
+  "core              | ./mod.ts ./mod-new.ts ./deno.json ./deno.jsonc ./core |"
+  "mapping_templates | ./mapping ./templates                               | ./templates/types"
+  "infra             | ./mod.ts ./mod-new.ts ./infra                        |"
+  "elements          | ./elements ./controls                                |"
+)
+
 out_dir="../branch_dist/docs"
+# ============================================================================
+
 mkdir -p "$out_dir"
 sha=$(git rev-parse --short HEAD 2>/dev/null || echo "local")
 
@@ -20,46 +38,56 @@ append_file() {
   printf '\n\n' >> "$out"
 }
 
+# Pliki folderu po kolei (sortowanie LC_ALL=C), bez wykluczonych ścieżek.
 write_dir_files() {
   local out="$1"
   local dir="$2"
   shift 2
-  if [ -d "$dir" ]; then
-    find "$dir" "$@" | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
-      append_file "$out" "$f"
-    done
-  fi
+  local prune=()
+  local ex
+  for ex in "$@"; do
+    [ ${#prune[@]} -gt 0 ] && prune+=( -o )
+    prune+=( -path "$ex" )
+  done
+  if [ ${#prune[@]} -gt 0 ]; then
+    find "$dir" \( "${prune[@]}" \) -prune -o -type f -print0
+  else
+    find "$dir" -type f -print0
+  fi | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
+    append_file "$out" "$f"
+  done
 }
 
-# 1. core + punkt(y) wejścia + manifest
-out_core="$out_dir/bundle4prompt_core.txt"
-: > "$out_core"
-printf '# source: local (%s)\n# pattern: ./mod.ts, ./mod-new.ts, ./deno.json(c), ./core/**/*\n\n' "$sha" >> "$out_core"
-for f in ./mod.ts ./mod-new.ts ./deno.json ./deno.jsonc; do
-  [ -f "$f" ] && append_file "$out_core" "$f"
+trim() {
+  local s="$1"
+  s="${s#"${s%%[![:space:]]*}"}"
+  printf '%s' "${s%"${s##*[![:space:]]}"}"
+}
+
+outputs=()
+for entry in "${BUNDLES[@]}"; do
+  IFS='|' read -r name paths excludes <<< "$entry"
+  name=$(trim "$name")
+  read -r -a path_list <<< "$paths"
+  read -r -a exclude_list <<< "${excludes:-}"
+
+  out="$out_dir/bundle4prompt_${name}.txt"
+  : > "$out"
+  pattern=""
+  for p in "${path_list[@]}"; do
+    if [ -d "$p" ]; then pattern+="${pattern:+, }$p/**/*"; else pattern+="${pattern:+, }$p"; fi
+  done
+  [ ${#exclude_list[@]} -gt 0 ] && pattern+=" (bez: ${exclude_list[*]})"
+  printf '# source: local (%s)\n# pattern: %s\n\n' "$sha" "$pattern" >> "$out"
+
+  for p in "${path_list[@]}"; do
+    if [ -d "$p" ]; then
+      write_dir_files "$out" "$p" "${exclude_list[@]}"
+    elif [ -f "$p" ]; then
+      append_file "$out" "$p"
+    fi
+  done
+  outputs+=( "$out" )
 done
-write_dir_files "$out_core" "./core" -type f -print0
 
-# 2. mapping + templates (bez ciężkiego templates/types, jeśli nie jest potrzebne)
-out_meta="$out_dir/bundle4prompt_mapping_templates.txt"
-: > "$out_meta"
-printf '# source: local (%s)\n# pattern: ./mapping/**/*, ./templates/**/* (bez ./templates/types/**)\n\n' "$sha" >> "$out_meta"
-write_dir_files "$out_meta" "./mapping" -type f -print0
-write_dir_files "$out_meta" "./templates" -path './templates/types' -prune -o -type f -print0
-
-# 3. infra + mod.ts (oraz mod-new.ts, jeśli obecne)
-out_infra="$out_dir/bundle4prompt_infra.txt"
-: > "$out_infra"
-printf '# source: local (%s)\n# pattern: ./mod.ts, ./mod-new.ts, ./infra/**/*\n\n' "$sha" >> "$out_infra"
-for f in ./mod.ts ./mod-new.ts; do
-  [ -f "$f" ] && append_file "$out_infra" "$f"
-done
-write_dir_files "$out_infra" "./infra" -type f -print0
-
-# 4. elements
-out_elements="$out_dir/bundle4prompt_elements.txt"
-: > "$out_elements"
-printf '# source: local (%s)\n# pattern: ./elements/**/*\n\n' "$sha" >> "$out_elements"
-write_dir_files "$out_elements" "./elements" -type f -print0
-
-wc -l -c "$out_core" "$out_meta" "$out_infra" "$out_elements"
+wc -l -c "${outputs[@]}"

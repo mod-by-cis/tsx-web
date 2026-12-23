@@ -50,7 +50,7 @@
 			".github/",
 			".gitattributes",
 			".githooks/",
-			"examples/",
+			"demos/",
 			"scripts/"
 		]
 	},

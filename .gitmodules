@@ -1,0 +1,4 @@
+[submodule "demos/starter"]
+	path = demos/starter
+	url = https://github.com/mod-by-cis/tsx-web-demo-starter.git
+	branch = main
