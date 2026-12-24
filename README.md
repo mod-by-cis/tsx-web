@@ -9,7 +9,7 @@
 
 # 🌐 TSX-WEB
 
-![@cis/tsx-web]([assets/social-preview.png](https://raw.githubusercontent.com/wiki/mod-by-cis/tsx-web/assets/social-preview.png))
+![@cis/tsx-web](https://raw.githubusercontent.com/wiki/mod-by-cis/tsx-web/assets/social-preview.png)
 
 [![TSX-WEB](https://img.shields.io/badge/TSX--WEB-9F88FA?style=flat&logo=typescript&logoColor=white)](https://raw.githubusercontent.com/mod-by-cis/tsx-web/refs/heads/main/mod.ts)[![next](https://img.shields.io/badge/next-0c3a57?style=flat)](https://raw.githubusercontent.com/mod-by-cis/tsx-web/refs/heads/main/mod.ts)
 [![JSR](https://jsr.io/badges/@cis/tsx-web)](https://jsr.io/@cis/tsx-web)
