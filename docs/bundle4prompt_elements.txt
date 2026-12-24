@@ -1,5 +1,5 @@
-# source: local (a3329b0)
-# pattern: ./elements/**/*
+# source: local (bd85afc)
+# pattern: ./elements/**/*, ./controls/**/*
 
 ===== FILE: ./elements/TODO.md =====
 <!--
@@ -137,6 +137,225 @@ cytatów/figur albo list/słowników)?
 ===== FILE: ./elements/hydration/.gitkeep =====
 
 
+===== FILE: ./elements/hydration/Canvas3D.elements.css =====
+/*
+ * @project-metadata
+ * @path ./elements/hydration/Canvas3D.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Canvas3D (płótno WebGL na całą powierzchnię rodzica).
+ */
+
+.el-canvas-3d {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	min-height: 0;
+	overflow: hidden;
+}
+.el-canvas-3d-canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	outline: none;
+	touch-action: none;
+}
+.el-canvas-3d-fallback {
+	display: grid;
+	place-items: center;
+	height: 100%;
+	padding: 1rem;
+	color: var(--theme-fg-muted);
+	text-align: center;
+}
+
+
+===== FILE: ./elements/hydration/Canvas3D.elements.tsx =====
+/**
+ * @project-metadata
+ * @path ./elements/hydration/Canvas3D.elements.tsx
+ * @module elements/hydration/Canvas3D.elements
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element Canvas3D: płótno WebGL dla sceny three z rozmiarem, pętlą klatek i sprzątaniem.
+ */
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/**
+ * Płótno 3D dla sceny three. Działa w ożywianym komponencie (`*.hydration.tsx`); na serwerze rysuje puste pudełko
+ * o rozmiarze rodzica, bez skoku układu.
+ *
+ * Paczka nie importuje three: projekt podaje swój moduł (`three={THREE}`), więc na stronie jest jedna kopia.
+ * Scenę tworzy funkcja `create`; dostaje gotowy `WebGLRenderer` i płótno, a zwraca widok z trzema metodami.
+ *
+ * ```tsx
+ * import * as THREE from "three";
+ * import { Canvas3D } from "@cis/tsx-web/elements/hydration/canvas-3d";
+ *
+ * <Canvas3D three={THREE} create={( renderer, canvas ) => new MojaScena( renderer, canvas )}>
+ * 	<p>Ta przeglądarka nie obsługuje WebGL.</p>
+ * </Canvas3D>
+ * ```
+ *
+ * Element sam:
+ * - dopasowuje rozmiar płótna do rodzica (`ResizeObserver`) i ostrość do ekranu (`devicePixelRatio`, najwyżej `maxPixelRatio`);
+ * - woła `render( czas )` w każdej klatce, ale tylko gdy płótno jest na ekranie i karta jest widoczna;
+ * - woła `dispose()` i zwalnia renderer, gdy element znika;
+ * - pokazuje `children`, gdy WebGL nie działa.
+ *
+ * @module
+ */
+import { cx } from "../../core/page/class-names.ts";
+import { h, preact } from "../../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../../core/preact/types.ts";
+
+/** To, czego Canvas3D potrzebuje od `WebGLRenderer` z three. */
+export interface Canvas3DRenderer {
+	setPixelRatio( ratio: number ): void;
+	setSize( width: number, height: number, updateStyle?: boolean ): void;
+	dispose(): void;
+}
+
+/** To, czego Canvas3D potrzebuje z modułu three (wystarczy `import * as THREE from "three"`). */
+export interface Canvas3DThree<R extends Canvas3DRenderer> {
+	readonly WebGLRenderer: new ( parameters: { canvas: HTMLCanvasElement; antialias: boolean } ) => R;
+}
+
+/** Widok zwracany przez `create`: rysuje klatkę, zmienia rozmiar, sprząta. */
+export interface Canvas3DView {
+	/** jedna klatka; `time` w milisekundach od otwarcia strony */
+	render( time: number ): void;
+	/** nowy rozmiar płótna w pikselach CSS (np. dla `camera.aspect`) */
+	resize( width: number, height: number ): void;
+	/** sprzątanie: geometrie, materiały, nasłuchiwanie zdarzeń */
+	dispose(): void;
+}
+
+/** Właściwości `Canvas3D`. */
+export interface Canvas3DProps<R extends Canvas3DRenderer> {
+	/** moduł three projektu */
+	three: Canvas3DThree<R>;
+	/** tworzy scenę na gotowym rendererze; woła się raz, po wejściu elementu na stronę */
+	create: ( renderer: R, canvas: HTMLCanvasElement ) => Canvas3DView;
+	/** najwyższa gęstość pikseli; domyślnie 2 */
+	maxPixelRatio?: number | undefined;
+	/** treść zastępcza, gdy WebGL nie działa */
+	children?: ComponentChildren | undefined;
+	/** dodatkowe klasy */
+	class?: string | undefined;
+}
+
+/** Stan elementu: czy WebGL zawiódł. */
+interface ViewState {
+	failed: boolean;
+}
+
+/** Klasa komponentu Preact w kształcie, którego używa Canvas3D. */
+interface ComponentBase<P> {
+	props: P;
+	state: ViewState;
+	setState( state: ViewState ): void;
+}
+
+type AnyProps = Canvas3DProps<Canvas3DRenderer>;
+
+/** Komponent z cyklem życia; powstaje przy pierwszym użyciu, czyli już po podaniu Preact (core/preact/bridge.ts). */
+let viewClass: unknown;
+
+function canvasView(): unknown {
+	if ( viewClass !== undefined ) return viewClass;
+	const Base = preact().Component as new ( props: AnyProps ) => ComponentBase<AnyProps>;
+
+	class Canvas3DComponent extends Base {
+		#canvas: HTMLCanvasElement | null = null;
+		#renderer: Canvas3DRenderer | undefined;
+		#view: Canvas3DView | undefined;
+		#frame = 0;
+		#onScreen = true;
+		#resize: ResizeObserver | undefined;
+		#visible: IntersectionObserver | undefined;
+
+		constructor( props: AnyProps ) {
+			super( props );
+			this.state = { failed: false };
+		}
+
+		componentDidMount(): void {
+			const canvas = this.#canvas;
+			const box = canvas?.parentElement;
+			if ( !canvas || !box ) return;
+			try {
+				this.#renderer = new this.props.three.WebGLRenderer( { canvas, antialias: true } );
+				this.#view = this.props.create( this.#renderer, canvas );
+			} catch ( error ) {
+				console.error( "Canvas3D:", error );
+				this.#renderer?.dispose();
+				this.#renderer = undefined;
+				this.setState( { failed: true } );
+				return;
+			}
+			this.#resize = new ResizeObserver( () => this.#fit( box ) );
+			this.#resize.observe( box );
+			this.#visible = new IntersectionObserver( ( [ entry ] ) => {
+				this.#onScreen = entry?.isIntersecting ?? true;
+			} );
+			this.#visible.observe( box );
+			this.#fit( box );
+			this.#frame = requestAnimationFrame( this.#tick );
+		}
+
+		componentWillUnmount(): void {
+			cancelAnimationFrame( this.#frame );
+			this.#resize?.disconnect();
+			this.#visible?.disconnect();
+			this.#view?.dispose();
+			this.#renderer?.dispose();
+		}
+
+		/** Rozmiar płótna = rozmiar rodzica; ostrość według ekranu. */
+		#fit( box: HTMLElement ): void {
+			const width = Math.max( 1, box.clientWidth );
+			const height = Math.max( 1, box.clientHeight );
+			this.#renderer?.setPixelRatio( Math.min( globalThis.devicePixelRatio || 1, this.props.maxPixelRatio ?? 2 ) );
+			this.#renderer?.setSize( width, height, false );
+			this.#view?.resize( width, height );
+		}
+
+		#tick = ( time: number ): void => {
+			this.#frame = requestAnimationFrame( this.#tick );
+			if ( this.#onScreen && document.visibilityState === "visible" ) this.#view?.render( time );
+		};
+
+		render(): VNode {
+			const { children, class: className } = this.props;
+			return (
+				<div class={cx( "el-canvas-3d", className )}>
+					<canvas
+						class="el-canvas-3d-canvas"
+						ref={( el: HTMLCanvasElement | null ) => {
+							this.#canvas = el;
+						}}
+						hidden={this.state.failed}
+					/>
+					{this.state.failed && <div class="el-canvas-3d-fallback">{children}</div>}
+				</div>
+			);
+		}
+	}
+
+	viewClass = Canvas3DComponent;
+	return viewClass;
+}
+
+/** Płótno 3D dla sceny three. */
+export function Canvas3D<R extends Canvas3DRenderer>( props: Canvas3DProps<R> ): VNode {
+	return h( canvasView(), props );
+}
+
+
 ===== FILE: ./elements/parts.ts =====
 /**
  * @project-metadata
@@ -161,8 +380,14 @@ import sectionChildrenPresetCss from "./universal/Section.children-preset.elemen
 import paragraphCss from "./universal/Paragraph.elements.css" with { type: "text" };
 import hrefListCss from "./universal/HrefList.elements.css" with { type: "text" };
 import cockpitCss from "./universal/Cockpit.elements.css" with { type: "text" };
+import buttonCss from "./universal/Button.elements.css" with { type: "text" };
+import labelCss from "./universal/Label.elements.css" with { type: "text" };
+import inputCss from "./universal/Input.elements.css" with { type: "text" };
+import checkboxCss from "./universal/Checkbox.elements.css" with { type: "text" };
+import sliderCss from "./universal/Slider.elements.css" with { type: "text" };
+import canvas3dCss from "./hydration/Canvas3D.elements.css" with { type: "text" };
 
-const [ UNIVERSAL ] = PART_ALIASES; // [ "@u/", "elements/universal/" ]
+const [ UNIVERSAL, HYDRATION ] = PART_ALIASES; // [ "@u/", "elements/universal/" ], [ "@h/", "elements/hydration/" ]
 
 export const ELEMENTS: readonly (readonly [ PartAddress, Part ])[] = [
 	...aliased( UNIVERSAL, "table", [
@@ -190,7 +415,297 @@ export const ELEMENTS: readonly (readonly [ PartAddress, Part ])[] = [
 		() => import( "./universal/Cockpit.elements.tsx" ),
 		"elements/universal/Cockpit.elements.tsx",
 	] ),
+	...aliased( UNIVERSAL, "button", [
+		[ buttonCss ],
+		() => import( "./universal/Button.elements.tsx" ),
+		"elements/universal/Button.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "label", [
+		[ labelCss ],
+		() => import( "./universal/Label.elements.tsx" ),
+		"elements/universal/Label.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "input", [
+		[ inputCss ],
+		() => import( "./universal/Input.elements.tsx" ),
+		"elements/universal/Input.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "checkbox", [
+		[ checkboxCss ],
+		() => import( "./universal/Checkbox.elements.tsx" ),
+		"elements/universal/Checkbox.elements.tsx",
+	] ),
+	// Slider ma w środku pole liczbowe Input, więc niesie też jego arkusz
+	...aliased( UNIVERSAL, "slider", [
+		[ sliderCss, inputCss ],
+		() => import( "./universal/Slider.elements.tsx" ),
+		"elements/universal/Slider.elements.tsx",
+	] ),
+	...aliased( HYDRATION, "canvas-3d", [
+		[ canvas3dCss ],
+		() => import( "./hydration/Canvas3D.elements.tsx" ),
+		"elements/hydration/Canvas3D.elements.tsx",
+	] ),
 ];
+
+
+===== FILE: ./elements/universal/Button.elements.css =====
+/*
+ * @project-metadata
+ * @path ./elements/universal/Button.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Button (przycisk).
+ */
+
+.el-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--control-gap);
+	padding: var(--control-padding-block) var(--control-padding-inline);
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-lg);
+	background-color: var(--theme-surface);
+	color: var(--theme-fg-strong);
+	font: inherit;
+	font-size: var(--control-font-size);
+	font-weight: 500;
+	line-height: 1.4;
+	cursor: pointer;
+	transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+
+	&:hover:not(:disabled) {
+		background-color: var(--theme-surface-hover);
+		border-color: var(--theme-accent-border);
+	}
+	&:focus-visible {
+		outline: 2px solid var(--theme-accent);
+		outline-offset: 2px;
+	}
+	&:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+}
+
+/* główny i wciśnięty przełącznik: kolor akcentu */
+.el-button-primary,
+.el-button[aria-pressed="true"] {
+	background-color: var(--theme-accent-bg);
+	border-color: var(--theme-accent-border);
+	color: var(--theme-fg-bright);
+}
+.el-button-primary:hover:not(:disabled),
+.el-button[aria-pressed="true"]:hover:not(:disabled) {
+	background-color: var(--theme-accent-soft);
+}
+
+.el-button-ghost {
+	background-color: transparent;
+	border-color: transparent;
+	color: var(--theme-fg-nav);
+}
+
+.el-button-sm {
+	padding: calc(var(--control-padding-block) * 0.6) calc(var(--control-padding-inline) * 0.75);
+	font-size: calc(var(--control-font-size) * 0.92);
+}
+
+.el-button-block {
+	display: flex;
+	width: 100%;
+	justify-content: space-between;
+	text-align: start;
+}
+
+
+===== FILE: ./elements/universal/Button.elements.tsx =====
+/**
+ * @project-metadata
+ * @path ./elements/universal/Button.elements.tsx
+ * @module elements/universal/Button.elements
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element Button: przycisk w odmianach zwykłej, głównej, cichej i przełącznika.
+ */
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/**
+ * Przycisk. Działa wszędzie; kliknięcie coś robi wewnątrz ożywianego komponentu (`*.hydration.tsx`).
+ *
+ * ```tsx
+ * import { Button } from "@cis/tsx-web/elements/universal/button";
+ *
+ * <Button variant="primary" onClick={() => rozsun()}>Rozsuń</Button>
+ * <Button pressed={zablokowane} title="Blokuje obracanie" onClick={przelacz}>🔒 Obrót</Button>
+ * <Button block onClick={pokaz}><span>Pełny sześcian</span><span>24/24</span></Button>
+ * ```
+ *
+ * @module
+ */
+import { cx } from "../../core/page/class-names.ts";
+import { h } from "../../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../../core/preact/types.ts";
+
+/** Wygląd przycisku: zwykły, główny (kolor akcentu) albo cichy (bez tła). */
+export type ButtonVariant = "default" | "primary" | "ghost";
+
+/** Wielkość kontrolki: mała albo zwykła. */
+export type ControlSize = "sm" | "md";
+
+/** Właściwości `Button`. */
+export interface ButtonProps {
+	/** treść przycisku */
+	children: ComponentChildren;
+	/** kliknięcie (działa w ożywianym komponencie) */
+	onClick?: (( event: MouseEvent ) => void) | undefined;
+	/** wygląd; domyślnie "default" */
+	variant?: ButtonVariant | undefined;
+	/** przełącznik: `true` — wciśnięty (aria-pressed, kolor akcentu); bez tej właściwości zwykły przycisk */
+	pressed?: boolean | undefined;
+	/** wielkość; domyślnie "md" */
+	size?: ControlSize | undefined;
+	/** cała szerokość rodzica, treść rozłożona na boki (np. nazwa po lewej, znaczek po prawej) */
+	block?: boolean | undefined;
+	/** podpowiedź po najechaniu */
+	title?: string | undefined;
+	/** wyłączony */
+	disabled?: boolean | undefined;
+	/** rodzaj przycisku w formularzu; domyślnie "button" */
+	type?: "button" | "submit" | "reset" | undefined;
+	/** dodatkowe klasy */
+	class?: string | undefined;
+}
+
+/** Przycisk. */
+export function Button(
+	{ children, onClick, variant = "default", pressed, size = "md", block = false, title, disabled = false, type = "button", class: className }: ButtonProps,
+): VNode {
+	return (
+		<button
+			type={type}
+			class={cx( "el-button", `el-button-${variant}`, size === "sm" && "el-button-sm", block && "el-button-block", className )}
+			aria-pressed={pressed === undefined ? undefined : String( pressed )}
+			title={title}
+			disabled={disabled}
+			onClick={onClick}
+		>
+			{children}
+		</button>
+	);
+}
+
+
+===== FILE: ./elements/universal/Checkbox.elements.css =====
+/*
+ * @project-metadata
+ * @path ./elements/universal/Checkbox.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Checkbox (pole wyboru z opisem).
+ */
+
+.el-checkbox {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--control-gap);
+	padding: calc(var(--control-padding-block) * 0.6) calc(var(--control-padding-inline) * 0.5);
+	border-radius: var(--radius-lg);
+	font-size: var(--control-font-size);
+	line-height: 1.4;
+	color: var(--theme-fg);
+	cursor: pointer;
+	transition: background-color var(--transition-fast);
+
+	&:hover {
+		background-color: var(--theme-surface-hover);
+	}
+}
+.el-checkbox-disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+.el-checkbox-text {
+	min-width: 0;
+}
+.el-checkbox-box {
+	flex: none;
+	width: var(--checkbox-size);
+	height: var(--checkbox-size);
+	margin: 0;
+	accent-color: var(--theme-accent);
+	cursor: inherit;
+}
+
+
+===== FILE: ./elements/universal/Checkbox.elements.tsx =====
+/**
+ * @project-metadata
+ * @path ./elements/universal/Checkbox.elements.tsx
+ * @module elements/universal/Checkbox.elements
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element Checkbox: pole wyboru z opisem po lewej.
+ */
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/**
+ * Pole wyboru (tak/nie) z opisem po lewej; cały wiersz jest klikalny.
+ *
+ * ```tsx
+ * import { Checkbox } from "@cis/tsx-web/elements/universal/checkbox";
+ *
+ * <Checkbox checked={widac} onChange={( v ) => ustaw( v )}>Środki ciężkości</Checkbox>
+ * ```
+ *
+ * @module
+ */
+import { cx } from "../../core/page/class-names.ts";
+import { h } from "../../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../../core/preact/types.ts";
+
+/** Właściwości `Checkbox`. */
+export interface CheckboxProps {
+	/** czy zaznaczone */
+	checked: boolean;
+	/** zmiana zaznaczenia (działa w ożywianym komponencie) */
+	onChange?: (( checked: boolean ) => void) | undefined;
+	/** opis po lewej; bez niego samo pole */
+	children?: ComponentChildren | undefined;
+	/** podpowiedź po najechaniu */
+	title?: string | undefined;
+	/** wyłączone */
+	disabled?: boolean | undefined;
+	/** id pola */
+	id?: string | undefined;
+	/** dodatkowe klasy */
+	class?: string | undefined;
+}
+
+/** Pole wyboru z opisem. */
+export function Checkbox( { checked, onChange, children, title, disabled = false, id, class: className }: CheckboxProps ): VNode {
+	return (
+		<label class={cx( "el-checkbox", disabled && "el-checkbox-disabled", className )} title={title}>
+			{children !== undefined && <span class="el-checkbox-text">{children}</span>}
+			<input
+				type="checkbox"
+				id={id}
+				class="el-checkbox-box"
+				checked={checked}
+				disabled={disabled}
+				onChange={onChange && ( ( e: Event ) => onChange( e.currentTarget instanceof HTMLInputElement && e.currentTarget.checked ) )}
+			/>
+		</label>
+	);
+}
 
 
 ===== FILE: ./elements/universal/Cockpit.elements.css =====
@@ -276,6 +791,54 @@ export const ELEMENTS: readonly (readonly [ PartAddress, Part ])[] = [
 	min-height: 0;
 }
 
+/*
+ * Cockpit na całą stronę (fill) przy wyspie przycisków nawigacji (GuideBarAxis "Col"): Cockpit jest flexem, więc nie opływa
+ * wyspy jak tekst; zamiast miejsca w treści (.guidebar-float-slot) górna strona odsuwa swoją treść od wyspy w lewo
+ */
+:root:has(.el-cockpit-fill) .guidebar-float-slot {
+	display: none;
+}
+:root:has(.guidebar-float) .el-cockpit-fill .el-cockpit-drawer-top {
+	padding-inline-end: var(--guidebar-float-inline);
+}
+/* size: "content" — szuflada tak duża jak jej treść (najwyżej połowa Cockpitu) */
+.el-cockpit-drawer-fit {
+	overflow: auto;
+}
+.el-cockpit-drawer-fit:is(.el-cockpit-drawer-top, .el-cockpit-drawer-bottom) {
+	block-size: fit-content;
+	max-block-size: 50%;
+}
+.el-cockpit-drawer-fit:is(.el-cockpit-drawer-left, .el-cockpit-drawer-right) {
+	inline-size: fit-content;
+	max-inline-size: 50%;
+}
+/* paski przewijania w Cockpicie: cienkie, suwak wyraźny w obu motywach */
+.el-cockpit ::-webkit-scrollbar {
+	inline-size: var(--cockpit-scrollbar-size);
+	block-size: var(--cockpit-scrollbar-size);
+}
+.el-cockpit ::-webkit-scrollbar-track,
+.el-cockpit ::-webkit-scrollbar-corner {
+	background: transparent;
+}
+.el-cockpit ::-webkit-scrollbar-thumb {
+	border-radius: var(--radius-pill);
+	background-color: var(--cockpit-scrollbar-thumb);
+}
+.el-cockpit ::-webkit-scrollbar-thumb:hover {
+	background-color: var(--cockpit-scrollbar-thumb-hover);
+}
+.el-cockpit ::-webkit-scrollbar-button {
+	display: none;
+}
+/* przeglądarki bez ::-webkit-scrollbar (Firefox); w Chrome scrollbar-color wyłączyłby powyższe */
+@supports not selector(::-webkit-scrollbar) {
+	.el-cockpit {
+		scrollbar-width: thin;
+		scrollbar-color: var(--cockpit-scrollbar-thumb) transparent;
+	}
+}
 .el-cockpit-drawer[hidden],
 .el-cockpit-resize[hidden] {
 	display: none;
@@ -466,7 +1029,7 @@ export interface CockpitDrawer {
 	open: boolean;
 	/** czy zamknięta szuflada zostaje w dokumencie (ukryta), żeby jej zawartość zachowała stan; domyślnie `defaultKeepMounted` */
 	keepMounted?: boolean | undefined;
-	/** szerokość (boczne) albo wysokość (górna, dolna), np. "18rem", "320px" */
+	/** szerokość (boczne) albo wysokość (górna, dolna), np. "18rem", "320px"; "content" — tak duża jak treść (najwyżej połowa Cockpitu) */
 	size?: string | undefined;
 	/** uchwyt zmiany rozmiaru tej szuflady; gdy brak — ustawienie strony z `CockpitProps.resize` */
 	resize?: CockpitResizeConfig | undefined;
@@ -651,7 +1214,8 @@ function renderSide(
 		if ( !isOpen && !( drawer.keepMounted ?? defaultKeepMounted ) ) return [];
 
 		const styleParts: string[] = [];
-		if ( drawer.size !== undefined ) styleParts.push( `${isSideways( side ) ? "width" : "height"}: ${drawer.size}` );
+		const fit = drawer.size === "content";
+		if ( drawer.size !== undefined && !fit ) styleParts.push( `${isSideways( side ) ? "width" : "height"}: ${drawer.size}` );
 		if ( drawerOrder === "stack" && drawer.order !== undefined ) styleParts.push( `z-index: ${drawer.order}` );
 
 		const aside = (
@@ -662,7 +1226,7 @@ function renderSide(
 				data-side={side}
 				data-open={isOpen ? "true" : "false"}
 				style={styleParts.length > 0 ? styleParts.join( "; " ) : undefined}
-				class={cx( "el-cockpit-drawer", `el-cockpit-drawer-${side}`, drawer.class )}
+				class={cx( "el-cockpit-drawer", `el-cockpit-drawer-${side}`, fit && "el-cockpit-drawer-fit", drawer.class )}
 			>
 				{drawer.content}
 			</aside>
@@ -846,6 +1410,236 @@ export function HrefList( { items, class: className }: HrefListProps ): VNode {
 		<footer class={cx( "el-href-list", className )} aria-label="Stopka" data-sticky-bar="bottom">
 			{items.map( ( { name, href } ) => <a key={href} href={href}>{name}</a> )}
 		</footer>
+	);
+}
+
+
+===== FILE: ./elements/universal/Input.elements.css =====
+/*
+ * @project-metadata
+ * @path ./elements/universal/Input.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Input (pole tekstowe i liczbowe).
+ */
+
+.el-input {
+	min-width: 0;
+	padding: var(--control-padding-block) calc(var(--control-padding-inline) * 0.6);
+	border: 1px solid var(--theme-border);
+	border-radius: var(--radius-md);
+	background-color: var(--theme-surface);
+	color: var(--theme-fg-strong);
+	font: inherit;
+	font-size: var(--control-font-size);
+	line-height: 1.4;
+	transition: border-color var(--transition-fast);
+
+	&:hover:not(:disabled) {
+		border-color: var(--theme-accent-border);
+	}
+	&:focus-visible {
+		outline: 2px solid var(--theme-accent);
+		outline-offset: 1px;
+	}
+	&:disabled {
+		opacity: 0.45;
+	}
+}
+.el-input-start {
+	text-align: start;
+}
+.el-input-center {
+	text-align: center;
+}
+.el-input-end {
+	text-align: end;
+}
+.el-input-sm {
+	padding-block: calc(var(--control-padding-block) * 0.6);
+	font-size: calc(var(--control-font-size) * 0.92);
+}
+.el-input-mono {
+	font-family: var(--font-mono);
+}
+
+
+===== FILE: ./elements/universal/Input.elements.tsx =====
+/**
+ * @project-metadata
+ * @path ./elements/universal/Input.elements.tsx
+ * @module elements/universal/Input.elements
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element Input: pole tekstowe albo liczbowe.
+ */
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/**
+ * Pole do wpisania tekstu albo liczby.
+ *
+ * ```tsx
+ * import { Input } from "@cis/tsx-web/elements/universal/input";
+ *
+ * <Input type="text" value={litera} label="Litera 1" align="center" mono onInput={( v ) => ustaw( v )} />
+ * <Input type="number" value={kat} min={-180} max={180} step="any" onChange={( v ) => obroc( Number( v ) )} />
+ * ```
+ *
+ * @module
+ */
+import { cx } from "../../core/page/class-names.ts";
+import { h } from "../../core/preact/bridge.ts";
+import type { VNode } from "../../core/preact/types.ts";
+import type { ControlSize } from "./Button.elements.tsx";
+
+/** Rodzaj pola: tekst albo liczba. */
+export type InputType = "text" | "number";
+
+/** Wyrównanie tekstu w polu. */
+export type InputAlign = "start" | "center" | "end";
+
+/** Właściwości `Input`. */
+export interface InputProps {
+	/** rodzaj pola */
+	type: InputType;
+	/** wartość */
+	value: string | number;
+	/** każda zmiana w trakcie pisania (działa w ożywianym komponencie) */
+	onInput?: (( value: string ) => void) | undefined;
+	/** zatwierdzenie: Enter albo wyjście z pola (działa w ożywianym komponencie) */
+	onChange?: (( value: string ) => void) | undefined;
+	/** najmniejsza liczba (pole liczbowe) */
+	min?: number | undefined;
+	/** największa liczba (pole liczbowe) */
+	max?: number | undefined;
+	/** krok liczby; "any" — dowolna dokładność */
+	step?: number | "any" | undefined;
+	/** wielkość; domyślnie "md" */
+	size?: ControlSize | undefined;
+	/** wyrównanie tekstu; domyślnie "start" (liczby: "end") */
+	align?: InputAlign | undefined;
+	/** czcionka o stałej szerokości */
+	mono?: boolean | undefined;
+	/** opis pola dla czytników ekranu, gdy nie ma `<label>` */
+	label?: string | undefined;
+	/** podpowiedź w pustym polu */
+	placeholder?: string | undefined;
+	/** wyłączone */
+	disabled?: boolean | undefined;
+	/** id pola (np. dla `Label for`) */
+	id?: string | undefined;
+	/** dodatkowe klasy */
+	class?: string | undefined;
+}
+
+/** Wartość pola, z którego przyszło zdarzenie. */
+const valueOf = ( event: Event ): string => event.currentTarget instanceof HTMLInputElement ? event.currentTarget.value : "";
+
+/** Pole tekstowe albo liczbowe. */
+export function Input(
+	{ type, value, onInput, onChange, min, max, step, size = "md", align, mono = false, label, placeholder, disabled = false, id, class: className }: InputProps,
+): VNode {
+	const textAlign = align ?? ( type === "number" ? "end" : "start" );
+	return (
+		<input
+			type={type}
+			id={id}
+			class={cx( "el-input", `el-input-${textAlign}`, size === "sm" && "el-input-sm", mono && "el-input-mono", className )}
+			value={String( value )}
+			min={min}
+			max={max}
+			step={step}
+			aria-label={label}
+			placeholder={placeholder}
+			disabled={disabled}
+			autocomplete="off"
+			spellcheck={false}
+			onInput={onInput && ( ( e: Event ) => onInput( valueOf( e ) ) )}
+			onChange={onChange && ( ( e: Event ) => onChange( valueOf( e ) ) )}
+		/>
+	);
+}
+
+
+===== FILE: ./elements/universal/Label.elements.css =====
+/*
+ * @project-metadata
+ * @path ./elements/universal/Label.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Label (podpis z odczytem).
+ */
+
+.el-label {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--control-gap);
+	font-size: var(--control-font-size);
+	line-height: 1.4;
+}
+.el-label-text {
+	color: var(--theme-fg);
+}
+.el-label-value {
+	flex: none;
+	font-family: var(--font-mono);
+	color: var(--theme-accent);
+}
+
+
+===== FILE: ./elements/universal/Label.elements.tsx =====
+/**
+ * @project-metadata
+ * @path ./elements/universal/Label.elements.tsx
+ * @module elements/universal/Label.elements
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element Label: podpis kontrolki albo wartości, z odczytem po prawej.
+ */
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/**
+ * Podpis: tekst po lewej, opcjonalny odczyt po prawej (np. „Krycie ścian” i „88%”).
+ *
+ * ```tsx
+ * import { Label } from "@cis/tsx-web/elements/universal/label";
+ *
+ * <Label for="krycie" value="88%">Krycie ścian</Label>
+ * <Label>Środek kostki</Label>
+ * ```
+ *
+ * @module
+ */
+import { cx } from "../../core/page/class-names.ts";
+import { h } from "../../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../../core/preact/types.ts";
+
+/** Właściwości `Label`. */
+export interface LabelProps {
+	/** tekst podpisu */
+	children: ComponentChildren;
+	/** odczyt po prawej, np. "88%" albo "λ = 2.00" */
+	value?: ComponentChildren | undefined;
+	/** id kontrolki, którą podpis opisuje; z nim podpis to `<label>` */
+	for?: string | undefined;
+	/** dodatkowe klasy */
+	class?: string | undefined;
+}
+
+/** Podpis kontrolki albo wartości. */
+export function Label( { children, value, for: htmlFor, class: className }: LabelProps ): VNode {
+	return (
+		<div class={cx( "el-label", className )}>
+			{htmlFor === undefined ? <span class="el-label-text">{children}</span> : <label class="el-label-text" for={htmlFor}>{children}</label>}
+			{value !== undefined && <span class="el-label-value">{value}</span>}
+		</div>
 	);
 }
 
@@ -1742,6 +2536,248 @@ export function Section( props: SectionProps ): VNode {
 }
 
 
+===== FILE: ./elements/universal/Slider.elements.css =====
+/*
+ * @project-metadata
+ * @path ./elements/universal/Slider.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Slider (suwak, podpis, pole liczbowe, jednostka).
+ */
+
+.el-slider {
+	font-size: var(--control-font-size);
+	line-height: 1.4;
+	color: var(--theme-fg);
+}
+
+/* podpis i odczyt nad suwakiem */
+.el-slider-stack {
+	display: grid;
+	gap: calc(var(--control-gap) * 0.6);
+}
+.el-slider-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--control-gap);
+}
+.el-slider-readout {
+	flex: none;
+	font-family: var(--font-mono);
+	color: var(--theme-accent);
+}
+
+/* jeden wiersz: podpis, suwak, pole, jednostka */
+.el-slider-row {
+	display: grid;
+	grid-template-columns: var(--slider-label-width) minmax(4rem, 1fr) auto auto;
+	align-items: center;
+	gap: var(--control-gap);
+}
+.el-slider-row .el-slider-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.el-slider-field {
+	width: var(--control-number-width);
+}
+.el-slider-unit {
+	min-width: 1ch;
+	color: var(--theme-fg-muted);
+}
+
+/* suwak: pasek i podświetlana kropka */
+.el-slider-track {
+	appearance: none;
+	-webkit-appearance: none;
+	width: 100%;
+	min-width: 0;
+	height: var(--slider-thumb-size);
+	margin: 0;
+	background: transparent;
+	cursor: pointer;
+
+	&::-webkit-slider-runnable-track {
+		height: var(--slider-track-height);
+		border: 1px solid var(--theme-border);
+		border-radius: var(--radius-pill);
+		background-color: var(--theme-surface-hover);
+	}
+	&::-moz-range-track {
+		height: var(--slider-track-height);
+		border: 1px solid var(--theme-border);
+		border-radius: var(--radius-pill);
+		background-color: var(--theme-surface-hover);
+	}
+	&::-webkit-slider-thumb {
+		appearance: none;
+		-webkit-appearance: none;
+		width: var(--slider-thumb-size);
+		height: var(--slider-thumb-size);
+		margin-top: calc((var(--slider-track-height) - var(--slider-thumb-size)) / 2 - 1px);
+		border: 2px solid var(--theme-bg);
+		border-radius: var(--radius-pill);
+		background-color: var(--theme-accent);
+		box-shadow: var(--slider-thumb-glow);
+		transition: transform var(--transition-fast);
+	}
+	&::-moz-range-thumb {
+		width: var(--slider-thumb-size);
+		height: var(--slider-thumb-size);
+		border: 2px solid var(--theme-bg);
+		border-radius: var(--radius-pill);
+		background-color: var(--theme-accent);
+		box-shadow: var(--slider-thumb-glow);
+		transition: transform var(--transition-fast);
+	}
+	&:hover::-webkit-slider-thumb {
+		transform: scale(1.15);
+	}
+	&:hover::-moz-range-thumb {
+		transform: scale(1.15);
+	}
+	&:focus-visible {
+		outline: 2px solid var(--theme-accent);
+		outline-offset: 2px;
+		border-radius: var(--radius-pill);
+	}
+	&:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+}
+
+
+===== FILE: ./elements/universal/Slider.elements.tsx =====
+/**
+ * @project-metadata
+ * @path ./elements/universal/Slider.elements.tsx
+ * @module elements/universal/Slider.elements
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Element Slider: suwak z podpisem, odczytem, polem liczbowym i jednostką.
+ */
+
+/** @jsxRuntime classic */
+/** @jsx h */
+/**
+ * Suwak (`<input type="range">`) w dwóch układach:
+ * - "stack": podpis i odczyt nad suwakiem (np. „Krycie ścian … 88%”);
+ * - "row": jeden wiersz — podpis, suwak, pole liczbowe, jednostka (np. „obrót o-hor … 173,2 °”).
+ *
+ * ```tsx
+ * import { Slider } from "@cis/tsx-web/elements/universal/slider";
+ *
+ * <Slider label="Krycie ścian" readout="88%" value={88} min={15} max={100} step={1} onInput={( v ) => ustaw( v )} />
+ * <Slider layout="row" label="aX" unit="°" field value={kat} min={-180} max={180} step={1} onInput={obroc} />
+ * ```
+ *
+ * Pole liczbowe może pokazywać inną wartość niż suwak (`fieldValue`, `onField`), np. suwak w skali log₂, a pole w procentach.
+ *
+ * @module
+ */
+import { cx } from "../../core/page/class-names.ts";
+import { h } from "../../core/preact/bridge.ts";
+import type { ComponentChildren, VNode } from "../../core/preact/types.ts";
+import { Input } from "./Input.elements.tsx";
+
+/** Układ suwaka: podpis nad suwakiem albo wszystko w jednym wierszu. */
+export type SliderLayout = "stack" | "row";
+
+/** Właściwości `Slider`. */
+export interface SliderProps {
+	/** wartość suwaka */
+	value: number;
+	/** najmniejsza wartość */
+	min: number;
+	/** największa wartość */
+	max: number;
+	/** krok; "any" — dowolna dokładność */
+	step: number | "any";
+	/** zmiana w trakcie przesuwania (działa w ożywianym komponencie) */
+	onInput?: (( value: number ) => void) | undefined;
+	/** podpis */
+	label?: ComponentChildren | undefined;
+	/** układ; domyślnie "stack" */
+	layout?: SliderLayout | undefined;
+	/** "stack": odczyt po prawej od podpisu, np. "88%" */
+	readout?: ComponentChildren | undefined;
+	/** "row": pole liczbowe za suwakiem */
+	field?: boolean | undefined;
+	/** wartość pola liczbowego; domyślnie `value` */
+	fieldValue?: number | undefined;
+	/** najmniejsza liczba w polu; domyślnie `min` */
+	fieldMin?: number | undefined;
+	/** największa liczba w polu; domyślnie `max` */
+	fieldMax?: number | undefined;
+	/** zatwierdzona liczba z pola (Enter albo wyjście z pola); domyślnie `onInput` */
+	onField?: (( value: number ) => void) | undefined;
+	/** "row": jednostka za polem, np. "°" albo "%" */
+	unit?: string | undefined;
+	/** wyłączony */
+	disabled?: boolean | undefined;
+	/** id suwaka (podpis wskazuje go przez `for`) */
+	id?: string | undefined;
+	/** dodatkowe klasy */
+	class?: string | undefined;
+}
+
+/** Liczba do pola: najwyżej 2 miejsca po przecinku, bez zbędnych zer. */
+const shown = ( value: number ): string => String( Number( value.toFixed( 2 ) ) );
+
+/** Suwak z podpisem. */
+export function Slider( props: SliderProps ): VNode {
+	const { value, min, max, step, onInput, label, layout = "stack", readout, disabled = false, id, class: className } = props;
+	const track = (
+		<input
+			type="range"
+			id={id}
+			class="el-slider-track"
+			value={String( value )}
+			min={min}
+			max={max}
+			step={step}
+			disabled={disabled}
+			onInput={onInput && ( ( e: Event ) => e.currentTarget instanceof HTMLInputElement && onInput( Number( e.currentTarget.value ) ) )}
+		/>
+	);
+
+	if ( layout === "stack" ) {
+		return (
+			<div class={cx( "el-slider", "el-slider-stack", className )}>
+				{( label !== undefined || readout !== undefined ) && (
+					<div class="el-slider-head">
+						<label class="el-slider-label" for={id}>{label}</label>
+						{readout !== undefined && <span class="el-slider-readout">{readout}</span>}
+					</div>
+				)}
+				{track}
+			</div>
+		);
+	}
+
+	const { field = false, fieldValue = value, fieldMin = min, fieldMax = max, onField = onInput, unit } = props;
+	const commit = ( text: string ): void => {
+		if ( text === "" || onField === undefined ) return;
+		onField( Math.min( Math.max( Number( text ), fieldMin ), fieldMax ) );
+	};
+	return (
+		<label class={cx( "el-slider", "el-slider-row", className )}>
+			<span class="el-slider-label">{label}</span>
+			{track}
+			{field && (
+				<Input type="number" size="sm" mono class="el-slider-field" value={shown( fieldValue )} min={fieldMin} max={fieldMax} step="any" disabled={disabled} onChange={commit} />
+			)}
+			{unit !== undefined && <span class="el-slider-unit">{unit}</span>}
+		</label>
+	);
+}
+
+
 ===== FILE: ./elements/universal/Table.element.css =====
 /*
  * @project-metadata
@@ -2068,6 +3104,1038 @@ function area( { class: className, children, headerShow, headerLabel, headerDisp
 			<div class="el-table-content">{children}</div>
 		</div>
 	);
+}
+
+
+===== FILE: ./controls/d2/.gitkeep =====
+
+
+===== FILE: ./controls/d2/knob.ts =====
+/**
+ * @project-metadata
+ * @path ./controls/d2/knob.ts
+ * @module controls/d2/knob
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Pokrętło obrotu 2D: widok obraca się o tyle, o ile obrócisz pokrętło, z zatrzaskiem co π/12.
+ */
+
+/**
+ * Pokrętło obrotu `rot_cp`. Widok obraca się o tyle, o ile obrócisz pokrętło, z zatrzaskiem co π/12:
+ * pół obrotu pokrętła to pół obrotu widoku. Obrót przeciwnie do wskazówek zegara jest dodatni.
+ *
+ * Handlery: `grab` (chwycenie), `turn` (ruch wskaźnika), `release` (puszczenie).
+ * Wskaźnik podaje się względem środka pokrętła w pikselach (dx w prawo, dy w dół).
+ *
+ * @module
+ */
+import type { View2D } from "./view.ts";
+
+const SNAP = Math.PI / 12;
+
+/** Pokrętło obrotu 2D. */
+export class Knob2D {
+	/** kąt wskaźnika przy poprzednim ruchu; null — pokrętło puszczone */
+	#last: number | null = null;
+	/** obrót pokrętła od chwycenia (radiany) */
+	#turned = 0;
+	/** zatrzaski już przekazane do widoku */
+	#applied = 0;
+
+	constructor( readonly view: View2D ) {}
+
+	/** Ile zatrzasków obrócono od chwycenia (do narysowania pokrętła). */
+	get steps(): number {
+		return this.#applied;
+	}
+
+	grab( dx: number, dy: number ): void {
+		this.#last = Math.atan2( -dy, dx ); // ekran liczy y w dół
+		this.#turned = 0;
+		this.#applied = 0;
+	}
+
+	turn( dx: number, dy: number ): void {
+		if ( this.#last === null ) return;
+		const angle = Math.atan2( -dy, dx );
+		let delta = angle - this.#last;
+		if ( delta > Math.PI ) delta -= 2 * Math.PI; // przejście przez ±π
+		if ( delta < -Math.PI ) delta += 2 * Math.PI;
+		this.#last = angle;
+		this.#turned += delta;
+		const steps = Math.round( this.#turned / SNAP );
+		if ( steps !== this.#applied ) {
+			this.view.rotate( steps - this.#applied );
+			this.#applied = steps;
+		}
+	}
+
+	release(): void {
+		this.#last = null;
+	}
+}
+
+
+===== FILE: ./controls/d2/names.ts =====
+/**
+ * @project-metadata
+ * @path ./controls/d2/names.ts
+ * @module controls/d2/names
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Nazwy nastaw widoku 2D: 12 osi ruchu (24 kierunki), mov_cp i rot_cp.
+ */
+
+/**
+ * Widok 2D w układzie prawoskrętnym: x w prawo, y w górę, kąty rosną przeciwnie do wskazówek zegara.
+ * Kierunki liczą się zawsze od środka kamery, względem ekranu; układ x/y rysunku nie ma znaczenia.
+ *
+ * 12 osi ruchu co π/12, każda z dwoma kierunkami: dodatni to kąt w [0, π), ujemny — w [π, 2π).
+ * Pierwsza litera nazwy to bliższa oś główna (x, w, y, v), druga — sąsiednia.
+ *
+ * - `mov_cp` — zoom wokół środka kamery (cp: center point);
+ * - `rot_cp` — obrót wokół środka kamery.
+ *
+ * @module
+ */
+import { type PiFraction, piFraction } from "./pi-fraction.ts";
+
+/** Oś ruchu 2D. */
+export type Axis2 = "xx" | "xw" | "wx" | "ww" | "wy" | "yw" | "yy" | "yv" | "vy" | "vv" | "vx" | "xv";
+
+/** Nastawa widoku 2D. */
+export type Control2Key = `mov_${Axis2}` | "mov_cp" | "rot_cp";
+
+/** Kierunek: oś i znak (1 — kąt dodatni z listy, -1 — kąt + π). */
+export type Direction2 = readonly [ axis: Axis2, sign: 1 | -1 ];
+
+/** Osie i kąt kierunku dodatniego (ujemny to ten kąt + π). */
+export const AXES2: readonly (readonly [ Axis2, PiFraction ])[] = [
+	[ "xx", [ 0, 1 ] ], // 0, π
+	[ "xw", [ 1, 12 ] ], // π/12, 13π/12
+	[ "wx", [ 1, 6 ] ], // π/6, 7π/6
+	[ "ww", [ 1, 4 ] ], // π/4, 5π/4
+	[ "wy", [ 1, 3 ] ], // π/3, 4π/3
+	[ "yw", [ 5, 12 ] ], // 5π/12, 17π/12
+	[ "yy", [ 1, 2 ] ], // π/2, 3π/2
+	[ "yv", [ 7, 12 ] ], // 7π/12, 19π/12
+	[ "vy", [ 2, 3 ] ], // 2π/3, 5π/3
+	[ "vv", [ 3, 4 ] ], // 3π/4, 7π/4
+	[ "vx", [ 5, 6 ] ], // 5π/6, 11π/6
+	[ "xv", [ 11, 12 ] ], // 11π/12, 23π/12
+];
+
+/** Kąt kierunku jako ułamek przy π. */
+export function directionAngle( [ axis, sign ]: Direction2 ): PiFraction {
+	const [ , [ num, den ] ] = AXES2.find( ( [ a ] ) => a === axis ) ?? [ axis, [ 0, 1 ] ];
+	return sign > 0 ? piFraction( num, den ) : piFraction( num + den, den );
+}
+
+/** Kierunek z numeru 0…23 (co π/12, od 0): 0–11 dodatnie, 12–23 ujemne. */
+export function directionAt( index: number ): Direction2 {
+	const i = ( ( index % 24 ) + 24 ) % 24;
+	const [ axis ] = AXES2[i % 12] ?? [ "xx" ];
+	return [ axis, i < 12 ? 1 : -1 ];
+}
+
+/** Krok obrotu `rot_cp`: zatrzask co π/12. */
+export const ROT_CP_STEP: PiFraction = [ 1, 12 ];
+
+/** Krok przycisków zoomu `mov_cp`: wykładnik powiększenia (2^k) rośnie albo maleje o tyle. */
+export const MOV_CP_STEP = 1 / 4;
+
+
+===== FILE: ./controls/d2/pi-fraction.ts =====
+/**
+ * @project-metadata
+ * @path ./controls/d2/pi-fraction.ts
+ * @module controls/d2/pi-fraction
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Kąt jako współczynnik przy π zapisany ułamkiem zwykłym: [licznik, mianownik].
+ */
+
+/**
+ * Kąt jako ułamek zwykły przy π: `[1, 12]` to π/12, `[3, 2]` to 3π/2.
+ * Ułamek jest zawsze skrócony, mianownik dodatni, a kąt sprowadzony do [0, 2π).
+ *
+ * @module
+ */
+
+/** Kąt: [licznik, mianownik] współczynnika przy π. */
+export type PiFraction = readonly [ num: number, den: number ];
+
+const gcd = ( a: number, b: number ): number => b === 0 ? Math.abs( a ) : gcd( b, a % b );
+
+/** Skraca ułamek i sprowadza kąt do [0, 2π). */
+export function piFraction( num: number, den: number ): PiFraction {
+	if ( !Number.isInteger( num ) || !Number.isInteger( den ) || den === 0 ) {
+		throw new RangeError( `kąt ${num}/${den}·π: licznik i mianownik muszą być liczbami całkowitymi, mianownik różny od 0` );
+	}
+	const sign = den < 0 ? -1 : 1;
+	const full = 2 * Math.abs( den );
+	const n = ( ( sign * num ) % full + full ) % full; // [0, 2π)
+	const d = gcd( n, Math.abs( den ) ) || 1;
+	return [ n / d, Math.abs( den ) / d ];
+}
+
+/** Suma dwóch kątów. */
+export function addPi( [ an, ad ]: PiFraction, [ bn, bd ]: PiFraction ): PiFraction {
+	return piFraction( an * bd + bn * ad, ad * bd );
+}
+
+/** Kąt w radianach (do rysowania). */
+export function piRadians( [ num, den ]: PiFraction ): number {
+	return num * Math.PI / den;
+}
+
+/** Zapis kąta, np. "0", "π/12", "3π/2". */
+export function piText( [ num, den ]: PiFraction ): string {
+	if ( num === 0 ) return "0";
+	return `${num === 1 ? "" : num}π${den === 1 ? "" : `/${den}`}`;
+}
+
+
+===== FILE: ./controls/d2/pointer.ts =====
+/**
+ * @project-metadata
+ * @path ./controls/d2/pointer.ts
+ * @module controls/d2/pointer
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Mysz i dotyk na scenie 2D: przesuwanie i zoom (offMov), obrót dwoma palcami (offRot).
+ */
+
+/**
+ * Mysz i dotyk na scenie 2D:
+ * - przeciąganie — rysunek idzie za palcem albo myszą;
+ * - rolka i uszczypnięcie dwoma palcami — zoom `mov_cp` wokół środka kamery;
+ * - obrót dwoma palcami — `rot_cp`, z zatrzaskiem co π/12.
+ *
+ * `offMov` blokuje przeciąganie i zoom, `offRot` — obrót. Suwaki, przyciski i kółka działają dalej.
+ *
+ * @module
+ */
+import type { PointerOff } from "../pointer-off.ts";
+import type { View2D } from "./view.ts";
+
+const SNAP = Math.PI / 12;
+
+/** Środek między palcami, odległość i kąt dwóch pierwszych palców. */
+type Measure = readonly [ x: number, y: number, spread: number, angle: number ];
+
+/** Obsługa myszy i dotyku na elemencie sceny 2D. */
+export class Pointer2D {
+	readonly #fingers = new Map<number, readonly [ number, number ]>();
+	readonly #abort = new AbortController();
+	/** obrót palców od ich położenia, w którym ostatnio padł zatrzask (radiany) */
+	#twist = 0;
+
+	constructor( readonly el: HTMLElement, readonly view: View2D, readonly off: PointerOff ) {
+		const opts = { signal: this.#abort.signal };
+		el.style.touchAction = "none";
+		el.addEventListener( "pointerdown", ( e ) => this.#down( e ), opts );
+		el.addEventListener( "pointermove", ( e ) => this.#move( e ), opts );
+		el.addEventListener( "pointerup", ( e ) => this.#up( e ), opts );
+		el.addEventListener( "pointercancel", ( e ) => this.#up( e ), opts );
+		el.addEventListener( "wheel", ( e ) => this.#wheel( e ), { ...opts, passive: false } );
+	}
+
+	dispose(): void {
+		this.#abort.abort();
+	}
+
+	#down( e: PointerEvent ): void {
+		this.#fingers.set( e.pointerId, [ e.clientX, e.clientY ] );
+		this.#twist = 0;
+		this.el.setPointerCapture( e.pointerId );
+	}
+
+	#up( e: PointerEvent ): void {
+		this.#fingers.delete( e.pointerId );
+		this.#twist = 0;
+	}
+
+	#move( e: PointerEvent ): void {
+		if ( !this.#fingers.has( e.pointerId ) ) return;
+		const [ x0, y0, spread0, angle0 ] = this.#measure();
+		this.#fingers.set( e.pointerId, [ e.clientX, e.clientY ] );
+		const [ x1, y1, spread1, angle1 ] = this.#measure();
+		const { offMov, offRot } = this.off.read();
+
+		if ( !offMov ) {
+			this.view.drag( x1 - x0, y1 - y0 );
+			if ( spread0 > 0 && spread1 > 0 ) this.view.zoomBy( Math.log2( spread1 / spread0 ) );
+		}
+		if ( !offRot && this.#fingers.size > 1 ) {
+			let delta = angle1 - angle0;
+			if ( delta > Math.PI ) delta -= 2 * Math.PI;
+			if ( delta < -Math.PI ) delta += 2 * Math.PI;
+			this.#twist += delta;
+			const steps = Math.trunc( this.#twist / SNAP );
+			if ( steps !== 0 ) {
+				this.view.rotate( steps );
+				this.#twist -= steps * SNAP;
+			}
+		}
+	}
+
+	#wheel( e: WheelEvent ): void {
+		e.preventDefault();
+		if ( !this.off.read().offMov ) this.view.zoomBy( -e.deltaY * 0.0015 );
+	}
+
+	#measure(): Measure {
+		const points = [ ...this.#fingers.values() ];
+		const n = points.length || 1;
+		const x = points.reduce( ( sum, [ px ] ) => sum + px, 0 ) / n;
+		const y = points.reduce( ( sum, [ , py ] ) => sum + py, 0 ) / n;
+		const [ a, b ] = points;
+		if ( !a || !b ) return [ x, y, 0, 0 ];
+		return [ x, y, Math.hypot( a[0] - b[0], a[1] - b[1] ), Math.atan2( -( b[1] - a[1] ), b[0] - a[0] ) ];
+	}
+}
+
+
+===== FILE: ./controls/d2/stick.ts =====
+/**
+ * @project-metadata
+ * @path ./controls/d2/stick.ts
+ * @module controls/d2/stick
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Kółko ruchu 2D: wychylenie w jednym z 24 kierunków, prędkość według siły wychylenia.
+ */
+
+/**
+ * Kółko ruchu (dżojstik). Wychylasz je w jedną z 24 stron; wygrywa kierunek najbliższy wychyleniu,
+ * a dokładnie w połowie między dwoma — losowany. Słabe wychylenie przesuwa wolno, mocne szybko.
+ * Po puszczeniu kółko wraca na środek, a kamera zostaje tam, gdzie dojechała.
+ *
+ * Handlery: `tilt` (ruch wskaźnika nad kółkiem), `release` (puszczenie); `frame` woła pętla rysowania.
+ *
+ * ```ts
+ * const stick = new Stick2D( view, 600 ); // 600 pikseli ekranu na sekundę przy pełnym wychyleniu
+ * stick.tilt( dx, dy, promien ); // dx, dy — wskaźnik względem środka kółka (piksele, y w dół)
+ * stick.release();
+ * // w pętli rysowania:
+ * stick.frame( sekundyOdPoprzedniejKlatki );
+ * ```
+ *
+ * @module
+ */
+import { type Direction2, directionAt } from "./names.ts";
+import type { View2D } from "./view.ts";
+
+/** Kółko ruchu 2D. */
+export class Stick2D {
+	#direction: Direction2 | null = null;
+	#strength = 0;
+
+	constructor( readonly view: View2D, readonly pixelsPerSecond: number ) {}
+
+	/** Bieżący kierunek (do narysowania kółka); null — kółko w środku. */
+	get direction(): Direction2 | null {
+		return this.#direction;
+	}
+
+	/** Siła wychylenia od 0 do 1. */
+	get strength(): number {
+		return this.#strength;
+	}
+
+	/** Wychylenie: wskaźnik względem środka kółka w pikselach (dx w prawo, dy w dół) i promień kółka. */
+	tilt( dx: number, dy: number, radius: number ): void {
+		const distance = Math.hypot( dx, dy );
+		if ( distance === 0 || radius <= 0 ) return this.release();
+		const angle = Math.atan2( -dy, dx ); // ekran liczy y w dół
+		const position = ( ( angle / ( Math.PI / 12 ) ) % 24 + 24 ) % 24;
+		const below = Math.floor( position );
+		const rest = position - below;
+		// bliższy kierunek wygrywa; dokładnie w połowie — losowanie
+		const index = rest === 0.5 ? below + ( Math.random() < 0.5 ? 0 : 1 ) : Math.round( position );
+		this.#direction = directionAt( index );
+		this.#strength = Math.min( 1, distance / radius );
+	}
+
+	/** Puszczenie: kółko wraca na środek. */
+	release(): void {
+		this.#direction = null;
+		this.#strength = 0;
+	}
+
+	/** Krok kamery za czas od poprzedniej klatki. */
+	frame( seconds: number ): void {
+		if ( this.#direction === null ) return;
+		this.view.step( this.#direction, this.#strength * this.pixelsPerSecond * seconds );
+	}
+}
+
+
+===== FILE: ./controls/d2/view.ts =====
+/**
+ * @project-metadata
+ * @path ./controls/d2/view.ts
+ * @module controls/d2/view
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Widok 2D: środek kamery, obrót rot_cp (ułamek przy π) i zoom mov_cp (skala logarytmiczna).
+ */
+
+/**
+ * Widok 2D. Stan to środek kamery (punkt rysunku pod środkiem ekranu), obrót `rot_cp` i zoom `mov_cp`.
+ * - ruch to krok kamery od miejsca, w którym stoi teraz, w kierunku liczonym względem ekranu;
+ * - `rot_cp` to obrót widoku wokół środka kamery, jako ułamek przy π; dodatni — przeciwnie do wskazówek zegara;
+ * - `mov_cp` to wykładnik powiększenia k (powiększenie = 2^k): skala logarytmiczna, krok w przód i w tył się znoszą.
+ *
+ * Rysunek jest w układzie prawoskrętnym (y w górę). Odwrócenie y dla ekranu robi tylko `transform`.
+ *
+ * ```ts
+ * import { View2D } from "@cis/tsx-web/controls/d2/view";
+ *
+ * const view = new View2D( 40 ); // 40 pikseli na jednostkę rysunku przy mov_cp = 0
+ * view.step( [ "xw", 1 ], 15 ); // krok 15 pikseli ekranu w kierunku π/12
+ * view.rotate( 1 ); // obrót o π/12
+ * view.zoomStep( 1 ); // przycisk „+”
+ * ctx.setTransform( ...view.transform( canvas.clientWidth, canvas.clientHeight ) );
+ * ```
+ *
+ * @module
+ */
+import { Listeners } from "../listeners.ts";
+import { type Direction2, directionAngle, MOV_CP_STEP, ROT_CP_STEP } from "./names.ts";
+import { addPi, type PiFraction, piRadians } from "./pi-fraction.ts";
+
+/** Punkt rysunku: [x, y], y w górę. */
+export type Tuple2 = readonly [ x: number, y: number ];
+
+/** Stan widoku 2D. */
+export interface Reading2 {
+	/** punkt rysunku pod środkiem ekranu */
+	readonly center: Tuple2;
+	/** obrót widoku, ułamek przy π */
+	readonly rot_cp: PiFraction;
+	/** wykładnik powiększenia: powiększenie = 2^mov_cp */
+	readonly mov_cp: number;
+}
+
+/** Przekształcenie rysunek → ekran dla `ctx.setTransform( a, b, c, d, e, f )` i SVG `matrix(a b c d e f)`. */
+export type Transform2 = readonly [ a: number, b: number, c: number, d: number, e: number, f: number ];
+
+const START: Reading2 = { center: [ 0, 0 ], rot_cp: [ 0, 1 ], mov_cp: 0 };
+
+/** Kamera 2D. */
+export class View2D {
+	#state: Reading2;
+	readonly #listeners = new Listeners<Reading2>();
+
+	/**
+	 * @param pixelsPerUnit ile pikseli ekranu ma jednostka rysunku przy `mov_cp` = 0
+	 * @param start widok początkowy (do niego wraca `reset`)
+	 */
+	constructor( readonly pixelsPerUnit: number, readonly start: Reading2 = START ) {
+		this.#state = start;
+	}
+
+	read(): Reading2 {
+		return this.#state;
+	}
+
+	/** Widok początkowy. */
+	reset(): void {
+		this.#set( this.start );
+	}
+
+	/** Ile pikseli ekranu ma teraz jednostka rysunku. */
+	scale(): number {
+		return this.pixelsPerUnit * 2 ** this.#state.mov_cp;
+	}
+
+	/** Krok kamery o tyle pikseli ekranu w jednym z 24 kierunków (względem ekranu). */
+	step( direction: Direction2, pixels: number ): void {
+		const angle = piRadians( directionAngle( direction ) );
+		this.#moveScreen( Math.cos( angle ) * pixels, Math.sin( angle ) * pixels );
+	}
+
+	/** Przesuwa rysunek za palcem albo myszą o tyle pikseli ekranu (dx w prawo, dy w dół). */
+	drag( dx: number, dy: number ): void {
+		this.#moveScreen( -dx, dy ); // rysunek idzie za palcem, więc kamera w przeciwną stronę; ekran liczy y w dół
+	}
+
+	/** Obraca widok o tyle zatrzasków π/12 (dodatnie — przeciwnie do wskazówek zegara). */
+	rotate( steps: number ): void {
+		const [ num, den ] = ROT_CP_STEP;
+		this.#set( { ...this.#state, rot_cp: addPi( this.#state.rot_cp, [ num * Math.trunc( steps ), den ] ) } );
+	}
+
+	/** Ustawia obrót (np. z pola z ułamkiem). */
+	setRotation( rot_cp: PiFraction ): void {
+		this.#set( { ...this.#state, rot_cp: addPi( rot_cp, [ 0, 1 ] ) } );
+	}
+
+	/** Przyciski „+” (1) i „−” (-1). */
+	zoomStep( steps: number ): void {
+		this.zoomBy( steps * MOV_CP_STEP );
+	}
+
+	/** Zmienia wykładnik powiększenia o tyle (uszczypnięcie, rolka). */
+	zoomBy( k: number ): void {
+		this.#set( { ...this.#state, mov_cp: this.#state.mov_cp + k } );
+	}
+
+	/** Przekształcenie rysunek → ekran o tym rozmiarze (piksele CSS). */
+	transform( width: number, height: number ): Transform2 {
+		const { center: [ cx, cy ], rot_cp } = this.#state;
+		const s = this.scale();
+		const t = piRadians( rot_cp );
+		// ekran: X = w/2 + s·(cos·dx − sin·dy), Y = h/2 − s·(sin·dx + cos·dy)
+		const a = s * Math.cos( t );
+		const b = -s * Math.sin( t );
+		const c = -s * Math.sin( t );
+		const d = -s * Math.cos( t );
+		return [ a, b, c, d, width / 2 - a * cx - c * cy, height / 2 - b * cx - d * cy ];
+	}
+
+	/** Słuchacz zmian; zwraca funkcję, która go wypisuje. */
+	listen( listener: ( reading: Reading2 ) => void ): () => void {
+		return this.#listeners.add( listener );
+	}
+
+	/** Ruch kamery o (dx, dy) pikseli ekranu w układzie prawoskrętnym ekranu (y w górę). */
+	#moveScreen( dx: number, dy: number ): void {
+		const s = this.scale();
+		const t = piRadians( this.#state.rot_cp );
+		// widok jest obrócony o t, więc kierunek ekranu w rysunku to obrót o −t
+		const wx = ( Math.cos( t ) * dx + Math.sin( t ) * dy ) / s;
+		const wy = ( -Math.sin( t ) * dx + Math.cos( t ) * dy ) / s;
+		const [ cx, cy ] = this.#state.center;
+		this.#set( { ...this.#state, center: [ cx + wx, cy + wy ] } );
+	}
+
+	#set( state: Reading2 ): void {
+		this.#state = state;
+		this.#listeners.emit( state );
+	}
+}
+
+
+===== FILE: ./controls/d3/.gitkeep =====
+
+
+===== FILE: ./controls/d3/names.ts =====
+/**
+ * @project-metadata
+ * @path ./controls/d3/names.ts
+ * @module controls/d3/names
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Nazwy nastaw widoku 3D: osie axver, axhor, axper i działania rot, mov, pov.
+ */
+
+/**
+ * Osie widoku 3D. Są osiami ekranu, nie modelu: zawsze ustawione do ekranu, także po obrocie.
+ * - `axver` (axis vertical) — oś pionowa ekranu przez środek sceny;
+ * - `axhor` (axis horizontal) — oś pozioma ekranu przez środek sceny;
+ * - `axper` (axis perspective) — oś od oka w głąb ekranu, do środka sceny.
+ *
+ * Działania:
+ * - `rot_` (rotation) — obrót wokół osi, w stopniach;
+ * - `mov_` (movement) — przesunięcie wzdłuż osi; `mov_axper` to zbliżanie się i oddalanie;
+ * - `pov_` (point of view) — siła perspektywy, tylko `pov_axper` (kąt widzenia w stopniach).
+ *
+ * @module
+ */
+
+/** Oś widoku 3D. */
+export type Axis3 = "axver" | "axhor" | "axper";
+
+/** Nastawa widoku 3D. */
+export type Control3Key = `rot_${Axis3}` | `mov_${Axis3}` | "pov_axper";
+
+/** Wszystkie nastawy, w kolejności paska kamery. */
+export const CONTROL3_KEYS: readonly Control3Key[] = [ "rot_axver", "rot_axhor", "rot_axper", "mov_axver", "mov_axhor", "mov_axper", "pov_axper" ];
+
+/**
+ * Wartości nastaw:
+ * - `rot_*` — suma obrotów od ostatniego resetu, w stopniach, od -180 do 180;
+ * - `mov_axver`, `mov_axhor` — przesunięcie widoku w jednostkach sceny;
+ * - `mov_axper` — bliskość: 1 to odległość początkowa, 2 dwa razy bliżej;
+ * - `pov_axper` — kąt widzenia w stopniach.
+ */
+export type Reading3 = Readonly<Record<Control3Key, number>>;
+
+/** Granice: bliskość `mov_axper` i kąt widzenia `pov_axper` (mały kąt — prawie bez perspektywy). */
+export const LIMITS3 = { mov_axper: [ 0.125, 8 ], pov_axper: [ 1, 100 ] } as const satisfies Partial<Record<Control3Key, readonly [ number, number ]>>;
+
+
+===== FILE: ./controls/d3/pointer.ts =====
+/**
+ * @project-metadata
+ * @path ./controls/d3/pointer.ts
+ * @module controls/d3/pointer
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Mysz i dotyk na scenie 3D: obrót, przesunięcie i zbliżanie, z blokadami offRot i offMov.
+ */
+
+/**
+ * Mysz i dotyk na scenie 3D:
+ * - jeden palec albo lewy przycisk — obrót (`rot_axver`, `rot_axhor`), blokuje go `offRot`;
+ * - dwa palce albo prawy przycisk — przesunięcie (`mov_axhor`, `mov_axver`), a rozsunięcie dwóch palców — zbliżanie (`mov_axper`);
+ * - rolka — zbliżanie (`mov_axper`); te trzy blokuje `offMov`.
+ *
+ * ```ts
+ * const pointer = new Pointer3D( canvas, view, off );
+ * // przy sprzątaniu:
+ * pointer.dispose();
+ * ```
+ *
+ * @module
+ */
+import type { PointerOff } from "../pointer-off.ts";
+import type { View3D } from "./view.ts";
+
+/** Środek między palcami i odległość dwóch pierwszych palców. */
+type Measure = readonly [ x: number, y: number, spread: number ];
+
+/** Obsługa myszy i dotyku na elemencie sceny 3D. */
+export class Pointer3D {
+	readonly #fingers = new Map<number, readonly [ number, number ]>();
+	readonly #abort = new AbortController();
+	#moveButton = false;
+
+	constructor( readonly el: HTMLElement, readonly view: View3D, readonly off: PointerOff ) {
+		const opts = { signal: this.#abort.signal };
+		el.style.touchAction = "none";
+		el.addEventListener( "pointerdown", ( e ) => this.#down( e ), opts );
+		el.addEventListener( "pointermove", ( e ) => this.#move( e ), opts );
+		el.addEventListener( "pointerup", ( e ) => this.#fingers.delete( e.pointerId ), opts );
+		el.addEventListener( "pointercancel", ( e ) => this.#fingers.delete( e.pointerId ), opts );
+		el.addEventListener( "contextmenu", ( e ) => e.preventDefault(), opts );
+		el.addEventListener( "wheel", ( e ) => this.#wheel( e ), { ...opts, passive: false } );
+	}
+
+	dispose(): void {
+		this.#abort.abort();
+	}
+
+	#down( e: PointerEvent ): void {
+		this.#fingers.set( e.pointerId, [ e.clientX, e.clientY ] );
+		this.#moveButton = e.button === 1 || e.button === 2;
+		this.el.setPointerCapture( e.pointerId );
+	}
+
+	#move( e: PointerEvent ): void {
+		if ( !this.#fingers.has( e.pointerId ) ) return;
+		const [ x0, y0, spread0 ] = this.#measure();
+		this.#fingers.set( e.pointerId, [ e.clientX, e.clientY ] );
+		const [ x1, y1, spread1 ] = this.#measure();
+		const dx = x1 - x0;
+		const dy = y1 - y0;
+		const height = this.el.clientHeight || 1;
+		const { offMov, offRot } = this.off.read();
+
+		if ( this.#fingers.size === 1 && !this.#moveButton ) {
+			if ( offRot ) return;
+			this.view.rotate( "axver", dx * 360 / height );
+			this.view.rotate( "axhor", dy * 360 / height );
+			return;
+		}
+
+		if ( offMov ) return;
+		const scale = this.view.viewHeight() / height;
+		this.view.move( dx * scale, -dy * scale ); // ekran liczy y w dół, scena w górę
+		if ( spread0 > 0 && spread1 > 0 ) this.view.set( "mov_axper", this.view.read().mov_axper * spread1 / spread0 );
+	}
+
+	#wheel( e: WheelEvent ): void {
+		e.preventDefault();
+		if ( !this.off.read().offMov ) this.view.set( "mov_axper", this.view.read().mov_axper * Math.exp( -e.deltaY * 0.001 ) );
+	}
+
+	#measure(): Measure {
+		const points = [ ...this.#fingers.values() ];
+		const n = points.length || 1;
+		const x = points.reduce( ( sum, [ px ] ) => sum + px, 0 ) / n;
+		const y = points.reduce( ( sum, [ , py ] ) => sum + py, 0 ) / n;
+		const [ a, b ] = points;
+		return [ x, y, a && b ? Math.hypot( a[0] - b[0], a[1] - b[1] ) : 0 ];
+	}
+}
+
+
+===== FILE: ./controls/d3/three-like.ts =====
+/**
+ * @project-metadata
+ * @path ./controls/d3/three-like.ts
+ * @module controls/d3/three-like
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description To, czego kontrole widoku 3D potrzebują z three: wektor, kwaternion i kamera z perspektywą.
+ */
+
+/**
+ * Paczka nie importuje three. Projekt podaje swój moduł (`import * as THREE from "three"`),
+ * a te typy opisują tylko to, czego kontrole 3D używają; three z nimi się zgadza.
+ *
+ * @module
+ */
+
+/** Wektor 3D (THREE.Vector3). */
+export interface Vec3Like {
+	x: number;
+	y: number;
+	z: number;
+	set( x: number, y: number, z: number ): Vec3Like;
+	copy( v: Vec3Like ): Vec3Like;
+	clone(): Vec3Like;
+	add( v: Vec3Like ): Vec3Like;
+	sub( v: Vec3Like ): Vec3Like;
+	addScaledVector( v: Vec3Like, s: number ): Vec3Like;
+	dot( v: Vec3Like ): number;
+	applyQuaternion( q: QuatLike ): Vec3Like;
+}
+
+/** Kwaternion (THREE.Quaternion). */
+export interface QuatLike {
+	x: number;
+	y: number;
+	z: number;
+	w: number;
+	setFromAxisAngle( axis: Vec3Like, angle: number ): QuatLike;
+	premultiply( q: QuatLike ): QuatLike;
+	normalize(): QuatLike;
+}
+
+/** Kamera z perspektywą (THREE.PerspectiveCamera). */
+export interface CameraLike {
+	readonly position: Vec3Like;
+	readonly quaternion: QuatLike;
+	readonly up: Vec3Like;
+	fov: number;
+	near: number;
+	far: number;
+	lookAt( target: Vec3Like ): void;
+	updateProjectionMatrix(): void;
+}
+
+/** Moduł three: konstruktory wektora i kwaternionu. */
+export interface ThreeLike {
+	readonly Vector3: new ( x?: number, y?: number, z?: number ) => Vec3Like;
+	readonly Quaternion: new () => QuatLike;
+}
+
+
+===== FILE: ./controls/d3/view.ts =====
+/**
+ * @project-metadata
+ * @path ./controls/d3/view.ts
+ * @module controls/d3/view
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Widok 3D: kamera krążąca wokół środka sceny, nastawy rot, mov i pov na osiach axver, axhor, axper.
+ */
+
+/**
+ * Widok 3D liczony na three (projekt podaje swój moduł). Kamera krąży wokół środka sceny.
+ * Handlery pod suwaki: `read()` daje wartości nastaw, `set( klucz, wartość )` je ustawia, `listen` zgłasza zmiany.
+ *
+ * ```ts
+ * import * as THREE from "three";
+ * import { View3D } from "@cis/tsx-web/controls/d3/view";
+ *
+ * const view = new View3D( THREE, camera, { position: [ 4.2, 3.3, 5.2 ], pov_axper: 42 } );
+ * view.set( "rot_axver", 30 ); // suwak obrotu wokół osi pionowej ekranu
+ * view.set( "mov_axper", 2 ); // dwa razy bliżej
+ * ```
+ *
+ * @module
+ */
+import { Listeners } from "../listeners.ts";
+import { type Axis3, type Control3Key, LIMITS3, type Reading3 } from "./names.ts";
+import type { CameraLike, ThreeLike, Vec3Like } from "./three-like.ts";
+
+export type { CameraLike, QuatLike, ThreeLike, Vec3Like } from "./three-like.ts";
+
+/** Punkt albo kierunek: [x, y, z]. */
+export type Tuple3 = readonly [ x: number, y: number, z: number ];
+
+/** Widok początkowy: położenie kamery względem środka sceny i kąt widzenia. */
+export interface Start3 {
+	readonly position: Tuple3;
+	readonly pov_axper: number;
+}
+
+const clamp = ( value: number, [ min, max ]: readonly [ number, number ] ): number => Math.min( Math.max( value, min ), max );
+const halfTan = ( fov: number ): number => Math.tan( fov * Math.PI / 360 );
+const wrap = ( degrees: number ): number => degrees > 180 ? degrees - 360 : degrees < -180 ? degrees + 360 : degrees;
+
+/** Położenie środka sceny widziane z kamery: wzdłuż axhor, axver i axper. */
+type Offset = Record<Axis3, number>;
+
+/** Kamera krążąca wokół środka sceny. */
+export class View3D {
+	/** suma obrotów w stopniach wokół osi ekranu, od ostatniego resetu */
+	readonly #turns: Record<Axis3, number> = { axver: 0, axhor: 0, axper: 0 };
+	readonly #listeners = new Listeners<Reading3>();
+	readonly #startSize: number;
+	#center: Vec3Like;
+
+	constructor( readonly three: ThreeLike, readonly camera: CameraLike, readonly start: Start3 ) {
+		this.#center = new three.Vector3();
+		this.#startSize = Math.hypot( ...start.position ) * halfTan( start.pov_axper );
+		this.reset();
+	}
+
+	/** Środek sceny, wokół którego krąży kamera. */
+	set center( [ x, y, z ]: Tuple3 ) {
+		this.#center = new this.three.Vector3( x, y, z );
+	}
+
+	/** Widok początkowy. */
+	reset(): void {
+		const { camera, start } = this;
+		camera.up.set( 0, 1, 0 );
+		camera.position.set( ...start.position ).add( this.#center );
+		camera.lookAt( this.#center );
+		camera.fov = start.pov_axper;
+		this.#turns.axver = this.#turns.axhor = this.#turns.axper = 0;
+		this.#changed();
+	}
+
+	/** Wartości wszystkich nastaw. */
+	read(): Reading3 {
+		const { axhor, axver, axper } = this.#offset();
+		return {
+			rot_axver: this.#turns.axver,
+			rot_axhor: this.#turns.axhor,
+			rot_axper: this.#turns.axper,
+			mov_axver: axver,
+			mov_axhor: axhor,
+			mov_axper: this.#startSize / ( axper * halfTan( this.camera.fov ) ),
+			pov_axper: this.camera.fov,
+		};
+	}
+
+	/** Ustawia jedną nastawę (suwak). Obroty liczą się od tego, co widać teraz. */
+	set( key: Control3Key, value: number ): void {
+		switch ( key ) {
+			case "rot_axver":
+				return this.rotate( "axver", value - this.#turns.axver );
+			case "rot_axhor":
+				return this.rotate( "axhor", value - this.#turns.axhor );
+			case "rot_axper":
+				return this.rotate( "axper", value - this.#turns.axper );
+			case "mov_axver":
+				return this.#setOffset( { axver: value } );
+			case "mov_axhor":
+				return this.#setOffset( { axhor: value } );
+			case "mov_axper":
+				return this.#setOffset( { axper: this.#startSize / ( clamp( value, LIMITS3.mov_axper ) * halfTan( this.camera.fov ) ) } );
+			case "pov_axper": {
+				// wielkość sceny na ekranie zostaje ta sama
+				const { mov_axper } = this.read();
+				this.camera.fov = clamp( value, LIMITS3.pov_axper );
+				return this.set( "mov_axper", mov_axper );
+			}
+		}
+	}
+
+	/** Obraca scenę na ekranie wokół osi o tyle stopni, prawoskrętnie. Scena stoi, więc kamera okrąża ją w przeciwną stronę. */
+	rotate( axis: Axis3, degrees: number ): void {
+		const turn = new this.three.Quaternion().setFromAxisAngle( this.#axes()[axis], -degrees * Math.PI / 180 );
+		this.camera.position.sub( this.#center ).applyQuaternion( turn ).add( this.#center );
+		this.camera.quaternion.premultiply( turn ).normalize();
+		this.#turns[axis] = wrap( this.#turns[axis] + degrees );
+		this.#changed();
+	}
+
+	/** Przesuwa widok o tyle jednostek sceny wzdłuż axhor i axver. */
+	move( axhor: number, axver: number ): void {
+		const now = this.#offset();
+		this.#setOffset( { axhor: now.axhor + axhor, axver: now.axver + axver } );
+	}
+
+	/** Ile jednostek sceny ma wysokość ekranu na głębokości środka sceny. */
+	viewHeight(): number {
+		return 2 * this.#offset().axper * halfTan( this.camera.fov );
+	}
+
+	/** Słuchacz zmian; zwraca funkcję, która go wypisuje. */
+	listen( listener: ( reading: Reading3 ) => void ): () => void {
+		return this.#listeners.add( listener );
+	}
+
+	/** Osie ekranu w układzie sceny. */
+	#axes(): Record<Axis3, Vec3Like> {
+		const q = this.camera.quaternion;
+		const { Vector3 } = this.three;
+		return { axhor: new Vector3( 1, 0, 0 ).applyQuaternion( q ), axver: new Vector3( 0, 1, 0 ).applyQuaternion( q ), axper: new Vector3( 0, 0, -1 ).applyQuaternion( q ) };
+	}
+
+	#offset(): Offset {
+		const { axhor, axver, axper } = this.#axes();
+		const toCenter = this.#center.clone().sub( this.camera.position );
+		return { axhor: toCenter.dot( axhor ), axver: toCenter.dot( axver ), axper: Math.max( toCenter.dot( axper ), 0.01 ) };
+	}
+
+	#setOffset( change: Partial<Offset> ): void {
+		const axes = this.#axes();
+		const { axhor, axver, axper } = { ...this.#offset(), ...change };
+		this.camera.position.copy( this.#center ).addScaledVector( axes.axhor, -axhor ).addScaledVector( axes.axver, -axver ).addScaledVector( axes.axper, -axper );
+		this.#changed();
+	}
+
+	/** Po każdej zmianie: zakres rysowania i słuchacze. */
+	#changed(): void {
+		const { axper } = this.#offset();
+		this.camera.near = Math.max( 0.05, axper - 100 );
+		this.camera.far = axper + 200;
+		this.camera.updateProjectionMatrix();
+		this.#listeners.emit( this.read() );
+	}
+}
+
+
+===== FILE: ./controls/listeners.ts =====
+/**
+ * @project-metadata
+ * @path ./controls/listeners.ts
+ * @module controls/listeners
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Lista słuchaczy zmian: wspólna część kontroli widoku 2D i 3D.
+ */
+
+/** Słuchacze zmian jednej wartości. `add` zwraca funkcję, która słuchacza wypisuje. */
+export class Listeners<T> {
+	readonly #all = new Set<( value: T ) => void>();
+
+	add( listener: ( value: T ) => void ): () => void {
+		this.#all.add( listener );
+		return () => this.#all.delete( listener );
+	}
+
+	emit( value: T ): void {
+		for ( const listener of this.#all ) listener( value );
+	}
+}
+
+
+===== FILE: ./controls/parts.ts =====
+/**
+ * @project-metadata
+ * @path ./controls/parts.ts
+ * @module controls/parts
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Kontrole widoku dla silnika: adres importu, moduł i plik dla przeglądarki (bez CSS).
+ */
+
+/**
+ * Kontrole widoku dla silnika (znaczenie pól: core/page/parts.ts). Nie mają CSS; rejestr jest po to,
+ * żeby ożywiany komponent dostał ich pliki w przeglądarce: przeglądarka bierze pliki paczki tylko z rejestru części.
+ * Każda kontrola ma dwa adresy: pełny (`@cis/tsx-web/controls/d2/view`) i skrót z `imports` projektu (`@c/d2/view`).
+ */
+import { aliased, type Part, PART_ALIASES, type PartAddress } from "../core/page/parts.ts";
+
+const [ , , , CONTROLS_GROUP ] = PART_ALIASES; // [ "@c/", "controls/" ]
+
+/** Kontrola: nazwa w adresie (to samo co ścieżka pliku bez „.ts”) i moduł. */
+const part = ( name: string, module: () => Promise<object> ): (readonly [ PartAddress, Part ])[] => aliased( CONTROLS_GROUP, name, [ [], module, `controls/${name}.ts` ] );
+
+export const CONTROLS: readonly (readonly [ PartAddress, Part ])[] = [
+	...part( "pointer-off", () => import( "./pointer-off.ts" ) ),
+	...part( "d2/names", () => import( "./d2/names.ts" ) ),
+	...part( "d2/pi-fraction", () => import( "./d2/pi-fraction.ts" ) ),
+	...part( "d2/view", () => import( "./d2/view.ts" ) ),
+	...part( "d2/stick", () => import( "./d2/stick.ts" ) ),
+	...part( "d2/knob", () => import( "./d2/knob.ts" ) ),
+	...part( "d2/pointer", () => import( "./d2/pointer.ts" ) ),
+	...part( "d3/names", () => import( "./d3/names.ts" ) ),
+	...part( "d3/view", () => import( "./d3/view.ts" ) ),
+	...part( "d3/pointer", () => import( "./d3/pointer.ts" ) ),
+];
+
+
+===== FILE: ./controls/pointer-off.ts =====
+/**
+ * @project-metadata
+ * @path ./controls/pointer-off.ts
+ * @module controls/pointer-off
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Blokady offMov i offRot: wyłączają reakcję widoku na mysz i dotyk; suwaki działają dalej.
+ */
+
+/**
+ * Blokady widoku 2D i 3D. Blokada nie zatrzymuje widoku: wyłącza tylko reakcję na mysz i dotyk na scenie.
+ * Suwaki, przyciski i kółka działają dalej.
+ *
+ * - `offMov` — bez przesuwania i zoomu myszą i dotykiem;
+ * - `offRot` — bez obrotu myszą i dotykiem.
+ *
+ * ```ts
+ * import { PointerOff } from "@cis/tsx-web/controls/pointer-off";
+ *
+ * const off = new PointerOff();
+ * off.toggle( "offRot" ); // przycisk blokady obrotu
+ * off.listen( ( { offMov, offRot } ) => pokaz( offMov, offRot ) );
+ * ```
+ *
+ * @module
+ */
+import { Listeners } from "./listeners.ts";
+
+/** Nazwa blokady. */
+export type OffKey = "offMov" | "offRot";
+
+/** Stan obu blokad. */
+export type OffState = Readonly<Record<OffKey, boolean>>;
+
+/** Blokady reakcji na mysz i dotyk. */
+export class PointerOff {
+	#state: OffState;
+	readonly #listeners = new Listeners<OffState>();
+
+	constructor( state: OffState = { offMov: false, offRot: false } ) {
+		this.#state = state;
+	}
+
+	/** Stan obu blokad. */
+	read(): OffState {
+		return this.#state;
+	}
+
+	/** Włącza albo wyłącza blokadę. */
+	set( key: OffKey, value: boolean ): void {
+		if ( this.#state[key] === value ) return;
+		this.#state = { ...this.#state, [key]: value };
+		this.#listeners.emit( this.#state );
+	}
+
+	/** Przełącza blokadę (przycisk). */
+	toggle( key: OffKey ): void {
+		this.set( key, !this.#state[key] );
+	}
+
+	/** Słuchacz zmian; zwraca funkcję, która go wypisuje. */
+	listen( listener: ( state: OffState ) => void ): () => void {
+		return this.#listeners.add( listener );
+	}
 }
 
 

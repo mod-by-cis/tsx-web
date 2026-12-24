@@ -1,5 +1,5 @@
-# source: local (a3329b0)
-# pattern: ./mod.ts, ./mod-new.ts, ./deno.json(c), ./core/**/*
+# source: local (bd85afc)
+# pattern: ./mod.ts, ./mod-new.ts, ./deno.json, ./deno.jsonc, ./core/**/*
 
 ===== FILE: ./mod.ts =====
 /**
@@ -36,6 +36,7 @@ import { createEngine, type Engine, loadPages, type Provided } from "./core/serv
 import { isDevMode, setDevMode } from "./core/server/mode.ts";
 import { errorPage } from "./core/page/error-page.ts";
 import { ELEMENTS } from "./elements/parts.ts";
+import { CONTROLS } from "./controls/parts.ts";
 
 export type { Provided } from "./core/server/start.tsx";
 export type { AnyFunction, ProvidedPreact } from "./core/preact/bridge.ts";
@@ -60,6 +61,7 @@ export async function start(
 	const args = getArgs();
 	provideFs( denoFs );
 	registerParts( ELEMENTS );
+	registerParts( CONTROLS );
 	if ( args[0] === DOCTOR_ARG ) await runSiteChecks( startFile, provided, args.slice( 1 ) );
 	if ( args[0] === ROUTES_ARG ) {
 		const [ [ , defaultTitle ], , , , , , routes ] = await loadPages(
@@ -113,7 +115,7 @@ if ( import.meta.main ) {
 ===== FILE: ./deno.jsonc =====
 {
 	"name": "@cis/tsx-web",
-	"version": "0.1.3-beta.6",
+	"version": "0.1.3-beta.8",
 	"license": "MPL-2.0",
 	"exports": {
 		".": "./mod.ts",
@@ -128,7 +130,23 @@ if ( import.meta.main ) {
 		"./elements/universal/section": "./elements/universal/Section.elements.tsx",
 		"./elements/universal/p": "./elements/universal/Paragraph.elements.tsx",
 		"./elements/universal/href-list": "./elements/universal/HrefList.elements.tsx",
-		"./elements/universal/cockpit": "./elements/universal/Cockpit.elements.tsx"
+		"./elements/universal/cockpit": "./elements/universal/Cockpit.elements.tsx",
+		"./elements/universal/button": "./elements/universal/Button.elements.tsx",
+		"./elements/universal/label": "./elements/universal/Label.elements.tsx",
+		"./elements/universal/input": "./elements/universal/Input.elements.tsx",
+		"./elements/universal/checkbox": "./elements/universal/Checkbox.elements.tsx",
+		"./elements/universal/slider": "./elements/universal/Slider.elements.tsx",
+		"./elements/hydration/canvas-3d": "./elements/hydration/Canvas3D.elements.tsx",
+		"./controls/pointer-off": "./controls/pointer-off.ts",
+		"./controls/d2/names": "./controls/d2/names.ts",
+		"./controls/d2/pi-fraction": "./controls/d2/pi-fraction.ts",
+		"./controls/d2/view": "./controls/d2/view.ts",
+		"./controls/d2/stick": "./controls/d2/stick.ts",
+		"./controls/d2/knob": "./controls/d2/knob.ts",
+		"./controls/d2/pointer": "./controls/d2/pointer.ts",
+		"./controls/d3/names": "./controls/d3/names.ts",
+		"./controls/d3/view": "./controls/d3/view.ts",
+		"./controls/d3/pointer": "./controls/d3/pointer.ts"
 	},
 	"lock": {
 		"path": "./deno.lock"
@@ -147,11 +165,12 @@ if ( import.meta.main ) {
 			".github/",
 			".gitattributes",
 			".githooks/",
-			"examples/",
+			"demos/",
 			"scripts/"
 		]
 	},
 	"exclude": [
+		"demos/*/types/",
 		"templates/types/",
 		"types/",
 		"trash/"
@@ -1416,12 +1435,13 @@ export const PART_ALIASES = [
 	[ "@u/", "elements/universal/" ], // elementy, które działają wszędzie
 	[ "@h/", "elements/hydration/" ], // elementy, które wymagają ożywiania
 	[ "@p/", "pipes/" ], // rury (rozszerzenia składni): tec, tex
+	[ "@c/", "controls/" ], // kontrole widoku 2D i 3D (same .ts, bez wyglądu)
 ] as const;
 
 /** Grupa części: [przedrostek, początek adresu w `exports`]. */
 export type PartGroup = (typeof PART_ALIASES)[number];
 
-/** Przedrostek grupy części: "@u/", "@h/" albo "@p/". */
+/** Przedrostek grupy części: "@u/", "@h/", "@p/" albo "@c/". */
 export type PartAlias = PartGroup[0];
 
 /** Adres importu części, np. "@cis/tsx-web/pipes/tec" albo jej skrót, np. "@p/tec". */
@@ -2330,6 +2350,18 @@ export const THEME_MODE = `(()=>{const r=document.documentElement;const k=${
 	--radius-pill: 999px;
 	--transition-fast: 0.15s;
 
+	/* kontrolki: Button, Input, Checkbox, Slider (elements/universal/) */
+	--control-font-size: 0.8125rem;
+	--control-padding-block: 0.3rem;
+	--control-padding-inline: 0.6rem;
+	--control-gap: 0.5rem;
+	--control-number-width: 4.5rem;
+	--checkbox-size: 1rem;
+	--slider-track-height: 6px;
+	--slider-thumb-size: 16px;
+	--slider-thumb-glow: 0 0 10px color-mix(in srgb, var(--theme-accent) 60%, transparent);
+	--slider-label-width: 6rem;
+
 	/* nagłówki (Section): domyślny rozmiar grupy nagłówka dla poziomów 1–6 (7+ jak 6) */
 	--heading-size-1: 2em;
 	--heading-size-2: 1.5em;
@@ -2352,6 +2384,13 @@ export const THEME_MODE = `(()=>{const r=document.documentElement;const k=${
 	--guidebar-column-width: 18rem;
 	--guidebar-tree-indent: 0.9rem;
 	--guidebar-float-inset: 0.6rem;
+	/* miejsce wyspy przycisków razem z odstępem od rogu; skrypt kolumny (core/routes/guidebar.tsx) nadpisuje je zmierzonymi */
+	--guidebar-float-inline: 6.5rem;
+	--guidebar-float-block: 3.6rem;
+	/* paski przewijania w Cockpicie: grubość i kolor suwaka (wyraźny w obu motywach) */
+	--cockpit-scrollbar-size: 5px;
+	--cockpit-scrollbar-thumb: light-dark(#9ca3af, #4b5263);
+	--cockpit-scrollbar-thumb-hover: light-dark(#6b7280, #6b7280);
 	/* sekcje (Section z railGuide): pionowa kreska przy treści i stopce — grubość i kolor domyślny (railColor nadpisuje kolor) */
 	--section-rail-width: 4px;
 	--section-rail-color: var(--theme-border);
@@ -3355,8 +3394,8 @@ export async function* findClusters( directory: URL ): AsyncGenerator<URL> {
 }
 
 /*
- * układ "Col" (GuideBarAxis w ConfigTSXWEB.toml): przyciski menu i motywu pływają w prawym górnym rogu,
- * a kolumna z drzewem stron wysuwa się z lewej nad treścią (nie przesuwa jej)
+ * układ "Col" (GuideBarAxis w ConfigTSXWEB.toml): przyciski menu i motywu to wyspa przypięta w prawym górnym rogu okna;
+ * nie zabiera paska u góry, a treść ją opływa (.guidebar-float-slot); kolumna z drzewem stron wysuwa się z lewej nad treścią
  */
 .guidebar-float {
 	position: fixed;
@@ -3400,6 +3439,13 @@ export async function* findClusters( directory: URL ): AsyncGenerator<URL> {
 		stroke-width: 1.8;
 		stroke-linecap: round;
 	}
+}
+
+/* miejsce wyspy w treści: float w prawo, więc tekst strony opływa wyspę, zamiast chować się pod nią */
+.guidebar-float-slot {
+	float: inline-end;
+	inline-size: var(--guidebar-float-inline);
+	block-size: var(--guidebar-float-block);
 }
 
 .guidebar-column {
@@ -3856,6 +3902,10 @@ const COLUMN_PANEL_ID = "guidebar-panel";
  * Nawigacja w kolumnie z lewej. W prawym górnym rogu pływają dwa przyciski: menu (otwiera i zamyka kolumnę) i motyw.
  * W kolumnie jest drzewo stron: grupy to <details> (otwarte na ścieżce bieżącej strony), strony to linki.
  * Kolumna leży nad treścią i nie przesuwa jej, więc działa tak samo na szerokim i na wąskim ekranie.
+ * Przyciski są wyspą przypiętą w rogu okna i nie zabierają paska u góry. Nic nie chowa się pod nimi:
+ * - zwykła treść strony opływa wyspę jak tekst obrazek (pusty element .guidebar-float-slot z float: right);
+ * - Cockpit, który zaczyna się u góry (opływać nie może, bo jest flexem), odsuwa od wyspy treść górnej strony.
+ * Wymiary wyspy z odstępem od rogu skrypt zapisuje w --guidebar-float-inline i --guidebar-float-block.
  * Przypięta (pinezka w prawym górnym rogu kolumny albo GuideBarColPinned) stoi stale i na szerokim ekranie odsuwa treść w prawo;
  * wybór z pinezki przeglądarka pamięta w localStorage.
  * Nie ma data-sticky-bar: nie zabiera miejsca u góry, więc wiersze "fill…" w Table i przyklejone nagłówki zaczynają się od górnej krawędzi.
@@ -3912,6 +3962,7 @@ function GuidebarColumn( { guide, address, pinned = false }: GuidebarShellProps 
 				{branch( guide.root )}
 			</nav>
 			<script dangerouslySetInnerHTML={{ __html: COLUMN_SCRIPT }} />
+			<div class="guidebar-float-slot" aria-hidden="true" />
 		</>
 	);
 }
@@ -3923,11 +3974,12 @@ const PINNED_STORAGE_KEY = "tsx-web-guidebar-pinned";
  * Skrypt dla przeglądarki (bez Preact): przycisk menu otwiera i zamyka kolumnę; Escape zamyka nieprzypiętą.
  * Pinezka przypina i odpina kolumnę (data-pinned na <nav>) i zapamiętuje wybór; wybór z localStorage stosuje od razu.
  * Stoi tuż za <nav> kolumny, przed treścią strony; przycisk menu jest w .guidebar-float przed nią.
+ * Mierzy wyspę z przyciskami: szerokość i wysokość razem z odstępem od rogu → --guidebar-float-inline, --guidebar-float-block.
  */
 const COLUMN_SCRIPT =
 	`(()=>{const nav=document.currentScript.previousElementSibling;const btn=nav.previousElementSibling.querySelector(".guidebar-menu");const pin=nav.querySelector(".guidebar-pin");const K=${
 		JSON.stringify( PINNED_STORAGE_KEY )
-	};const set=o=>{nav.hidden=!o;btn.setAttribute("aria-expanded",String(o));};const setPin=p=>{if(p)nav.dataset.pinned="";else delete nav.dataset.pinned;pin.setAttribute("aria-pressed",String(p));set(p);};try{const v=localStorage.getItem(K);if(v==="1"||v==="0")setPin(v==="1");}catch{}btn.addEventListener("click",()=>set(nav.hidden));pin.addEventListener("click",()=>{const p=nav.dataset.pinned===undefined;setPin(p);try{localStorage.setItem(K,p?"1":"0");}catch{}});addEventListener("keydown",e=>{if(e.key==="Escape"&&!nav.hidden&&nav.dataset.pinned===undefined){set(false);btn.focus();}});})();`;
+	};const set=o=>{nav.hidden=!o;btn.setAttribute("aria-expanded",String(o));};const setPin=p=>{if(p)nav.dataset.pinned="";else delete nav.dataset.pinned;pin.setAttribute("aria-pressed",String(p));set(p);};try{const v=localStorage.getItem(K);if(v==="1"||v==="0")setPin(v==="1");}catch{}btn.addEventListener("click",()=>set(nav.hidden));pin.addEventListener("click",()=>{const p=nav.dataset.pinned===undefined;setPin(p);try{localStorage.setItem(K,p?"1":"0");}catch{}});addEventListener("keydown",e=>{if(e.key==="Escape"&&!nav.hidden&&nav.dataset.pinned===undefined){set(false);btn.focus();}});const fl=btn.parentElement;const R=document.documentElement;const measure=()=>{const r=fl.getBoundingClientRect();R.style.setProperty("--guidebar-float-inline",(R.clientWidth-r.left+(R.clientWidth-r.right))+"px");R.style.setProperty("--guidebar-float-block",(r.bottom+r.top)+"px");};new ResizeObserver(measure).observe(fl);addEventListener("resize",measure);measure();})();`;
 
 /**
  * Przełącznik motywu na końcu belki głównej: słońce w motywie ciemnym (klik → jasny), księżyc w jasnym (klik → ciemny).
