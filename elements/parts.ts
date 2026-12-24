@@ -26,7 +26,11 @@ import labelCss from "./universal/Label.elements.css" with { type: "text" };
 import inputCss from "./universal/Input.elements.css" with { type: "text" };
 import checkboxCss from "./universal/Checkbox.elements.css" with { type: "text" };
 import sliderCss from "./universal/Slider.elements.css" with { type: "text" };
+import stickCss from "./universal/Stick.elements.css" with { type: "text" };
+import knobCss from "./universal/Knob.elements.css" with { type: "text" };
 import canvas3dCss from "./hydration/Canvas3D.elements.css" with { type: "text" };
+import canvas2dCss from "./hydration/Canvas2D.elements.css" with { type: "text" };
+import svg2dCss from "./hydration/Svg2D.elements.css" with { type: "text" };
 
 const [ UNIVERSAL, HYDRATION ] = PART_ALIASES; // [ "@u/", "elements/universal/" ], [ "@h/", "elements/hydration/" ]
 
@@ -82,9 +86,29 @@ export const ELEMENTS: readonly (readonly [ PartAddress, Part ])[] = [
 		() => import( "./universal/Slider.elements.tsx" ),
 		"elements/universal/Slider.elements.tsx",
 	] ),
+	...aliased( UNIVERSAL, "stick", [
+		[ stickCss ],
+		() => import( "./universal/Stick.elements.tsx" ),
+		"elements/universal/Stick.elements.tsx",
+	] ),
+	...aliased( UNIVERSAL, "knob", [
+		[ knobCss ],
+		() => import( "./universal/Knob.elements.tsx" ),
+		"elements/universal/Knob.elements.tsx",
+	] ),
 	...aliased( HYDRATION, "canvas-3d", [
 		[ canvas3dCss ],
 		() => import( "./hydration/Canvas3D.elements.tsx" ),
 		"elements/hydration/Canvas3D.elements.tsx",
+	] ),
+	...aliased( HYDRATION, "canvas-2d", [
+		[ canvas2dCss ],
+		() => import( "./hydration/Canvas2D.elements.tsx" ),
+		"elements/hydration/Canvas2D.elements.tsx",
+	] ),
+	...aliased( HYDRATION, "svg-2d", [
+		[ svg2dCss ],
+		() => import( "./hydration/Svg2D.elements.tsx" ),
+		"elements/hydration/Svg2D.elements.tsx",
 	] ),
 ];

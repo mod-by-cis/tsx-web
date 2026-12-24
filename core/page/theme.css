@@ -60,6 +60,9 @@
 	--slider-thumb-size: 16px;
 	--slider-thumb-glow: 0 0 10px color-mix(in srgb, var(--theme-accent) 60%, transparent);
 	--slider-label-width: 6rem;
+	/* kółko ruchu (Stick) i pokrętło (Knob): średnica */
+	--stick-size: 5.5rem;
+	--knob-size: 5.5rem;
 
 	/* nagłówki (Section): domyślny rozmiar grupy nagłówka dla poziomów 1–6 (7+ jak 6) */
 	--heading-size-1: 2em;

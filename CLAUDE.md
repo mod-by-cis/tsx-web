@@ -268,11 +268,18 @@ Kształt liter skrótów: zajęte `@u`, `@h`, `@p`, `@c` — litery o podobnym k
 - `Input.elements.{css,tsx}` (`Input`)
 - `Checkbox.elements.{css,tsx}` (`Checkbox`)
 - `Slider.elements.{css,tsx}` (`Slider`; ma w środku `Input`, więc w `elements/parts.ts` niesie też jego CSS)
+- `Stick.elements.{css,tsx}` (`Stick`): wygląd kółka ruchu dla `Stick2D`; bez własnego stanu: położenie gałki podaje `thumb`, wychylenie zgłasza `onTilt( dx, dy, zasięg )`
+- `Knob.elements.{css,tsx}` (`Knob`): wygląd pokrętła dla `Knob2D`; bez własnego stanu: obrót podaje `angle`, ruch zgłaszają `onGrab`, `onTurn`, `onRelease`
 
 `elements/hydration/`:
 
 - `Canvas3D.elements.{css,tsx}` (`Canvas3D`): płótno WebGL dla sceny three. Paczka nie importuje three: projekt podaje swój moduł (`three={THREE}`) i funkcję `create`, która zwraca
   widok (`render`, `resize`, `dispose`).
+- `Canvas2D.elements.{css,tsx}` (`Canvas2D`): płótno 2D; `create( ctx, canvas )` zwraca widok (`render`, `resize`, `dispose`); przed każdą klatką element czyści płótno i ustawia
+  przekształcenie, więc `render` rysuje w pikselach CSS.
+- `Svg2D.elements.{css,tsx}` (`Svg2D`): SVG na całą powierzchnię rodzica; `children` w `<g transform="matrix(…)">` z `view.transform( szerokość, wysokość )`, rysowane od nowa po
+  `view.listen`; `overlay` w pikselach ekranu; `attach( svg )` podłącza np. `Pointer2D`. Typ widoku jest strukturalny (wystarczy `View2D`), więc `elements/` nie importuje z
+  `controls/`.
 
 Nowy element trzeba dopisać w `elements/parts.ts` (stała `ELEMENTS`, funkcja `aliased()` daje oba adresy), w `exports` w `deno.jsonc` i w `templates/types/tsx-web.d.ts.txt` (moduł
 pełny i moduł skrótu `@u/…` albo `@h/…`).
@@ -305,6 +312,8 @@ kółka i blokady, bez suwaków z wyglądem. Skrót w importach: `@c/<ścieżka>
 - kółko ruchu (`stick.ts`, `Stick2D`): wychylenie w jednym z 24 kierunków (najbliższy wygrywa, w połowie — losowanie), siła wychylenia to prędkość, po puszczeniu wraca na środek;
 - pokrętło obrotu (`knob.ts`, `Knob2D`): widok obraca się o tyle, o ile obrócisz pokrętło, z zatrzaskiem co π/12;
 - pliki: `names.ts`, `pi-fraction.ts`, `view.ts` (`View2D`), `stick.ts`, `knob.ts`, `pointer.ts` (`Pointer2D`).
+
+`Pointer2D` i `Pointer3D` przyjmują `HTMLElement` albo `SVGElement` (np. `<svg>` z `Svg2D`).
 
 ### `mapping/`
 
@@ -350,7 +359,11 @@ mapping/
 | `@cis/tsx-web/elements/universal/input` (`@u/input`)         | `elements/universal/Input.elements.tsx`     | serwer i przeglądarka                 |
 | `@cis/tsx-web/elements/universal/checkbox` (`@u/checkbox`)   | `elements/universal/Checkbox.elements.tsx`  | serwer i przeglądarka                 |
 | `@cis/tsx-web/elements/universal/slider` (`@u/slider`)       | `elements/universal/Slider.elements.tsx`    | serwer i przeglądarka                 |
+| `@cis/tsx-web/elements/universal/stick` (`@u/stick`)         | `elements/universal/Stick.elements.tsx`     | serwer i przeglądarka                 |
+| `@cis/tsx-web/elements/universal/knob` (`@u/knob`)           | `elements/universal/Knob.elements.tsx`      | serwer i przeglądarka                 |
 | `@cis/tsx-web/elements/hydration/canvas-3d` (`@h/canvas-3d`) | `elements/hydration/Canvas3D.elements.tsx`  | przeglądarka (serwer: pusty kontener) |
+| `@cis/tsx-web/elements/hydration/canvas-2d` (`@h/canvas-2d`) | `elements/hydration/Canvas2D.elements.tsx`  | przeglądarka (serwer: pusty kontener) |
+| `@cis/tsx-web/elements/hydration/svg-2d` (`@h/svg-2d`)       | `elements/hydration/Svg2D.elements.tsx`     | przeglądarka (serwer: pusty kontener) |
 | `@cis/tsx-web/controls/pointer-off` (`@c/pointer-off`)       | `controls/pointer-off.ts`                   | serwer i przeglądarka                 |
 | `@cis/tsx-web/controls/d2/names` (`@c/d2/names`)             | `controls/d2/names.ts`                      | serwer i przeglądarka                 |
 | `@cis/tsx-web/controls/d2/pi-fraction` (`@c/d2/pi-fraction`) | `controls/d2/pi-fraction.ts`                | serwer i przeglądarka                 |

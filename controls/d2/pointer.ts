@@ -33,14 +33,15 @@ export class Pointer2D {
 	/** obrót palców od ich położenia, w którym ostatnio padł zatrzask (radiany) */
 	#twist = 0;
 
-	constructor( readonly el: HTMLElement, readonly view: View2D, readonly off: PointerOff ) {
+	constructor( readonly el: HTMLElement | SVGElement, readonly view: View2D, readonly off: PointerOff ) {
 		const opts = { signal: this.#abort.signal };
+		// el to HTMLElement albo SVGElement: wspólny typ nie zna zdarzeń wskaźnika, więc sprawdzamy rodzaj zdarzenia
 		el.style.touchAction = "none";
-		el.addEventListener( "pointerdown", ( e ) => this.#down( e ), opts );
-		el.addEventListener( "pointermove", ( e ) => this.#move( e ), opts );
-		el.addEventListener( "pointerup", ( e ) => this.#up( e ), opts );
-		el.addEventListener( "pointercancel", ( e ) => this.#up( e ), opts );
-		el.addEventListener( "wheel", ( e ) => this.#wheel( e ), { ...opts, passive: false } );
+		el.addEventListener( "pointerdown", ( e ) => e instanceof PointerEvent && this.#down( e ), opts );
+		el.addEventListener( "pointermove", ( e ) => e instanceof PointerEvent && this.#move( e ), opts );
+		el.addEventListener( "pointerup", ( e ) => e instanceof PointerEvent && this.#up( e ), opts );
+		el.addEventListener( "pointercancel", ( e ) => e instanceof PointerEvent && this.#up( e ), opts );
+		el.addEventListener( "wheel", ( e ) => e instanceof WheelEvent && this.#wheel( e ), { ...opts, passive: false } );
 	}
 
 	dispose(): void {

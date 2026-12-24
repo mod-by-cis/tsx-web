@@ -25,15 +25,16 @@
 
 ## 📚 Dokumentacja
 
-|                  | Po polsku                                                                             | In English                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| 🏠 Wiki          | [Czym jest TSX-WEB](https://github.com/mod-by-cis/tsx-web/wiki/Czym-jest-TSX-WEB)     | [What is TSX-WEB](https://github.com/mod-by-cis/tsx-web/wiki/What-is-TSX-WEB)       |
-| 👣 Krok po kroku | [Pierwsza strona](https://github.com/mod-by-cis/tsx-web/wiki/Pierwsza-strona)         | [First site](https://github.com/mod-by-cis/tsx-web/wiki/First-site)                 |
-| 🧱 Elementy      | [Elementy](https://github.com/mod-by-cis/tsx-web/wiki/Elementy)                       | [Elements](https://github.com/mod-by-cis/tsx-web/wiki/Elements)                     |
-| 🕹️ Kontrole      | [Kontrole widoku](https://github.com/mod-by-cis/tsx-web/wiki/Kontrole-widoku)         | [View controls](https://github.com/mod-by-cis/tsx-web/wiki/View-controls)           |
-| 🎨 Przykłady     | [Przykłady ożywiania](https://github.com/mod-by-cis/tsx-web/wiki/Przykłady-ożywiania) | [Hydration examples](https://github.com/mod-by-cis/tsx-web/wiki/Hydration-examples) |
-| 🧰 Polecenia     | [Polecenia](https://github.com/mod-by-cis/tsx-web/wiki/Polecenia)                     | [Commands](https://github.com/mod-by-cis/tsx-web/wiki/Commands)                     |
-| 🎯 Cele          | [Cele](https://github.com/mod-by-cis/tsx-web/wiki/Cele)                               | [Goals](https://github.com/mod-by-cis/tsx-web/wiki/Goals)                           |
+|                  | Po polsku                                                                                     | In English                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 🏠 Wiki          | [Czym jest TSX-WEB](https://github.com/mod-by-cis/tsx-web/wiki/Czym-jest-TSX-WEB)             | [What is TSX-WEB](https://github.com/mod-by-cis/tsx-web/wiki/What-is-TSX-WEB)         |
+| 👣 Krok po kroku | [Pierwsza strona](https://github.com/mod-by-cis/tsx-web/wiki/Pierwsza-strona)                 | [First site](https://github.com/mod-by-cis/tsx-web/wiki/First-site)                   |
+| 🧱 Elementy      | [Elementy](https://github.com/mod-by-cis/tsx-web/wiki/Elementy)                               | [Elements](https://github.com/mod-by-cis/tsx-web/wiki/Elements)                       |
+| 🕹️ Kontrole      | [Kontrole widoku](https://github.com/mod-by-cis/tsx-web/wiki/Kontrole-widoku)                 | [View controls](https://github.com/mod-by-cis/tsx-web/wiki/View-controls)             |
+| 🎨 Przykłady     | [Przykłady ożywiania](https://github.com/mod-by-cis/tsx-web/wiki/Przykłady-ożywiania)         | [Hydration examples](https://github.com/mod-by-cis/tsx-web/wiki/Hydration-examples)   |
+| 🧪 Starter       | [Przykładowy projekt](https://github.com/mod-by-cis/tsx-web/wiki/Przykładowy-projekt-starter) | [Example project](https://github.com/mod-by-cis/tsx-web/wiki/Example-project-starter) |
+| 🧰 Polecenia     | [Polecenia](https://github.com/mod-by-cis/tsx-web/wiki/Polecenia)                             | [Commands](https://github.com/mod-by-cis/tsx-web/wiki/Commands)                       |
+| 🎯 Cele          | [Cele](https://github.com/mod-by-cis/tsx-web/wiki/Cele)                                       | [Goals](https://github.com/mod-by-cis/tsx-web/wiki/Goals)                             |
 
 ## ✨ Co dostajesz
 
@@ -42,7 +43,7 @@
 - ⚡ **Bez budowania:** TSX-WEB sam zamienia TypeScript na JavaScript dla przeglądarki. Zapisujesz plik, a strona przeładowuje się sama.
 - 📁 **Folder to adres:** `web/routes/koty/index.tsx` to strona `/koty`. Ramy `_layout.tsx` i stan `_state.ts` obejmują całą gałąź stron.
 - 🏝️ **Ożywianie tylko tam, gdzie trzeba:** serwer rysuje całą stronę, a w przeglądarce ożywają tylko pliki `.hydration.tsx`. Także z `<canvas>`, three.js i SVG.
-- 🧱 **Gotowe elementy:** `Section`, `Table`, `Cockpit` z szufladami, przyciski, suwaki i pola, płótno 3D `Canvas3D`.
+- 🧱 **Gotowe elementy:** `Section`, `Table`, `Cockpit` z szufladami, przyciski, suwaki, pola, kółko ruchu i pokrętło, płótna `Canvas2D` i `Canvas3D`, SVG z widokiem 2D `Svg2D`.
 - 🕹️ **Kontrole widoku 2D i 3D:** przesuwanie, obrót i przybliżanie pod suwaki, przyciski, mysz i dotyk, z blokadami `offMov` i `offRot`.
 - 🧪 **Rury do kodu i wzorów:** `` tec( "ts" )`const x = 1;` `` pokazuje kod w kolorach, a `` tex`\pi r^2` `` rysuje wzór.
 - 🩺 **Błędy widać od razu:** w trybie pisania błąd pokazuje się na stronie, `doctor` sprawdza projekt bez serwera, a `ErrorBoundary` zamyka błąd w jednym miejscu.
@@ -71,7 +72,8 @@ TypeScriptu 7, np. z rozszerzenia VS Code: [Nowy projekt](https://github.com/mod
 💡 `init` uruchomione z dysku, np. `deno run -A ../tsx-web/mod.ts init "Próba" --repo proba`, wpisuje do `deno.jsonc` także `links` do tej lokalnej paczki. Projekt działa wtedy bez
 JSR.
 
-📂 Gotowy projekt z kilkoma stronami: [tsx-web-demo-starter](https://github.com/mod-by-cis/tsx-web-demo-starter). W tym repozytorium jest submodułem w `demos/starter/`.
+📂 Gotowy projekt z kilkoma stronami: [tsx-web-demo-starter](https://github.com/mod-by-cis/tsx-web-demo-starter), opublikowany pod
+<https://mod-by-cis.github.io/tsx-web-demo-starter/>. W tym repozytorium jest submodułem w `demos/starter/`.
 
 ## 🗂️ Jak wygląda projekt
 
@@ -131,8 +133,8 @@ Flagi globalne: `--ui` (menu), `--lang <en|pl>`, `--dry-run`, `-h`/`--help`, `-v
 
 | Skrót | Grupa                                                   | Części                                                                                                                           |
 | ----- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `@u/` | `elements/universal/`: działają wszędzie                | `section`, `table`, `p`, `href-list`, `cockpit`, `button`, `label`, `input`, `checkbox`, `slider`                                |
-| `@h/` | `elements/hydration/`: działają w ożywianym komponencie | `canvas-3d`                                                                                                                      |
+| `@u/` | `elements/universal/`: działają wszędzie                | `section`, `table`, `p`, `href-list`, `cockpit`, `button`, `label`, `input`, `checkbox`, `slider`, `stick`, `knob`               |
+| `@h/` | `elements/hydration/`: działają w ożywianym komponencie | `canvas-3d`, `canvas-2d`, `svg-2d`                                                                                               |
 | `@p/` | `pipes/`: rury                                          | `tec` (`tec`, `tecs`, `Tec`), `tex` (`tex`, `texBlock`, `Tex`)                                                                   |
 | `@c/` | `controls/`: kontrole widoku                            | `pointer-off`, `d2/names`, `d2/pi-fraction`, `d2/view`, `d2/stick`, `d2/knob`, `d2/pointer`, `d3/names`, `d3/view`, `d3/pointer` |
 

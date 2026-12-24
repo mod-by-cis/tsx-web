@@ -968,6 +968,61 @@ declare module "@cis/tsx-web/elements/universal/slider" {
   export function Slider( props: SliderProps ): VNode;
 }
 
+/** Element Stick: kółko ruchu z gałką i 24 kierunkami; wygląd dla Stick2D z controls/d2/stick. */
+declare module "@cis/tsx-web/elements/universal/stick" {
+  import type { VNode } from "preact";
+
+  /** Położenie gałki względem środka jako ułamek zasięgu: [x w prawo, y w górę], każdy od -1 do 1. */
+  export type StickThumb = readonly [ x: number, y: number ];
+
+  /** Właściwości `Stick`. */
+  export interface StickProps {
+    /** położenie gałki; bez niego gałka stoi w środku */
+    thumb?: StickThumb | undefined;
+    /** wychylenie: wskaźnik względem środka kółka w pikselach (dx w prawo, dy w dół) i zasięg gałki w pikselach (działa w ożywianym komponencie) */
+    onTilt?: (( dx: number, dy: number, radius: number ) => void) | undefined;
+    /** puszczenie kółka (działa w ożywianym komponencie) */
+    onRelease?: (() => void) | undefined;
+    /** podpowiedź po najechaniu i opis dla czytników ekranu */
+    title?: string | undefined;
+    /** wyłączone */
+    disabled?: boolean | undefined;
+    /** dodatkowe klasy */
+    class?: string | undefined;
+  }
+
+  /** Kółko ruchu. */
+  export function Stick( props: StickProps ): VNode;
+}
+
+/** Element Knob: pokrętło z 24 zatrzaskami co π/12; wygląd dla Knob2D z controls/d2/knob. */
+declare module "@cis/tsx-web/elements/universal/knob" {
+  import type { ComponentChildren, VNode } from "preact";
+
+  /** Właściwości `Knob`. */
+  export interface KnobProps {
+    /** obrót wskaźnika w radianach, przeciwnie do wskazówek zegara; 0 — wskaźnik w górę */
+    angle?: number | undefined;
+    /** chwycenie: wskaźnik względem środka pokrętła w pikselach (dx w prawo, dy w dół) (działa w ożywianym komponencie) */
+    onGrab?: (( dx: number, dy: number ) => void) | undefined;
+    /** obracanie: wskaźnik względem środka pokrętła w pikselach (działa w ożywianym komponencie) */
+    onTurn?: (( dx: number, dy: number ) => void) | undefined;
+    /** puszczenie pokrętła (działa w ożywianym komponencie) */
+    onRelease?: (() => void) | undefined;
+    /** napis w środku, np. bieżący kąt */
+    children?: ComponentChildren | undefined;
+    /** podpowiedź po najechaniu i opis dla czytników ekranu */
+    title?: string | undefined;
+    /** wyłączone */
+    disabled?: boolean | undefined;
+    /** dodatkowe klasy */
+    class?: string | undefined;
+  }
+
+  /** Pokrętło. */
+  export function Knob( props: KnobProps ): VNode;
+}
+
 /** Element Canvas3D: płótno WebGL dla sceny three z rozmiarem, pętlą klatek i sprzątaniem. */
 declare module "@cis/tsx-web/elements/hydration/canvas-3d" {
   import type { ComponentChildren, VNode } from "preact";
@@ -1010,6 +1065,71 @@ declare module "@cis/tsx-web/elements/hydration/canvas-3d" {
 
   /** Płótno 3D dla sceny three (w ożywianym komponencie). */
   export function Canvas3D<R extends Canvas3DRenderer>( props: Canvas3DProps<R> ): VNode;
+}
+
+/** Element Canvas2D: płótno 2D z rozmiarem rodzica, ostrością ekranu, pętlą klatek i sprzątaniem. */
+declare module "@cis/tsx-web/elements/hydration/canvas-2d" {
+  import type { ComponentChildren, VNode } from "preact";
+
+  /** Widok zwracany przez `create`: rysuje klatkę, zmienia rozmiar, sprząta. */
+  export interface Canvas2DView {
+    /** jedna klatka na czystym płótnie, w pikselach CSS; `time` w milisekundach od otwarcia strony */
+    render( time: number ): void;
+    /** nowy rozmiar płótna w pikselach CSS */
+    resize( width: number, height: number ): void;
+    /** sprzątanie: nasłuchiwanie zdarzeń, liczniki */
+    dispose(): void;
+  }
+
+  /** Właściwości `Canvas2D`. */
+  export interface Canvas2DProps {
+    /** tworzy rysunek na gotowym kontekście; woła się raz, po wejściu elementu na stronę */
+    create: ( ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement ) => Canvas2DView;
+    /** najwyższa gęstość pikseli; domyślnie 2 */
+    maxPixelRatio?: number | undefined;
+    /** treść zastępcza, gdy płótno 2D nie działa */
+    children?: ComponentChildren | undefined;
+    /** dodatkowe klasy */
+    class?: string | undefined;
+  }
+
+  /** Płótno 2D (w ożywianym komponencie). */
+  export function Canvas2D( props: Canvas2DProps ): VNode;
+}
+
+/** Element Svg2D: SVG na całą powierzchnię rodzica, rysunek przekształcany przez widok 2D (przesuwanie, obrót, zoom). */
+declare module "@cis/tsx-web/elements/hydration/svg-2d" {
+  import type { ComponentChildren, VNode } from "preact";
+
+  /** Przekształcenie rysunek → ekran: [a, b, c, d, e, f] jak w `matrix(…)` SVG i w `setTransform` płótna. */
+  export type Svg2DMatrix = readonly [ a: number, b: number, c: number, d: number, e: number, f: number ];
+
+  /** To, czego Svg2D potrzebuje od widoku (wystarczy `View2D`). */
+  export interface Svg2DView {
+    /** przekształcenie dla ekranu o tym rozmiarze (piksele CSS) */
+    transform( width: number, height: number ): Svg2DMatrix;
+    /** słuchacz zmian widoku; zwraca funkcję, która go wypisuje */
+    listen( listener: () => void ): () => void;
+  }
+
+  /** Właściwości `Svg2D`. */
+  export interface Svg2DProps {
+    /** widok: przekształcenie i zmiany */
+    view: Svg2DView;
+    /** rysunek w układzie rysunku (y w górę) */
+    children?: ComponentChildren | undefined;
+    /** warstwa nad rysunkiem, w pikselach ekranu: dostaje przekształcenie i rozmiar */
+    overlay?: (( matrix: Svg2DMatrix, width: number, height: number ) => ComponentChildren) | undefined;
+    /** podłączenie do gotowego `<svg>` (np. obsługa myszy); zwraca sprzątanie; woła się raz, po wejściu elementu na stronę */
+    attach?: (( svg: SVGSVGElement ) => () => void) | undefined;
+    /** opis rysunku dla czytników ekranu */
+    title?: string | undefined;
+    /** dodatkowe klasy */
+    class?: string | undefined;
+  }
+
+  /** SVG z widokiem 2D (w ożywianym komponencie). */
+  export function Svg2D( props: Svg2DProps ): VNode;
 }
 
 /** Kontrole widoku 2D i 3D: blokady reakcji na mysz i dotyk (suwaki działają dalej). */
@@ -1136,10 +1256,10 @@ declare module "@cis/tsx-web/controls/d2/pointer" {
   import type { View2D } from "@cis/tsx-web/controls/d2/view";
   /** Obsługa myszy i dotyku na elemencie sceny 2D. */
   export class Pointer2D {
-    readonly el: HTMLElement;
+    readonly el: HTMLElement | SVGElement;
     readonly view: View2D;
     readonly off: PointerOff;
-    constructor( el: HTMLElement, view: View2D, off: PointerOff );
+    constructor( el: HTMLElement | SVGElement, view: View2D, off: PointerOff );
     dispose(): void;
   }
 }
@@ -1231,10 +1351,10 @@ declare module "@cis/tsx-web/controls/d3/pointer" {
   import type { View3D } from "@cis/tsx-web/controls/d3/view";
   /** Obsługa myszy i dotyku na elemencie sceny 3D. */
   export class Pointer3D {
-    readonly el: HTMLElement;
+    readonly el: HTMLElement | SVGElement;
     readonly view: View3D;
     readonly off: PointerOff;
-    constructor( el: HTMLElement, view: View3D, off: PointerOff );
+    constructor( el: HTMLElement | SVGElement, view: View3D, off: PointerOff );
     dispose(): void;
   }
 }
@@ -1270,8 +1390,20 @@ declare module "@u/checkbox" {
 declare module "@u/slider" {
   export * from "@cis/tsx-web/elements/universal/slider";
 }
+declare module "@u/stick" {
+  export * from "@cis/tsx-web/elements/universal/stick";
+}
+declare module "@u/knob" {
+  export * from "@cis/tsx-web/elements/universal/knob";
+}
 declare module "@h/canvas-3d" {
   export * from "@cis/tsx-web/elements/hydration/canvas-3d";
+}
+declare module "@h/canvas-2d" {
+  export * from "@cis/tsx-web/elements/hydration/canvas-2d";
+}
+declare module "@h/svg-2d" {
+  export * from "@cis/tsx-web/elements/hydration/svg-2d";
 }
 declare module "@c/pointer-off" {
   export * from "@cis/tsx-web/controls/pointer-off";

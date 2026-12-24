@@ -1,0 +1,31 @@
+/*
+ * @project-metadata
+ * @path ./elements/hydration/Canvas2D.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Canvas2D (płótno 2D na całą powierzchnię rodzica).
+ */
+
+.el-canvas-2d {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	min-height: 0;
+	overflow: hidden;
+}
+.el-canvas-2d-canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	outline: none;
+	touch-action: none;
+}
+.el-canvas-2d-fallback {
+	display: grid;
+	place-items: center;
+	height: 100%;
+	padding: 1rem;
+	color: var(--theme-fg-muted);
+	text-align: center;
+}

@@ -1,0 +1,24 @@
+/*
+ * @project-metadata
+ * @path ./elements/hydration/Svg2D.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Svg2D (SVG na całą powierzchnię rodzica).
+ */
+
+.el-svg-2d {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	min-height: 0;
+	overflow: hidden;
+}
+.el-svg-2d-svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	outline: none;
+	touch-action: none;
+	user-select: none;
+}

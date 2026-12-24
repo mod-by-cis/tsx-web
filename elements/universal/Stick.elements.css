@@ -1,0 +1,55 @@
+/*
+ * @project-metadata
+ * @path ./elements/universal/Stick.elements.css
+ * @author Jan Roman Cisowski
+ * @see https://orcid.org/0009-0009-2907-3792
+ * @see https://github.com/mod-by-cis/tsx-web
+ * @description Style elementu Stick (kółko ruchu z gałką).
+ */
+
+.el-stick {
+	display: inline-block;
+	width: var(--stick-size);
+	height: var(--stick-size);
+	flex: none;
+	touch-action: none;
+	user-select: none;
+	cursor: grab;
+
+	&:active {
+		cursor: grabbing;
+	}
+}
+.el-stick-disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+.el-stick-svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+.el-stick-ring {
+	fill: var(--theme-surface);
+	stroke: var(--theme-border);
+	stroke-width: 1.5;
+}
+/* znaczniki 24 kierunków; co szósty (osie x i y) większy */
+.el-stick-mark {
+	fill: var(--theme-fg-muted);
+}
+.el-stick-mark-main {
+	fill: var(--theme-fg);
+}
+.el-stick-arm {
+	stroke: var(--theme-accent-border);
+	stroke-width: 3;
+	stroke-linecap: round;
+}
+.el-stick-thumb {
+	fill: var(--theme-accent);
+	stroke: var(--theme-accent-border);
+	stroke-width: 1.5;
+	transition: fill var(--transition-fast);
+}
