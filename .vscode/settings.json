@@ -1,4 +1,14 @@
 {
+	// demos/starter jest osobnym folderem w obszarze roboczym
+	"files.exclude": {
+		"demos/starter": true
+	},
+	"search.exclude": {
+		"demos/starter": true
+	},
+	"files.watcherExclude": {
+		"demos/starter/**": true
+	},
 	// formatowanie: deno fmt (styl z deno.jsonc: szerokość 180, tabulatory); TOML — Even Better TOML, HTML — deno-html-tools
 	"editor.defaultFormatter": "denoland.vscode-deno",
 	"editor.formatOnSave": true,
