@@ -9,13 +9,14 @@
 
 # 🌐 TSX-WEB
 
-[![POL](https://img.shields.io/badge/TSX--WEB_Przewodnik-POL-DC143C?logo=readthedocs&logoColor=white)](https://github.com/mod-by-cis/tsx-web/wiki/Czym-jest-TSX-WEB)
-[![ENG](https://img.shields.io/badge/TSX--WEB_Guide-ENG-012169?logo=readthedocs&logoColor=white)](https://github.com/mod-by-cis/tsx-web/wiki/What-is-TSX-WEB)
-[![JSR](https://jsr.io/badges/@cis/tsx-web)](https://jsr.io/@cis/tsx-web) [![esm.sh JSR](https://img.shields.io/badge/esm.sh-JSR-083344)](https://esm.sh/jsr/@cis/tsx-web)
-[![JSDelivr](https://img.shields.io/badge/jsDelivr-CDN-E84D3D?logo=jsdelivr&logoColor=white)](https://cdn.jsdelivr.net/gh/mod-by-cis/tsx-web/)
-[![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?logo=github&logoColor=white)](https://github.com/mod-by-cis/tsx-web)
-[![esm.sh GitHub](https://img.shields.io/badge/esm.sh-GitHub-181717)](@dist)
-[![GitHub Release](https://img.shields.io/github/v/release/mod-by-cis/tsx-web?label=Release&logo=github&logoColor=white&color=2EA043)](https://github.com/mod-by-cis/tsx-web/releases/latest)
+![@cis/tsx-web]([assets/social-preview.png](https://raw.githubusercontent.com/wiki/mod-by-cis/tsx-web/assets/social-preview.png))
+
+[![TSX-WEB](https://img.shields.io/badge/TSX--WEB-9F88FA?style=flat&logo=typescript&logoColor=white)](https://raw.githubusercontent.com/mod-by-cis/tsx-web/refs/heads/main/mod.ts)[![next](https://img.shields.io/badge/next-0c3a57?style=flat)](https://raw.githubusercontent.com/mod-by-cis/tsx-web/refs/heads/main/mod.ts)
+[![JSR](https://jsr.io/badges/@cis/tsx-web)](https://jsr.io/@cis/tsx-web)
+[![GitHub Release](https://img.shields.io/github/v/release/mod-by-cis/tsx-web?label=GitHub&logo=github&logoColor=white&color=0c3a57)](https://github.com/mod-by-cis/tsx-web/releases/latest)
+[![JSDelivr](https://img.shields.io/badge/jsDelivr-CDN-0C3A57?logo=jsdelivr&logoColor=white)](https://cdn.jsdelivr.net/gh/mod-by-cis/tsx-web/)
+[![POL](https://img.shields.io/badge/Przewodnik--POL-0C4465?logo=readthedocs&logoColor=white)](https://github.com/mod-by-cis/tsx-web/wiki/Czym-jest-TSX-WEB)
+[![ENG](https://img.shields.io/badge/Guide--ENG-0C4465?logo=readthedocs&logoColor=white)](https://github.com/mod-by-cis/tsx-web/wiki/What-is-TSX-WEB)
 
 **Strony internetowe w HTML, CSS, TypeScript i Preact. Bez etapu budowania.**
 
