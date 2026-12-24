@@ -11,7 +11,7 @@
 
 ## 0.1.3
 
-- [ ] **`cx` dla użytkownika.** Dziś `cx` (`core/page/class-names.ts`) używa tylko silnik; nie ma go w `exports`, więc projekt nie może go zaimportować.
+- [x] **`cx` dla użytkownika.** Dawniej `cx` (`core/page/class-names.ts`) używał tylko silnik; nie było go w `exports`, więc projekt nie mógł go zaimportować.
   - nowy punkt wejścia w `deno.jsonc`: `"./page/class-names": "./core/page/class-names.ts"`;
   - import w projekcie: `import { cx } from "@cis/tsx-web/page/class-names";`
   - dokumentacja `@module` dla JSR;

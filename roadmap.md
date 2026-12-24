@@ -97,8 +97,9 @@ target = "github-pages"
 
 Kroki w kolejności:
 
-1. 💭 **Domyślny loader.** Dziś, gdy w `ConfigTSXWEB.toml` brak pola `loader`, wybierany jest `"@deno/loader with node:fs"` (`DEFAULT_CONFIG` w `core/config/project.ts`). To kłóci
-   się z 🚫 Node. Zmiana wymaga, by `init` i `doctor` sprawdzały, czy jest TypeScript 7, bo `"loader without node"` uruchamia `tsgo`.
+1. ✅ **Domyślny loader.** Gdy w `ConfigTSXWEB.toml` brak pola `loader`, wybierany jest już `"loader without node"` (`DEFAULT_CONFIG` w `core/config/project.ts`), a `init` wpisuje
+   go do nowych projektów. `"@deno/loader with node:fs"` zostaje do testów, także jako `loader` w `[dev]`. Z pierwotnego planu zostaje otwarte: `init` i `doctor` nie sprawdzają
+   jeszcze, czy jest TypeScript 7, którego `"loader without node"` potrzebuje.
 2. 💭 **Kontrakt loadera w pamięci.** Dziś (`core/loader/select.ts`):
 
    ```ts

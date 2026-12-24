@@ -57,7 +57,7 @@ z autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 - Dwa foldery typów, poprawność musi być zachowana w obu:
   - `templates/types/**` — trafia do projektów jako ich `types/**` (`init`, `fix-types`);
   - `types/**` — dla samego tsx-web, żeby edytor (VS Code) poprawnie sprawdzał kod paczki.
-- Paczka powstaje dla własnych projektów autora. To, że coś jest już gdzieś wdrożone inaczej (np. eksport, komponent, użycie w `TRY/demo_*`), nie jest argumentem przeciw pomysłowi.
+- Paczka powstaje dla własnych projektów autora. To, że coś jest już gdzieś wdrożone inaczej (np. eksport, komponent, użycie w `demos/*`), nie jest argumentem przeciw pomysłowi.
   Nie nazywaj tego „zmianą łamiącą” i nie hamuj nią dyskusji. Wystarczy podać, co trzeba potem poprawić.
 - Na razie proponuj tylko to, co zadziała po eksporcie na GitHub Pages: bez serwera (np. bez `_middleware`, tras zwracających JSON, stanu na serwerze).
 - Arkusze CSS występujące w parze z TSX, mają nasłuchiwać zmiennych CSS (`var(--…)`) z `core/page/theme.css`, przeznaczonych do nadpisywania w `:root`.
@@ -83,6 +83,7 @@ z autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 | `../branch_main/core/`      | silnik niezależny od `Deno.*`; podzielony według odpowiedzialności: `server/`, `routes/`, `page/`, `pipes/`, `config/`, `paths/`, `preact/` |
 | `../branch_main/elements/`  | elementarne rozszerzenia HTML w dwóch grupach: `universal/` i `hydration/`; rejestrowane przez `elements/parts.ts`                          |
 | `../branch_main/controls/`  | kontrole widoku 2D (`d2/`) i 3D (`d3/`): same `.ts`, handlery pod suwaki i blokady, bez wyglądu; skrót `@c/`                                |
+| `../branch_main/demos/`     | przykładowe projekty jako submoduły Git (lista w `.gitmodules`); wykluczone z JSR                                                           |
 | `../branch_main/examples/`  | folder na przykłady; wykluczony z JSR                                                                                                       |
 | `../branch_main/infra/`     | adaptery środowisk uruchomieniowych: `deno/` (aktywny), `ende/` (pusty `.gitkeep`), `rust/` (pusty `.gitkeep`)                              |
 | `../branch_main/mapping/`   | spis bibliotek z esm.sh (karty: wersja, wiersze `imports`, punkty wejścia, kto używa) — dane, nie importy                                   |
@@ -95,7 +96,11 @@ z autorem i zapisz tutaj, dopiero potem zmieniaj kod.
 | `../branch_dist/`           | (github tree, gałąź dist) tu trafiają rezultaty/ bundle z niektórych skryptów aby nie zaśmiecać głównej gałęzi                              |
 
 Pliki główne: `mod.ts` (łączy `core/`, `infra/deno/`, `elements/` i `controls/`, eksportuje `start` i uruchamia `runCli()`), `deno.jsonc`, `deno.lock`, `CLAUDE.md`, `LICENSE`,
-`README.md`, `roadmap.md`, `.gitattributes`, `.gitignore`.
+`README.md`, `roadmap.md`, `.gitattributes`, `.gitignore`, `.gitmodules`.
+
+Submoduł `demos/starter/`: repozytorium https://github.com/mod-by-cis/tsx-web-demo-starter (gałąź `main`), przykładowy projekt dawniej leżący w `TRY/demo_02`. Jego `deno.jsonc` ma
+`"links": ["../.."]`, czyli używa paczki z `branch_main`. Zmiana w starterze to dwa commity: najpierw commit i `git push` w `demos/starter/`, potem w `branch_main`
+`git add demos/starter` i commit (zapisuje wskaźnik na commit startera). Klonowanie razem z przykładem: `git clone --recurse-submodules`.
 
 ### `core/`
 
